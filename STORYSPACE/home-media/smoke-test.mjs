@@ -167,6 +167,11 @@ try{
  const done=await fetch(base+"/api/uploads/"+session.uploadId+"/complete",{method:"POST",headers});assert.equal(done.status,201);const completedUpload=await done.json();const expectedSha256=crypto.createHash("sha256").update("0123456789abcdef").digest("hex");assert.equal(completedUpload.sha256,expectedSha256,"completed uploads expose the verified SHA-256 digest");
  assert.equal((await (await fetch(base+"/api/catalog")).json()).length,0,"pending upload stays private");
  const pending=await fetch(base+"/admin/pending",{headers:{"x-storyspace-admin-token":admin}});assert.equal(pending.status,200);assert.equal((await pending.json()).length,1);
+ const cancelCompleted=await fetch(base+"/api/uploads/"+session.uploadId,{method:"DELETE",headers});
+ assert.equal(cancelCompleted.status,409,"a cancel request racing after completion must not delete the finished media");
+ const cancelCompletedData=await cancelCompleted.json();
+ assert.equal(cancelCompletedData.status,"pending_approval");assert.equal(cancelCompletedData.sha256,expectedSha256);
+ assert.equal((await (await fetch(base+"/api/uploads/"+session.uploadId,{headers})).json()).status,"pending_approval","completed upload remains available for approval after cancellation race");
  assert.equal((await fetch(base+"/admin/review/"+session.uploadId,{method:"POST",headers:{"x-storyspace-admin-token":admin,"content-type":"application/json"},body:JSON.stringify({action:"approve"})})).status,200);
  const publishedUploadStatus=await fetch(base+"/api/uploads/"+session.uploadId,{headers});
  assert.equal(publishedUploadStatus.status,200,"completed upload status remains queryable after publication");
