@@ -58,7 +58,16 @@ function removeExpiredUploadSessions(now=Date.now()) {
   }
   const ids=new Set();
   for (const entry of entries) {
-    const match=entry.isFile() && entry.name.match(/^([a-f0-9-]{36})\.(?:json|part)$/i);
+    if (!entry.isFile()) continue;
+    const temp=entry.name.match(/^([a-f0-9-]{36})\\.json\\.tmp$/i);
+    if (temp) {
+      try {
+        const file=path.join(stagingDir,entry.name), age=now-fs.statSync(file).mtimeMs;
+        if (age>=uploadSessionTtlMs) fs.rmSync(file,{force:true});
+      } catch(error) { console.warn("Could not remove stale upload metadata temp file",entry.name,error); }
+      continue;
+    }
+    const match=entry.name.match(/^([a-f0-9-]{36})\\.(?:json|part)$/i);
     if (match) ids.add(match[1]);
   }
   for (const id of ids) {
@@ -198,11 +207,15 @@ function recoverUploadSessions() {
     const valid=session && session.id===id && safeTitle(session.title) && types.has(session.extension) &&
       types.get(session.extension)===session.contentType && Number.isSafeInteger(session.size) && session.size>0 &&
       session.size<=maxUploadBytes && Number.isSafeInteger(session.offset) && session.offset>=0;
-    if (!valid || !fs.existsSync(files.part)) {
+    if (!valid) {
       fs.rmSync(files.data,{force:true});
       fs.rmSync(files.part,{force:true});
+      fs.rmSync(files.data+".tmp",{force:true});
       continue;
     }
+    // A missing .part can mean completion renamed the file immediately before
+    // the process stopped. Keep its metadata for catalog recovery below.
+    if (!fs.existsSync(files.part)) continue;
     const actual=fs.statSync(files.part).size;
     if (actual>session.size) {
       fs.rmSync(files.data,{force:true});
@@ -213,6 +226,53 @@ function recoverUploadSessions() {
   }
 }
 recoverUploadSessions();
+
+async function recoverCompletedUploadSessions() {
+  let catalog=readCatalog(),catalogChanged=false;
+  for (const entry of fs.readdirSync(stagingDir,{withFileTypes:true})) {
+    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+    const id=entry.name.slice(0,-5),files=sessionPaths(id);
+    if (!files || fs.existsSync(files.part)) continue;
+    let session;
+    try { session=JSON.parse(fs.readFileSync(files.data,"utf8")); } catch { session=null; }
+    const valid=session && session.id===id && safeTitle(session.title) &&
+      typeof session.extension==="string" && types.has(session.extension) &&
+      session.contentType===types.get(session.extension) && Number.isSafeInteger(session.size) &&
+      session.size>0 && session.size<=maxUploadBytes && session.offset===session.size;
+    if (!valid) {
+      fs.rmSync(files.data,{force:true});
+      fs.rmSync(files.data+".tmp",{force:true});
+      continue;
+    }
+    const fileName=id+session.extension,destination=path.join(mediaDir,fileName);
+    let stat;
+    try { stat=fs.statSync(destination); } catch { stat=null; }
+    if (!stat?.isFile() || stat.size!==session.size) {
+      console.warn("Completed upload recovery skipped because the final media file is missing or has the wrong size",id);
+      fs.rmSync(files.data,{force:true});
+      fs.rmSync(files.data+".tmp",{force:true});
+      continue;
+    }
+    const sha256=await sha256File(destination);
+    const existing=catalog.find(item=>item.id===id);
+    if (existing) {
+      if (existing.fileName!==fileName || (existing.sha256 && existing.sha256!==sha256)) {
+        console.warn("Completed upload recovery found a catalog integrity conflict",id);
+        continue;
+      }
+      if (!existing.sha256) { existing.sha256=sha256;catalogChanged=true; }
+    } else {
+      catalog.push({id,title:safeTitle(session.title),fileName,contentType:session.contentType,size:session.size,
+        sha256,addedAt:typeof session.createdAt==="string"?session.createdAt:new Date().toISOString(),
+        published:false,uploadedBy:"invite"});
+      catalogChanged=true;
+    }
+    fs.rmSync(files.data,{force:true});
+    fs.rmSync(files.data+".tmp",{force:true});
+  }
+  if (catalogChanged) writeCatalog(catalog);
+}
+await recoverCompletedUploadSessions();
 
 // Serialize mutations and offset reads for each upload within this server process.
 async function withSessionLock(id, task) {
@@ -319,7 +379,13 @@ async function handle(req,res) {
   if(statusMatch&&req.method==="GET"){
     return withSessionLock(statusMatch[1], async () => {
     if(!isUploader(req)) return json(res,401,{error:"Upload invitation required"});
-    const session=readSession(statusMatch[1]);if(!session)return json(res,404,{error:"Upload session not found"});
+    const session=readSession(statusMatch[1]);
+    if(!session){
+      const completed=readCatalog().find(item=>item.id===statusMatch[1]);
+      if(!completed)return json(res,404,{error:"Upload session not found"});
+      return json(res,200,{uploadId:completed.id,offset:completed.size,size:completed.size,chunkSize:maxChunkBytes,
+        status:completed.published===true?"published":"pending_approval",sha256:completed.sha256||null});
+    }
     const files=sessionPaths(session.id),offset=fs.existsSync(files.part)?fs.statSync(files.part).size:0;
     if(offset!==session.offset){session.offset=offset;writeSession(session);}
     return json(res,200,{uploadId:session.id,offset:session.offset,size:session.size,chunkSize:maxChunkBytes,status:"uploading"});
