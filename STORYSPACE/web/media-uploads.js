@@ -240,19 +240,21 @@
             const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
             if(!window.confirm("Cancel this upload and delete its unfinished server-side video data?"))return;
             cancelRequested=true;cancel.disabled=true;item.status="Cancelling upload";item.updatedAt=Date.now();
+            const persisted=storeItem(item);
             activeCancellationPromise=(async()=>{
+              await persisted;
               await assertActiveQueueLease();
               await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{method:"DELETE",headers:headers(token)});
               await removeItem(item.id);
             })();
             window.dispatchEvent(new Event("storyspace-upload-cancel"));
-            await storeItem(item);await renderQueue();showToast("Cancelling upload safely…");
             try{
+              await persisted;await renderQueue();showToast("Cancelling upload safely…");
               await activeCancellationPromise;
               showToast("Upload cancelled and partial server data removed");
             }catch(error){
               cancelRequested=false;
-              if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();await storeItem(item)}
+              if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
               showToast("Could not cancel server upload: "+error.message);
             }
             await renderQueue();
