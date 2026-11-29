@@ -195,7 +195,7 @@ try{
  assert.equal(cleanupResponse.status,200,"owner can trigger safe storage cleanup");
  const cleanupResult=await cleanupResponse.json();assert.equal(cleanupResult.status,"completed");assert.equal(cleanupResult.orphanedMedia,1,"cleanup reports the exact number of stale orphaned media files removed");
  await assert.rejects(access(liveOrphan),"manual cleanup removes unreferenced media after the retention window");
- await access(path.join(media,catalog[0].fileName),"manual cleanup must preserve media referenced by the catalog");
+ await access(path.join(media,catalog[0].fileName));
  await access(recentOrphan);await access(unmanagedMedia);
  // A rejected upload must disappear from the pending queue and remain private.
  const rejectedInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({title:"Reject Me",filename:"reject.mp4",size:4})});
@@ -229,7 +229,7 @@ try{
  await writeFile(catalogFile,"{broken catalog");
  const unsafeCleanup=await fetch(base+"/admin/maintenance/cleanup",{method:"POST",headers:adminHeaders});
  assert.equal(unsafeCleanup.status,500,"orphan cleanup fails closed when catalog JSON is unreadable");
- await access(malformedCatalogOrphan,"catalog read failure never deletes media");
+ await access(malformedCatalogOrphan);
  await writeFile(catalogFile,JSON.stringify(trustedCatalog,null,2)+"\n");
 
  const maliciousId="33333333-3333-4333-8333-333333333333";
