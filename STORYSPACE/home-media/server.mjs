@@ -152,11 +152,15 @@ function cors(res) {
 const verifiedMedia=new Map();
 async function sha256File(file){const hash=crypto.createHash("sha256");for await(const chunk of fs.createReadStream(file))hash.update(chunk);return hash.digest("hex")}
 function cleanupOrphanedMediaFilesLocked(now=Date.now()){
-  const referenced=new Set(readCatalog().map(item=>item.fileName));
+  let catalogSnapshot;
+  try{catalogSnapshot=JSON.parse(fs.readFileSync(catalogFile,"utf8"))}
+  catch(error){throw new Error("Orphan cleanup skipped because the media catalog could not be read",{cause:error})}
+  if(!Array.isArray(catalogSnapshot))throw new Error("Orphan cleanup skipped because the media catalog is not an array");
+  const referenced=new Set(catalogSnapshot.map(item=>item&&item.fileName).filter(name=>typeof name==="string"&&path.basename(name)===name));
   let removed=0;
   for(const entry of fs.readdirSync(mediaDir,{withFileTypes:true})){
     if(!entry.isFile())continue;
-    const match=entry.name.match(/^([a-f0-9-]{36})\\.(?:mp4|m4v|webm|mov)$/i);
+    const match=entry.name.match(/^([a-f0-9-]{36})\.(?:mp4|m4v|webm|mov)$/i);
     if(!match||referenced.has(entry.name)||sessionLocks.has(match[1]))continue;
     const file=path.join(mediaDir,entry.name);
     let info;
