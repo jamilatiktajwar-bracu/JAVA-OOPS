@@ -17,8 +17,8 @@ jobs:
     if: inputs.confirm_signed_build == true
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
 
@@ -148,7 +148,7 @@ jobs:
             -exportPath build/Storyspace-IPA
 
       - name: Upload signed IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storyspace-ios-signed-ipa
           path: STORYSPACE/platforms/mobile/build/Storyspace-IPA/*.ipa
