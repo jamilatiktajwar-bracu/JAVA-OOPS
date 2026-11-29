@@ -195,6 +195,22 @@ function writeSession(session) {
   fs.writeFileSync(temp,JSON.stringify(session),{mode:0o600});
   fs.renameSync(temp,files.data);
 }
+function findExistingClientUpload(clientUploadId) {
+  const catalogItem=readCatalog().find(item=>item.clientUploadId===clientUploadId);
+  if(catalogItem)return {catalogItem};
+  for(const entry of fs.readdirSync(stagingDir,{withFileTypes:true})){
+    if(!entry.isFile()||!entry.name.endsWith(".json"))continue;
+    const id=entry.name.slice(0,-5);
+    if(!sessionPaths(id))continue;
+    try{
+      const candidate=JSON.parse(fs.readFileSync(path.join(stagingDir,entry.name),"utf8"));
+      if(candidate.clientUploadId!==clientUploadId)continue;
+      const session=readSession(id);
+      if(session)return {session};
+    }catch{/* Ignore malformed metadata; normal session recovery handles it. */}
+  }
+  return null;
+}
 
 // Reconcile durable staging files after an unclean process exit.
 function recoverUploadSessions() {
@@ -265,7 +281,7 @@ async function recoverCompletedUploadSessions() {
     } else {
       catalog.push({id,title:safeTitle(session.title),fileName,contentType:session.contentType,size:session.size,
         sha256,addedAt:typeof session.createdAt==="string"?session.createdAt:new Date().toISOString(),
-        published:false,uploadedBy:"invite"});
+        clientUploadId:session.clientUploadId||null,published:false,uploadedBy:"invite"});
       catalogChanged=true;
     }
     recoveredMetadata.push(files.data,files.data+".tmp");
@@ -316,24 +332,44 @@ async function handle(req,res) {
     if(!isUploader(req)) return json(res,401,{error:"Upload invitation required"});
     const body=await readJson(req);
     const title=safeTitle(body.title), ext=path.extname(String(body.filename||"")).toLowerCase(), contentType=types.get(ext);
-    const size=Number(body.size);
+    const size=Number(body.size),clientUploadId=body.clientUploadId==null?"":String(body.clientUploadId).trim();
     if(!title) return json(res,400,{error:"Title must be 1–160 characters"});
     if(!contentType) return json(res,415,{error:"Supported formats: MP4, M4V, WebM, MOV"});
     if(!Number.isSafeInteger(size)||size<1||size>maxUploadBytes) return json(res,413,{error:"Invalid file size or upload limit exceeded"});
-    const id=crypto.randomUUID(), session={id,title,extension:ext,contentType,size,offset:0,createdAt:new Date().toISOString()};
-    const files=sessionPaths(id);
-    try {
-      fs.writeFileSync(files.part,Buffer.alloc(0),{flag:"wx",mode:0o600});
-      writeSession(session);
-    } catch(error) {
-      // Session creation is atomic from the client's perspective: never leave an
-      // untracked .part file if metadata persistence fails.
-      fs.rmSync(files.data,{force:true});
-      fs.rmSync(files.data+".tmp",{force:true});
-      fs.rmSync(files.part,{force:true});
-      throw error;
-    }
-    return json(res,201,{uploadId:id,offset:0,chunkSize:maxChunkBytes,status:"uploading"});
+    if(clientUploadId&&!/^[a-f0-9-]{36}$/i.test(clientUploadId))return json(res,400,{error:"Invalid client upload ID"});
+    const startSession=async()=>{
+      if(clientUploadId){
+        const existing=findExistingClientUpload(clientUploadId);
+        if(existing){
+          const value=existing.catalogItem||existing.session;
+          if(value.title!==title||value.extension!==ext||value.size!==size)return json(res,409,{error:"This client upload ID is already linked to a different video"});
+          if(existing.catalogItem){
+            const item=existing.catalogItem;
+            return json(res,200,{uploadId:item.id,offset:item.size,size:item.size,chunkSize:maxChunkBytes,
+              status:item.published===true?"published":"pending_approval",sha256:item.sha256||null});
+          }
+          const session=existing.session,files=sessionPaths(session.id),actual=fs.statSync(files.part).size;
+          if(session.offset!==actual){session.offset=actual;writeSession(session);}
+          return json(res,200,{uploadId:session.id,offset:actual,size:session.size,chunkSize:maxChunkBytes,status:"uploading"});
+        }
+      }
+      const id=crypto.randomUUID(),session={id,title,extension:ext,contentType,size,offset:0,createdAt:new Date().toISOString(),
+        ...(clientUploadId?{clientUploadId}: {})};
+      const files=sessionPaths(id);
+      try {
+        fs.writeFileSync(files.part,Buffer.alloc(0),{flag:"wx",mode:0o600});
+        writeSession(session);
+      } catch(error) {
+        // Session creation is atomic from the client's perspective: never leave an
+        // untracked .part file if metadata persistence fails.
+        fs.rmSync(files.data,{force:true});
+        fs.rmSync(files.data+".tmp",{force:true});
+        fs.rmSync(files.part,{force:true});
+        throw error;
+      }
+      return json(res,201,{uploadId:id,offset:0,size,chunkSize:maxChunkBytes,status:"uploading"});
+    };
+    return clientUploadId?withSessionLock("client:"+clientUploadId,startSession):startSession();
   }
 
   const chunkMatch=url.pathname.match(/^\/api\/uploads\/([a-f0-9-]{36})\/chunk$/i);
@@ -418,7 +454,8 @@ async function handle(req,res) {
       if(fs.existsSync(destination)) return json(res,409,{error:"Media destination already exists"});
       const sha256=await sha256File(files.part);
       fs.renameSync(files.part,destination);
-      const item={id:session.id,title:session.title,fileName,contentType:session.contentType,size:session.size,sha256,addedAt:new Date().toISOString(),published:false,uploadedBy:"invite"};
+      const item={id:session.id,title:session.title,fileName,contentType:session.contentType,size:session.size,sha256,addedAt:new Date().toISOString(),
+        ...(session.clientUploadId?{clientUploadId:session.clientUploadId}:{}),published:false,uploadedBy:"invite"};
       try { const items=readCatalog();items.push(item);writeCatalog(items); }
       catch(error) { try { fs.renameSync(destination,files.part); } catch {} throw error; }
       fs.rmSync(files.data,{force:true});
