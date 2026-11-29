@@ -66,7 +66,25 @@ public class NetflixSmokeTest {
         check(collaborative.length == 2 && collabEngine.getCollaborativeRecommendations(collabRequester, 5).length == 0,
                 "collaborative recommendations exclude requester favourites and self-user");
 
-
+        Movies rankingAnchor = new Movies("Ranking Anchor", "Drama", 90);
+        Movies comedyFavouriteOne = new Movies("Comedy Favourite One", "Comedy", 90);
+        Movies comedyFavouriteTwo = new Movies("Comedy Favourite Two", "Comedy", 90);
+        Movies actionRecommendation = new Movies("Action Recommendation", "Action", 90);
+        Movies comedyRecommendation = new Movies("Comedy Recommendation", "Comedy", 90);
+        NETFLIX_USER rankingRequester = new NETFLIX_USER("ranking-requester");
+        NETFLIX_USER rankingDonor = new NETFLIX_USER("ranking-donor");
+        rankingRequester.addFavouriteMovie(rankingAnchor);
+        rankingRequester.addFavouriteMovie(comedyFavouriteOne);
+        rankingRequester.addFavouriteMovie(comedyFavouriteTwo);
+        rankingDonor.addFavouriteMovie(rankingAnchor);
+        rankingDonor.addFavouriteMovie(actionRecommendation);
+        rankingDonor.addFavouriteMovie(comedyRecommendation);
+        Movies[] personalizedCollaborative = new RecommendationEngine(rankingRequester)
+                .getCollaborativeRecommendations(rankingDonor, 5);
+        check(personalizedCollaborative.length == 2
+                && personalizedCollaborative[0] == comedyRecommendation
+                && personalizedCollaborative[1] == actionRecommendation,
+                "collaborative picks are ranked by the requester's favourite genre, not donor insertion order");
 
         // Playback queue regression checks: cursor stability and cleanup.
         Movies queueA = new Movies("Queue A", "Drama", 90);
