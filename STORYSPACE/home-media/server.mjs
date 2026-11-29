@@ -319,7 +319,8 @@ async function recoverCompletedUploadSessions() {
   for (const file of recoveredMetadata) fs.rmSync(file,{force:true});
 }
 await recoverCompletedUploadSessions();
-await cleanupOrphanedMediaFiles();
+try{await cleanupOrphanedMediaFiles()}
+catch(error){console.warn("Initial orphaned media cleanup skipped",error)}
 
 // Serialize mutations and offset reads for each upload within this server process.
 async function withSessionLock(id, task) {
