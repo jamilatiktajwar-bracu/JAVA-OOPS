@@ -6,7 +6,10 @@ public class NetflixSmokeTest {
         Movies.addMovie("Gamma", "Action", 120, 2022);
         Movies.addMovie("Delta", "Sci-Fi", 130, 2023);
 
+        Movies[] coldStartCatalog = Movies.getAllMovies();
+        coldStartCatalog[0].setLanguage("Bengali");
         NETFLIX_USER user = new NETFLIX_USER("smoke-user");
+        user.setPreferredLanguage("Bengali");
         RecommendationEngine engine = new RecommendationEngine(user);
         check(engine.isColdStartUser(), "new profile is recognized as cold start");
         Movies[] expectedColdStart = engine.getColdStartRecommendations(3);
@@ -14,6 +17,8 @@ public class NetflixSmokeTest {
         check(java.util.Arrays.equals(expectedColdStart, primaryColdStart),
                 "primary recommendation path uses cold-start ranking");
         check(primaryColdStart.length <= 3, "recommend respects limit");
+        check(primaryColdStart.length > 0 && primaryColdStart[0] == coldStartCatalog[0],
+                "cold-start ranking honors the user's preferred language");
         check(engine.getSurpriseRecommendations(10).length <= 4,
                 "surprise recommendation respects catalog size");
 
