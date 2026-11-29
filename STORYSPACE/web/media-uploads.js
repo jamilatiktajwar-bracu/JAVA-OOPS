@@ -249,6 +249,7 @@
     if(active)return false;
     let changed=false;const now=Date.now();
     for(const item of items){
+      if(await hasActiveQueueLease(item.id))continue;
       const status=String(item.status||""),lastUpdate=Number(item.updatedAt||item.createdAt||0);
       const stale=now-lastUpdate>staleQueueItemMs;
       if(stale&&(status==="uploading"||status==="Cancelling upload"||status.startsWith("Uploading"))){
@@ -260,43 +261,81 @@
   }
   async function renderQueue(){
     const target=$("mediaQueueList");if(!target)return;
-    try{const items=await getItems();await recoverStuckQueueStates(items);target.replaceChildren();if(!items.length){target.textContent="No queued uploads yet.";target.className="media-muted";return}
-      items.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).forEach(item=>{
-        const row=document.createElement("div");row.className="media-queue-item";const info=document.createElement("div");const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=(item.status||"Queued")+" · "+fmt(item.offset||0)+" / "+fmt(item.size);info.append(title,meta);row.append(info);
-        if(active&&activeItemId===item.id){
+    try{
+      const items=await getItems();await recoverStuckQueueStates(items);target.replaceChildren();
+      if(!items.length){target.textContent="No queued uploads yet.";target.className="media-muted";return}
+      items.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+      for(const item of items){
+        const leaseActive=await hasActiveQueueLease(item.id),ownedHere=heldLeaseId===String(item.id);
+        const row=document.createElement("div");row.className="media-queue-item";
+        const info=document.createElement("div"),title=document.createElement("b"),meta=document.createElement("small");
+        title.textContent=item.title;
+        meta.textContent=(item.status||"Queued")+" · "+fmt(item.offset||0)+" / "+fmt(item.size)+(leaseActive&&!ownedHere?" · active in another tab":"");
+        info.append(title,meta);row.append(info);
+        if(active&&activeItemId===String(item.id)){
           const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary-button";cancel.textContent="Cancel upload";cancel.disabled=!item.uploadId||cancelRequested;
           cancel.addEventListener("click",async()=>{
-            if(!active||activeItemId!==item.id||!item.uploadId||cancelRequested)return;
+            if(!active||activeItemId!==String(item.id)||!item.uploadId||cancelRequested)return;
             const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
             if(!window.confirm("Cancel this upload and delete its unfinished server-side video data?"))return;
             cancelRequested=true;window.dispatchEvent(new Event("storyspace-upload-cancel"));cancel.disabled=true;item.status="Cancelling upload";item.updatedAt=Date.now();await storeItem(item);await renderQueue();showToast("Cancelling upload safely…");
             try{
+              await assertActiveQueueLease();
               await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{method:"DELETE",headers:headers(token)});
               await removeItem(item.id);showToast("Upload cancelled and partial server data removed");
             }catch(error){cancelRequested=false;item.status="Paused · cancellation failed";item.updatedAt=Date.now();await storeItem(item);showToast("Could not cancel server upload: "+error.message)}
             await renderQueue();
           });row.append(cancel);
-        }else if(!isTerminalQueueStatus(item.status)&&!String(item.status||"").startsWith("Cancelling")){const retry=document.createElement("button");retry.type="button";retry.className="secondary-button";retry.textContent="Resume";retry.disabled=active;retry.addEventListener("click",()=>resumeOne(item.id));row.append(retry)}
-        const remove=document.createElement("button");remove.type="button";remove.className="secondary-button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+item.title+" from this device's upload queue");remove.disabled=active;remove.addEventListener("click",async()=>{if(active)return;const pending=item.status==="Pending owner approval";const message=pending?"Remove this completed upload from this device's queue? The server copy and owner approval status will not be changed.":"Remove this upload from this device's queue? Any server-side partial upload may remain until the media host cleans it up.";if(!window.confirm(message))return;remove.disabled=true;try{await removeItem(item.id);showToast("Removed from this device's upload queue");await renderQueue()}catch(error){showToast("Could not remove queue item: "+error.message);remove.disabled=false}});row.append(remove);target.append(row);
-      });
+        }else if(!isTerminalQueueStatus(item.status)&&!String(item.status||"").startsWith("Cancelling")){
+          const retry=document.createElement("button");retry.type="button";retry.className="secondary-button";retry.textContent="Resume";retry.disabled=active||leaseActive;retry.addEventListener("click",()=>resumeOne(item.id));row.append(retry);
+        }
+        const remove=document.createElement("button");remove.type="button";remove.className="secondary-button";remove.textContent="Remove";
+        remove.setAttribute("aria-label","Remove "+item.title+" from this device's upload queue");remove.disabled=active||leaseActive;
+        remove.addEventListener("click",async()=>{
+          if(active)return;
+          const pending=item.status==="Pending owner approval";
+          const message=pending?"Remove this completed upload from this device's queue? The server copy and owner approval status will not be changed.":"Remove this upload from this device's queue? Any server-side partial upload may remain until the media host cleans it up.";
+          if(!window.confirm(message))return;
+          remove.disabled=true;
+          const acquired=await acquireQueueLease(item.id);
+          if(!acquired){showToast("This upload is active in another tab. Close it there before removing the queue item.");remove.disabled=false;return}
+          try{await removeItem(item.id);showToast("Removed from this device's upload queue")}
+          catch(error){showToast("Could not remove queue item: "+error.message);remove.disabled=false}
+          finally{await releaseQueueLease(item.id);await renderQueue()}
+        });
+        row.append(remove);target.append(row);
+      }
     }catch(error){target.textContent=error.message;target.className="media-muted"}
   }
   async function resumeOne(id){
-    if(active)return;active=true;activeItemId=id;cancelRequested=false;await renderQueue();
-    let item=null;
+    if(active)return;
+    active=true;activeItemId=String(id);cancelRequested=false;
+    let item=null,leaseAcquired=false;
     try{
       const items=await getItems();item=items.find(x=>x.id===id);if(!item)return;
+      leaseAcquired=await acquireQueueLease(id);
+      if(!leaseAcquired){showToast("This upload is already active in another tab. Switch to that tab or wait for its lease to expire.");return}
+      await renderQueue();
       if(item.uploadId){
         const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
         if(validRoot(root)&&token) {
+          await assertActiveQueueLease();
           const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
           if(await reconcileCompletedQueueItem(item,remote)){showToast("Recovered completed upload from the media server");return}
         }
       }
       const file=await getFile(item);await runUpload(item,file);showToast("Upload sent for owner approval");
     }
-    catch(error){if(error.code!=="UPLOAD_CANCELLED"){if(item){item.status="Paused · "+error.message;item.updatedAt=Date.now();try{await storeItem(item)}catch{}}setProgress(item?.offset||0,item?.size||1,error.message);showToast(error.message)}}
-    finally{active=false;activeItemId=null;cancelRequested=false;await renderQueue()}
+    catch(error){
+      if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){
+        if(item){item.status="Paused · "+error.message;item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
+        setProgress(item?.offset||0,item?.size||1,error.message);showToast(error.message);
+      }else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message);
+    }
+    finally{
+      if(leaseAcquired)await releaseQueueLease(id);
+      active=false;activeItemId=null;cancelRequested=false;await renderQueue();
+    }
   }
   async function resumeAll(){
     if(active||!navigator.onLine)return;
