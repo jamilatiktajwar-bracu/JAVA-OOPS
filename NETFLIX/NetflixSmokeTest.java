@@ -455,6 +455,14 @@ public class NetflixSmokeTest {
         check(cursorPlaylist.getNextMovie() == firstInSortedPlaylist,
                 "next navigation resumes correctly after previous wraparound");
         cursorPlaylist.resetPosition();
+        check(cursorPlaylist.getNextMovie() == firstInSortedPlaylist,
+                "forward navigation starts at the first playlist item");
+        Movies secondInSortedPlaylist = cursorPlaylist.getNextMovie();
+        check(cursorPlaylist.getPreviousMovie() == secondInSortedPlaylist,
+                "previous navigation returns the last item played");
+        check(cursorPlaylist.getNextMovie() == cursorPlaylist.getMovieAt(2),
+                "next navigation continues forward after a previous-item lookup");
+        cursorPlaylist.resetPosition();
         check(cursorPlaylist.getNextMovie() == firstInSortedPlaylist
                 && cursorPlaylist.getNextMovie() == cursorPlaylist.getMovieAt(1)
                 && cursorPlaylist.getNextMovie() == lastInSortedPlaylist
