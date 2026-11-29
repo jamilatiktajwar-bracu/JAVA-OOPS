@@ -111,9 +111,11 @@
     const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
     if(!validRoot(root)||!token||token.length<32)throw new Error("Save a valid HTTPS media server address and uploader invitation key first.");
     if(!item.uploadId){
-      const init=await request(root,"/api/uploads/init",token,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:item.title,filename:item.filename,size:item.size})});
+      const init=await request(root,"/api/uploads/init",token,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:item.title,filename:item.filename,size:item.size,clientUploadId:item.id})});
       if(!init||typeof init.uploadId!=="string"||!init.uploadId.trim()||init.uploadId.length>200)throw new Error("Media server did not return a valid upload session. Retry after checking the server.");
-      item.uploadId=init.uploadId;item.offset=0;item.status="uploading";item.updatedAt=Date.now();await storeItem(item);await renderQueue();
+      if(await reconcileCompletedQueueItem(item,init))return;
+      if(init.status!=="uploading"||!Number.isSafeInteger(init.offset)||init.offset<0||init.offset>item.size)throw new Error("Media server returned invalid initialization metadata. Retry after checking the server.");
+      item.uploadId=init.uploadId;item.offset=init.offset;item.status="uploading";item.updatedAt=Date.now();await storeItem(item);await renderQueue();
     }else{
       const status=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
       if(await reconcileCompletedQueueItem(item,status))return;
