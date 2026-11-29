@@ -1,84 +1,41 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const DB_NAME="storyspace-media-uploads",STORE="queue",LEASE_STORE="leases",CONFIG_KEY="storyspace.mediaHost";
-  const leaseTtlMs=120000,leaseHeartbeatMs=30000;
-  const leaseOwnerId=window.crypto?.randomUUID?.()||("tab-"+Date.now()+"-"+Math.random().toString(36).slice(2));
-  let dbPromise=null,active=false,activeItemId=null,cancelRequested=false,selectedFile=null,selectedHandle=null;
-  let heldLeaseId=null,leaseHeartbeatTimer=0,leaseLost=false,leaseRenewalPending=false;
+  const DB_NAME="storyspace-media-uploads",STORE="queue",CONFIG_KEY="storyspace.mediaHost";
+  let dbPromise=null,active=false,activeItemId=null,cancelRequested=false,selectedFile=null,selectedHandle=null,heldLeaseId=null;
   const readConfig=()=>{try{return JSON.parse(sessionStorage.getItem(CONFIG_KEY)||"{}")}catch{return {}}};
   const saveConfig=value=>sessionStorage.setItem(CONFIG_KEY,JSON.stringify(value));
   const cleanRoot=value=>String(value||"").trim().replace(/\/+$/,"");
   const validRoot=value=>{try{const u=new URL(value);return u.protocol==="https:"||["localhost","127.0.0.1"].includes(u.hostname)}catch{return false}};
   function openDb(){
     if(!("indexedDB" in window))return Promise.reject(new Error("This browser does not support a persistent upload queue."));
-    if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,2);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:"id"});if(!db.objectStoreNames.contains(LEASE_STORE))db.createObjectStore(LEASE_STORE,{keyPath:"id"})};req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();dbPromise=null};resolve(db)};req.onerror=()=>reject(req.error)});
+    if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
     return dbPromise;
   }
   async function storeItem(item){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
   async function getItems(){const db=await openDb();return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})}
   async function removeItem(id){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
-  function queueLeaseAction(itemId,action){
-    return openDb().then(db=>new Promise((resolve,reject)=>{
-      const mode=action==="check"?"readonly":"readwrite",tx=db.transaction(LEASE_STORE,mode),store=tx.objectStore(LEASE_STORE);
-      const key="upload:"+String(itemId),req=store.get(key);let result=false;
-      req.onsuccess=()=>{
-        const current=req.result,now=Date.now();
-        if(action==="claim"){
-          if(current&&current.expiresAt>now&&current.owner!==leaseOwnerId)return;
-          store.put({id:key,owner:leaseOwnerId,expiresAt:now+leaseTtlMs});
-          result=true;
-        }else if(action==="renew"){
-          if(!current||current.owner!==leaseOwnerId||current.expiresAt<=now)return;
-          current.expiresAt=now+leaseTtlMs;store.put(current);result=true;
-        }else if(action==="release"){
-          if(current?.owner===leaseOwnerId){store.delete(key);result=true}
-        }else if(action==="check"){
-          result=Boolean(current&&current.expiresAt>now);
-        }
-      };
-      req.onerror=()=>reject(req.error);
-      tx.oncomplete=()=>resolve(result);
-      tx.onerror=()=>reject(tx.error);
-      tx.onabort=()=>reject(tx.error||new Error("Upload lease transaction was aborted"));
-    }));
-  }
-  async function acquireQueueLease(itemId){
-    if(heldLeaseId!==null)return false;
-    const acquired=await queueLeaseAction(itemId,"claim");
-    if(!acquired)return false;
-    heldLeaseId=String(itemId);leaseLost=false;leaseRenewalPending=false;
-    leaseHeartbeatTimer=window.setInterval(async()=>{
-      if(heldLeaseId!==String(itemId)||leaseLost||leaseRenewalPending)return;
-      leaseRenewalPending=true;
-      try{
-        if(!await queueLeaseAction(itemId,"renew")){
-          leaseLost=true;window.clearInterval(leaseHeartbeatTimer);leaseHeartbeatTimer=0;
-          if(activeItemId===String(itemId)){cancelRequested=true;window.dispatchEvent(new Event("storyspace-upload-cancel"))}
-        }
-      }catch{
-        leaseLost=true;window.clearInterval(leaseHeartbeatTimer);leaseHeartbeatTimer=0;
-        if(activeItemId===String(itemId)){cancelRequested=true;window.dispatchEvent(new Event("storyspace-upload-cancel"))}
-      }finally{leaseRenewalPending=false}
-    },leaseHeartbeatMs);
-    return true;
-  }
-  async function assertActiveQueueLease(){
-    if(heldLeaseId===null)return;
-    if(leaseLost||!await queueLeaseAction(heldLeaseId,"renew")){
-      leaseLost=true;cancelRequested=true;window.dispatchEvent(new Event("storyspace-upload-cancel"));
-      throw Object.assign(new Error("This upload lease was taken by another browser tab. Resume it from the active tab."),{code:"UPLOAD_LEASE_LOST"});
-    }
+  const queueLockName=itemId=>"storyspace-upload:"+String(itemId);
+  async function withQueueItemLock(itemId,task){
+    if(!navigator.locks?.request)throw new Error("This browser does not support safe multi-tab uploads. Update the browser before starting or resuming a video.");
+    let acquired=false;
+    const value=await navigator.locks.request(queueLockName(itemId),{mode:"exclusive",ifAvailable:true},async lock=>{
+      if(!lock)return undefined;
+      acquired=true;heldLeaseId=String(itemId);
+      try{return await task()}
+      finally{if(heldLeaseId===String(itemId))heldLeaseId=null}
+    });
+    return {acquired,value};
   }
   async function hasActiveQueueLease(itemId){
-    try{return await queueLeaseAction(itemId,"check")}catch{return false}
+    if(!navigator.locks?.query)return false;
+    try{
+      const state=await navigator.locks.query();
+      return (state.held||[]).some(lock=>lock.name===queueLockName(itemId));
+    }catch{return false}
   }
-  async function releaseQueueLease(itemId=heldLeaseId){
-    if(itemId===null)return;
-    if(leaseHeartbeatTimer){window.clearInterval(leaseHeartbeatTimer);leaseHeartbeatTimer=0}
-    const key=String(itemId);
-    if(heldLeaseId===key){heldLeaseId=null;leaseLost=false;leaseRenewalPending=false}
-    try{await queueLeaseAction(key,"release")}catch(error){console.warn("Could not release upload queue lease",error)}
+  async function assertActiveQueueLease(){
+    if(heldLeaseId===null)throw Object.assign(new Error("Upload is not protected by the active browser-tab lock."),{code:"UPLOAD_LEASE_LOST"});
   }
   function headers(token,extra={}){return {"x-storyspace-upload-token":token,...extra}}
   async function request(root,path,token,options={}){
