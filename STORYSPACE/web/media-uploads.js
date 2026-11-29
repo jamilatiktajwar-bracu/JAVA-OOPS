@@ -170,6 +170,10 @@
     await assertActiveQueueLease();
     const completed=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId)+"/complete",token,{method:"POST",headers:headers(token)});
     await assertActiveQueueLease();
+    if(cancelRequested&&activeCancellationPromise){
+      const cancellation=await activeCancellationPromise;
+      if(cancellation?.completed)return;
+    }
     if(!completed||typeof completed.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(completed.sha256))throw new Error("Media server completed the upload without a valid SHA-256 checksum. Keep this item queued and ask the owner to verify the server catalog.");
     item.sha256=completed.sha256;
     item.status="Pending owner approval";item.completedAt=Date.now();item.updatedAt=item.completedAt;item.handle=null;await storeItem(item);
@@ -244,29 +248,28 @@
             activeCancellationPromise=(async()=>{
               await persisted;
               await assertActiveQueueLease();
-              await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{method:"DELETE",headers:headers(token)});
-              await removeItem(item.id);
+              try{
+                await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{method:"DELETE",headers:headers(token)});
+                await removeItem(item.id);
+                return {cancelled:true};
+              }catch(error){
+                if(error.status===404||error.status===409){
+                  const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
+                  if(await reconcileCompletedQueueItem(item,remote))return {completed:true};
+                }
+                throw error;
+              }
             })();
             window.dispatchEvent(new Event("storyspace-upload-cancel"));
             try{
               await persisted;await renderQueue();showToast("Cancelling upload safely…");
-              await activeCancellationPromise;
-              showToast("Upload cancelled and partial server data removed");
+              const result=await activeCancellationPromise;
+              if(result?.completed)showToast("Upload completed before cancellation · kept in owner approval queue");
+              else showToast("Upload cancelled and partial server data removed");
             }catch(error){
               cancelRequested=false;
-              let completedBeforeCancel=false;
-              if(error.status===404||error.status===409){
-                try{
-                  const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
-                  completedBeforeCancel=await reconcileCompletedQueueItem(item,remote);
-                }catch{/* A missing or expired server session is not treated as a completed upload. */}
-              }
-              if(completedBeforeCancel){
-                showToast("Upload completed before cancellation · kept in owner approval queue");
-              }else{
-                if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
-                showToast("Could not cancel server upload: "+error.message);
-              }
+              if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
+              showToast("Could not cancel server upload: "+error.message);
             }
             await renderQueue();
           });row.append(cancel);
