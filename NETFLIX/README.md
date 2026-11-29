@@ -40,9 +40,9 @@ Remove-Item *.class
 - Subscription tiers, trials, coupons, billing records, invoices, and refunds
 - Payment method masking and wallet/default-method management
 - Reviews, moderation flags, tags, and helpful votes
-- Playlists, bookmarks, playback queues, viewing sessions, and watch parties
+- Playlists with cursor-stable previous/next navigation, bookmarks, playback queues with history-aware back/forward navigation, viewing sessions, and watch parties
 - Offline download simulation, progress, priorities, storage estimation, and failure/retry
-- Recommendations with rating/popularity tuning, genre exclusions, cold-start fallback, diversity, and collaborative/session-aware modes
+- Recommendations with rating/popularity/recency weighting, preferred-language-aware cold-start ranking, genre exclusions, diversity, collaborative personalization, session-aware fallback, and shared recent-result suppression across genre/surprise/collaborative paths
 - Catalog, engagement, accessibility, audit, and system-health summaries
 
 ## Main classes
