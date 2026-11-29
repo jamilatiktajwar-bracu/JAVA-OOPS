@@ -157,7 +157,7 @@
         return response;
       }catch(error){
         lastError=error;
-        if(!retryableUploadError(error)||attempt===5)throw error;
+        if(error.code==="UPLOAD_LEASE_LOST"||!retryableUploadError(error)||attempt===5)throw error;
         // A timeout or lost response may occur after the server committed the chunk.
         // Reconcile before retrying so the same bytes are never appended twice.
         if(error.status===409)throw error;
@@ -218,10 +218,10 @@
   function isTerminalQueueStatus(status){return status==="Pending owner approval"||status==="Approved · published"||status==="Rejected or removed on server"}
   async function reconcileCompletedQueueItem(item,remote){
     if(!remote||!["pending_approval","published"].includes(remote.status))return false;
-    if(remote.uploadId!==item.uploadId||remote.size!==item.size||remote.offset!==item.size||typeof remote.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(remote.sha256)){
+    if((item.uploadId&&remote.uploadId!==item.uploadId)||typeof remote.uploadId!=="string"||remote.size!==item.size||remote.offset!==item.size||typeof remote.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(remote.sha256)){
       throw new Error("Media server reports a completed upload, but its size or SHA-256 metadata does not match this queue item.");
     }
-    item.sha256=remote.sha256;item.status=remote.status==="published"?"Approved · published":"Pending owner approval";
+    item.uploadId=remote.uploadId;item.sha256=remote.sha256;item.status=remote.status==="published"?"Approved · published":"Pending owner approval";
     item.completedAt=item.completedAt||Date.now();item.updatedAt=Date.now();item.handle=null;
     await storeItem(item);
     setProgress(item.size,item.size,remote.status==="published"?"Upload recovered · already published":"Upload recovered · waiting for owner approval");
@@ -344,6 +344,7 @@
     for(const item of items){
       const status=String(item.status||"");
       if(isTerminalQueueStatus(status)||status==="uploading"||status.startsWith("Cancelling"))continue;
+      if(await hasActiveQueueLease(item.id))continue;
       if(selectedFile&&selectedFile.name===item.filename&&selectedFile.size===item.size){next=item;break}
       // Background recovery must not trigger a permission prompt without a user gesture.
       if(item.handle&&typeof item.handle.queryPermission==="function"){
@@ -494,10 +495,12 @@
     }catch(error){showToast("Could not check for duplicate uploads: "+error.message);return}
     const item={id:crypto.randomUUID(),title,filename:file.name,size:file.size,lastModified:file.lastModified||0,offset:0,status:"Queued",createdAt:Date.now(),updatedAt:Date.now(),handle};
     try{await storeItem(item)}catch(error){showToast("Could not save queue metadata: "+error.message);return}
+    const leaseAcquired=await acquireQueueLease(item.id);
+    if(!leaseAcquired){showToast("Could not reserve this upload queue item. Refresh the queue and try again.");return}
     $("mediaUploadStart").disabled=true;active=true;activeItemId=item.id;cancelRequested=false;await renderQueue();
     try{await runUpload(item,file);$("mediaMovieTitle").value="";showToast("Upload complete · awaiting approval")}
-    catch(error){if(error.code!=="UPLOAD_CANCELLED"){item.status="Paused · "+error.message;item.updatedAt=Date.now();await storeItem(item);setProgress(item.offset||0,item.size,error.message);showToast("Upload paused; resume when connected")}}
-    finally{active=false;activeItemId=null;cancelRequested=false;$("mediaUploadStart").disabled=false;await renderQueue()}
+    catch(error){if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · "+error.message;item.updatedAt=Date.now();await storeItem(item);setProgress(item.offset||0,item.size,error.message);showToast("Upload paused; resume when connected")}else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message)}
+    finally{active=false;activeItemId=null;cancelRequested=false;await releaseQueueLease(item.id);$("mediaUploadStart").disabled=false;await renderQueue()}
   });
   window.addEventListener("online",resumeAll);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeAll()});
