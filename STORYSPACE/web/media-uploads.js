@@ -151,7 +151,10 @@
       if(cancelRequested)throw Object.assign(new Error("Upload cancelled"),{code:"UPLOAD_CANCELLED"});
       await waitForOnline(item);
       try{
-        return await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId)+"/chunk",token,{method:"PUT",headers:headers(token,{"x-upload-offset":String(item.offset)}),body:blob,timeoutMs:120000});
+        await assertActiveQueueLease();
+        const response=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId)+"/chunk",token,{method:"PUT",headers:headers(token,{"x-upload-offset":String(item.offset)}),body:blob,timeoutMs:120000});
+        await assertActiveQueueLease();
+        return response;
       }catch(error){
         lastError=error;
         if(!retryableUploadError(error)||attempt===5)throw error;
@@ -173,6 +176,7 @@
     throw lastError||new Error("Upload retry limit reached");
   }
   async function runUpload(item,file){
+    await assertActiveQueueLease();
     const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
     if(!validRoot(root)||!token||token.length<32)throw new Error("Save a valid HTTPS media server address and uploader invitation key first.");
     if(!item.uploadId){
@@ -202,7 +206,9 @@
       setProgress(item.offset,item.size,"Uploading "+fmt(item.offset)+" / "+fmt(item.size)+" · "+Math.floor(item.offset/item.size*100)+"%");
     }
     if(cancelRequested)throw Object.assign(new Error("Upload cancelled"),{code:"UPLOAD_CANCELLED"});
+    await assertActiveQueueLease();
     const completed=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId)+"/complete",token,{method:"POST",headers:headers(token)});
+    await assertActiveQueueLease();
     if(!completed||typeof completed.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(completed.sha256))throw new Error("Media server completed the upload without a valid SHA-256 checksum. Keep this item queued and ask the owner to verify the server catalog.");
     item.sha256=completed.sha256;
     item.status="Pending owner approval";item.completedAt=Date.now();item.updatedAt=item.completedAt;item.handle=null;await storeItem(item);
