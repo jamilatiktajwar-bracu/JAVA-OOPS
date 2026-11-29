@@ -229,6 +229,7 @@ recoverUploadSessions();
 
 async function recoverCompletedUploadSessions() {
   let catalog=readCatalog(),catalogChanged=false;
+  const recoveredMetadata=[];
   for (const entry of fs.readdirSync(stagingDir,{withFileTypes:true})) {
     if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
     const id=entry.name.slice(0,-5),files=sessionPaths(id);
@@ -267,10 +268,11 @@ async function recoverCompletedUploadSessions() {
         published:false,uploadedBy:"invite"});
       catalogChanged=true;
     }
-    fs.rmSync(files.data,{force:true});
-    fs.rmSync(files.data+".tmp",{force:true});
+    recoveredMetadata.push(files.data,files.data+".tmp");
   }
+  // Persist the catalog before deleting the only remaining recovery metadata.
   if (catalogChanged) writeCatalog(catalog);
+  for (const file of recoveredMetadata) fs.rmSync(file,{force:true});
 }
 await recoverCompletedUploadSessions();
 
