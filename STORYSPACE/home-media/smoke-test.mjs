@@ -60,6 +60,23 @@ try{
  assert.equal((await fetch(base+"/api/auth/verify/admin",{method:"POST",headers})).status,401,"uploader key cannot authenticate as admin");
  assert.equal((await fetch(base+"/api/auth/verify/uploader",{method:"POST",headers:adminHeaders})).status,401,"admin key cannot authenticate as uploader");
  assert.equal((await fetch(base+"/api/uploads/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:"Denied",filename:"x.mp4",size:16})})).status,401);
+ // Repeating or racing the same client key must reuse one server session.
+ const clientUploadId="66666666-6666-4666-8666-666666666666";
+ const idempotentBody={title:"Idempotent Init",filename:"idempotent.mp4",size:16,clientUploadId};
+ const initRequests=await Promise.all([1,2].map(()=>fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(idempotentBody)})));
+ assert.deepEqual(initRequests.map(response=>response.status).sort((a,b)=>a-b),[200,201],"concurrent initialization with one client ID creates only one session");
+ const initResults=await Promise.all(initRequests.map(response=>response.json()));
+ assert.equal(initResults[0].uploadId,initResults[1].uploadId,"racing initialization requests resolve to the same upload session");
+ const idempotentSession=initResults[0];
+ const idempotentChunk=await fetch(base+"/api/uploads/"+idempotentSession.uploadId+"/chunk",{method:"PUT",headers:{...headers,"x-upload-offset":"0"},body:Buffer.from("first---")});
+ assert.equal(idempotentChunk.status,200);
+ const retriedInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(idempotentBody)});
+ assert.equal(retriedInit.status,200,"retrying init after a lost client response reuses the saved session");
+ const retriedInitData=await retriedInit.json();
+ assert.equal(retriedInitData.uploadId,idempotentSession.uploadId);assert.equal(retriedInitData.offset,8,"idempotent init returns the authoritative staged offset");
+ const mismatchedInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({...idempotentBody,title:"Different Video"})});
+ assert.equal(mismatchedInit.status,409,"a client upload ID cannot be reused for different video metadata");
+ assert.equal((await fetch(base+"/api/uploads/"+idempotentSession.uploadId,{method:"DELETE",headers})).status,200,"idempotency fixture is cleaned after its assertions");
  const cancelPreflight=await fetch(base+"/api/uploads/"+ "00000000-0000-4000-8000-000000000000",{method:"OPTIONS",headers:{origin:"https://storyspace.example","access-control-request-method":"DELETE","access-control-request-headers":"x-storyspace-upload-token"}});
  assert.equal(cancelPreflight.status,204,"browser DELETE preflight is accepted");
  assert.ok((cancelPreflight.headers.get("access-control-allow-methods")||"").split(",").some(method=>method.trim()==="DELETE"),"CORS explicitly permits upload cancellation");
@@ -116,12 +133,12 @@ try{
   },5000);
   const finish=callback=>value=>{clearTimeout(timeout);callback(value)};
   shortBodySocket.once("connect",()=>{
-   shortBodySocket.write("PUT /api/uploads/"+session.uploadId+"/chunk HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\nContent-Type: application/octet-stream\\r\\nContent-Length: 5\\r\\nX-Storyspace-Upload-Token: "+invite+"\\r\\nX-Upload-Offset: 8\\r\\n\\r\\nabc");
+   shortBodySocket.write("PUT /api/uploads/"+session.uploadId+"/chunk HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\nX-Storyspace-Upload-Token: "+invite+"\r\nX-Upload-Offset: 8\r\n\r\nabc");
    shortBodySocket.end();
   });
   shortBodySocket.once("close",finish(resolve));
   shortBodySocket.once("error",finish(reject));
- });;
+ });
  assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");
  assert.equal((await (await fetch(base+"/api/uploads/"+session.uploadId,{headers})).json()).offset,8,"aborted short body does not advance the resumable offset");
 
@@ -204,7 +221,8 @@ try{
  const sameSizeCorruption=await fetch(base+catalog[0].streamUrl);assert.equal(sameSizeCorruption.status,503,"same-size media corruption is rejected by the SHA-256 integrity check");
  assert.match((await sameSizeCorruption.json()).error,/SHA-256 integrity check/);
  // A partially uploaded file must survive a server restart and continue from its committed offset.
- const restartInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({title:"Restart Resume",filename:"restart-resume.mp4",size:16})});
+ const restartBody={title:"Restart Resume",filename:"restart-resume.mp4",size:16,clientUploadId:"77777777-7777-4777-8777-777777777777"};
+ const restartInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(restartBody)});
  assert.equal(restartInit.status,201);const restartSession=await restartInit.json();
  const firstHalf=await fetch(base+"/api/uploads/"+restartSession.uploadId+"/chunk",{method:"PUT",headers:{...headers,"x-upload-offset":"0"},body:Buffer.from("restart-")});
  assert.equal(firstHalf.status,200);assert.equal((await firstHalf.json()).offset,8);
@@ -235,6 +253,13 @@ try{
   const restartComplete=await fetch(base+"/api/uploads/"+restartSession.uploadId+"/complete",{method:"POST",headers});assert.equal(restartComplete.status,201);
   const restartResult=await restartComplete.json();
   assert.equal(restartResult.sha256,crypto.createHash("sha256").update("restart-resumed!").digest("hex"),"resumed upload checksum covers bytes from before and after restart");
+  const retryAfterComplete=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(restartBody)});
+  assert.equal(retryAfterComplete.status,200,"replayed init after completion resolves to the existing media record");
+  const retryAfterCompleteData=await retryAfterComplete.json();
+  assert.equal(retryAfterCompleteData.uploadId,restartSession.uploadId);assert.equal(retryAfterCompleteData.status,"pending_approval");
+  assert.equal((await fetch(base+"/admin/review/"+restartSession.uploadId,{method:"POST",headers:{...adminHeaders,"content-type":"application/json"},body:JSON.stringify({action:"approve"})})).status,200);
+  const retryAfterPublish=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(restartBody)});
+  assert.equal(retryAfterPublish.status,200);assert.equal((await retryAfterPublish.json()).status,"published","idempotent init keeps resolving after owner publication");
  }finally{if(restartedServer.exitCode===null&&restartedServer.signalCode===null)restartedServer.kill("SIGTERM");await restartedExit;}
  console.log("Storyspace media tests passed: invite auth, chunk resume, approval and rejection gates, catalog visibility, byte ranges, catalog path safety.");
 }finally{if(server.exitCode===null&&server.signalCode===null)server.kill("SIGTERM");await serverExit;await rm(temp,{recursive:true,force:true});}
