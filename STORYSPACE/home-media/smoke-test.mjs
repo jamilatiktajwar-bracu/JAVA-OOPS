@@ -10,9 +10,10 @@ import { fileURLToPath } from "node:url";
 const root=path.dirname(fileURLToPath(import.meta.url)),temp=await mkdtemp(path.join(os.tmpdir(),"storyspace-media-"));
 const admin="test-admin-secret-with-at-least-32-characters",invite="test-uploader-secret-with-at-least-32-characters";
 const staging=path.join(temp,"staging"),expiredId="11111111-1111-4111-8111-111111111111",expiredTime=new Date(Date.now()-8*24*60*60*1000);
-const activeId="22222222-2222-4222-8222-222222222222";
+const activeId="22222222-2222-4222-8222-222222222222",staleTempId="55555555-5555-4555-8555-555555555555";
 await mkdir(staging,{recursive:true});
 for(const suffix of [".json",".part"]){const file=path.join(staging,expiredId+suffix);await writeFile(file,"expired");await utimes(file,expiredTime,expiredTime);}
+const staleTemp=path.join(staging,staleTempId+".json.tmp");await writeFile(staleTemp,"incomplete");await utimes(staleTemp,expiredTime,expiredTime);
 const activePart=path.join(staging,activeId+".part"),activeMeta=path.join(staging,activeId+".json");
 await writeFile(activePart,"partial");await utimes(activePart,expiredTime,expiredTime);
 await writeFile(activeMeta,JSON.stringify({id:activeId,title:"Recover Me",extension:".mp4",contentType:"video/mp4",size:16,offset:0,createdAt:new Date().toISOString()}));
@@ -47,6 +48,7 @@ try{
  let ready=false;for(let i=0;i<60;i++){try{if((await fetch(base+"/health")).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
  assert.equal(ready,true,"server starts"+(serverError?": "+serverError:""));
  for(const suffix of [".json",".part"]){await assert.rejects(access(path.join(staging,expiredId+suffix)), "stale upload session artifacts are removed on startup");}
+ await assert.rejects(access(staleTemp),"expired atomic metadata temp files are cleaned on startup");
  const recoveredSession=JSON.parse(await readFile(activeMeta,"utf8"));
  assert.equal(recoveredSession.offset,7,"startup recovers committed bytes after an interrupted metadata update");
  await access(activePart);
@@ -199,12 +201,25 @@ try{
  const firstHalf=await fetch(base+"/api/uploads/"+restartSession.uploadId+"/chunk",{method:"PUT",headers:{...headers,"x-upload-offset":"0"},body:Buffer.from("restart-")});
  assert.equal(firstHalf.status,200);assert.equal((await firstHalf.json()).offset,8);
  server.kill("SIGTERM");await serverExit;
+ // Simulate a crash after .part was renamed into media/ but before catalog.json was committed.
+ const completedCrashId="44444444-4444-4444-8444-444444444444",completedCrashPayload=Buffer.from("finished-before-crash");
+ await writeFile(path.join(temp,"media",completedCrashId+".mp4"),completedCrashPayload);
+ await writeFile(path.join(staging,completedCrashId+".json"),JSON.stringify({id:completedCrashId,title:"Recovered Completion",extension:".mp4",contentType:"video/mp4",size:completedCrashPayload.length,offset:completedCrashPayload.length,createdAt:new Date().toISOString()}));
  const restartedServer=spawn(process.execPath,[path.join(root,"server.mjs")],{env:{...process.env,STORYSPACE_MEDIA_ADMIN_TOKEN:admin,STORYSPACE_MEDIA_UPLOAD_TOKEN:invite,STORYSPACE_MEDIA_DIR:path.join(temp,"media"),STORYSPACE_MEDIA_STAGING_DIR:staging,STORYSPACE_MEDIA_CATALOG_FILE:path.join(temp,"catalog.json"),STORYSPACE_MEDIA_HOST:"127.0.0.1",STORYSPACE_MEDIA_PORT:String(port),STORYSPACE_MEDIA_MAX_UPLOAD_BYTES:"2048",STORYSPACE_MEDIA_MAX_CHUNK_BYTES:"8"},stdio:["ignore","ignore","pipe"]});
  let restartedError="";restartedServer.stderr.setEncoding("utf8");restartedServer.stderr.on("data",chunk=>{restartedError+=chunk});
  const restartedExit=new Promise(resolve=>restartedServer.once("exit",(code,signal)=>resolve({code,signal})));
  try{
   let restartedReady=false;for(let i=0;i<60;i++){try{if((await fetch(base+"/health")).ok){restartedReady=true;break}}catch{}await new Promise(resolve=>setTimeout(resolve,100))}
   assert.equal(restartedReady,true,"media server restarts with the interrupted upload session"+(restartedError?": "+restartedError:""));
+  const recoveredCompletionResponse=await fetch(base+"/api/uploads/"+completedCrashId,{headers});
+  assert.equal(recoveredCompletionResponse.status,200,"completed-but-uncatalogued uploads are recovered after restart");
+  const recoveredCompletion=await recoveredCompletionResponse.json();
+  assert.equal(recoveredCompletion.status,"pending_approval");
+  assert.equal(recoveredCompletion.sha256,crypto.createHash("sha256").update(completedCrashPayload).digest("hex"),"crash recovery verifies completed media with SHA-256");
+  const recoveredPending=await fetch(base+"/admin/pending",{headers:{"x-storyspace-admin-token":admin}});
+  assert.equal(recoveredPending.status,200);
+  assert.ok((await recoveredPending.json()).some(item=>item.id===completedCrashId),"recovered completion is available for owner moderation");
+  for(const suffix of [".json",".part"]){await assert.rejects(access(path.join(staging,completedCrashId+suffix)),"recovered completion metadata is cleaned only after catalog persistence");}
   const resumedAfterRestart=await fetch(base+"/api/uploads/"+restartSession.uploadId,{headers});assert.equal(resumedAfterRestart.status,200);
   const recoveredStatus=await resumedAfterRestart.json();assert.equal(recoveredStatus.offset,8,"restart recovery exposes the committed upload offset");assert.equal(recoveredStatus.size,16,"restart recovery preserves the original upload size");
   const secondHalf=await fetch(base+"/api/uploads/"+restartSession.uploadId+"/chunk",{method:"PUT",headers:{...headers,"x-upload-offset":"8"},body:Buffer.from("resumed!")});
