@@ -228,11 +228,16 @@
   async function resumeAll(){
     if(active||!navigator.onLine)return;
     let items=[];try{items=await getItems();await recoverStuckQueueStates(items)}catch{return}
-    const next=items.find(x=>{
-      const status=String(x.status||"");
-      const recentlyActive=status==="uploading"||status.startsWith("Cancelling");
-      return !isTerminalQueueStatus(status)&&!recentlyActive&&(x.handle||(selectedFile&&selectedFile.name===x.filename&&selectedFile.size===x.size));
-    });
+    let next=null;
+    for(const item of items){
+      const status=String(item.status||"");
+      if(isTerminalQueueStatus(status)||status==="uploading"||status.startsWith("Cancelling"))continue;
+      if(selectedFile&&selectedFile.name===item.filename&&selectedFile.size===item.size){next=item;break}
+      // Background recovery must not trigger a permission prompt without a user gesture.
+      if(item.handle&&typeof item.handle.queryPermission==="function"){
+        try{if(await item.handle.queryPermission({mode:"read"})==="granted"){next=item;break}}catch{/* Explicit Resume can request permission from a user gesture. */}
+      }
+    }
     if(next)await resumeOne(next.id);
   }
   const communityCacheKey=root=>"storyspace.communityCatalog.v1:"+root;
