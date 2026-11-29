@@ -368,15 +368,7 @@ public class RecommendationEngine {
         for (Movies movie : all) {
             if (isCandidate(movie)) candidates[count++] = movie;
         }
-        for (int i = 0; i < count - 1; i++) {
-            for (int j = i + 1; j < count; j++) {
-                double a = candidates[i].getRating() * 10.0 + candidates[i].getLikeScore();
-                double b = candidates[j].getRating() * 10.0 + candidates[j].getLikeScore();
-                if (Double.compare(a, b) < 0) {
-                    Movies temp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = temp;
-                }
-            }
-        }
+        sortByScore(candidates, count);
         int size = Math.min(limit, count);
         Movies[] result = new Movies[size];
         System.arraycopy(candidates, 0, result, 0, size);
