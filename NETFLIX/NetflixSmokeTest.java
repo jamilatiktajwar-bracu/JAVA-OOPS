@@ -120,6 +120,19 @@ public class NetflixSmokeTest {
                 "repeat-one playback does not pollute previous history");
         check(repeatQueue.setPlaybackSpeed(1.25), "valid playback speed accepted");
 
+        PlaybackQueue historyQueue = new PlaybackQueue(3);
+        historyQueue.add(queueA);
+        historyQueue.add(queueB);
+        historyQueue.add(queueC);
+        check(historyQueue.next() == queueB && historyQueue.next() == queueC,
+                "forward playback records items for previous navigation");
+        check(historyQueue.previous() == queueB,
+                "previous navigation follows playback history");
+        check(historyQueue.next() == queueC,
+                "next resumes after navigating backward through playback history");
+        check(historyQueue.previous() == queueB && historyQueue.previous() == queueA,
+                "previous navigation can traverse multiple played items");
+
         // Watch-party membership, playback, and moderation edge cases.
         NETFLIX_USER host = new NETFLIX_USER("party-host");
         NETFLIX_USER guest = new NETFLIX_USER("party-guest");
