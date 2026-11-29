@@ -59,7 +59,7 @@ function removeExpiredUploadSessions(now=Date.now()) {
   const ids=new Set();
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const temp=entry.name.match(/^([a-f0-9-]{36})\\.json\\.tmp$/i);
+    const temp=entry.name.match(/^([a-f0-9-]{36})\.json\.tmp$/i);
     if (temp) {
       try {
         const file=path.join(stagingDir,entry.name), age=now-fs.statSync(file).mtimeMs;
@@ -67,7 +67,7 @@ function removeExpiredUploadSessions(now=Date.now()) {
       } catch(error) { console.warn("Could not remove stale upload metadata temp file",entry.name,error); }
       continue;
     }
-    const match=entry.name.match(/^([a-f0-9-]{36})\\.(?:json|part)$/i);
+    const match=entry.name.match(/^([a-f0-9-]{36})\.(?:json|part)$/i);
     if (match) ids.add(match[1]);
   }
   for (const id of ids) {
