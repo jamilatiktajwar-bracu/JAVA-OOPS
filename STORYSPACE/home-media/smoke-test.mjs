@@ -9,9 +9,14 @@ import { fileURLToPath } from "node:url";
 
 const root=path.dirname(fileURLToPath(import.meta.url)),temp=await mkdtemp(path.join(os.tmpdir(),"storyspace-media-"));
 const admin="test-admin-secret-with-at-least-32-characters",invite="test-uploader-secret-with-at-least-32-characters";
-const staging=path.join(temp,"staging"),expiredId="11111111-1111-4111-8111-111111111111",expiredTime=new Date(Date.now()-8*24*60*60*1000);
+const staging=path.join(temp,"staging"),media=path.join(temp,"media"),expiredId="11111111-1111-4111-8111-111111111111",expiredTime=new Date(Date.now()-8*24*60*60*1000);
 const activeId="22222222-2222-4222-8222-222222222222",staleTempId="55555555-5555-4555-8555-555555555555";
-await mkdir(staging,{recursive:true});
+const startupOrphanId="88888888-8888-4888-8888-888888888888",recentOrphanId="99999999-9999-4999-8999-999999999999";
+await mkdir(staging,{recursive:true});await mkdir(media,{recursive:true});
+const startupOrphan=path.join(media,startupOrphanId+".mp4"),recentOrphan=path.join(media,recentOrphanId+".mp4"),unmanagedMedia=path.join(media,"legacy-import.mp4");
+await writeFile(startupOrphan,"abandoned-media");await utimes(startupOrphan,expiredTime,expiredTime);
+await writeFile(recentOrphan,"recent-media");await writeFile(unmanagedMedia,"unmanaged-media");
+
 for(const suffix of [".json",".part"]){const file=path.join(staging,expiredId+suffix);await writeFile(file,"expired");await utimes(file,expiredTime,expiredTime);}
 const staleTemp=path.join(staging,staleTempId+".json.tmp");await writeFile(staleTemp,"incomplete");await utimes(staleTemp,expiredTime,expiredTime);
 const activePart=path.join(staging,activeId+".part"),activeMeta=path.join(staging,activeId+".json");
@@ -47,6 +52,8 @@ const headers={"x-storyspace-upload-token":invite};
 try{
  let ready=false;for(let i=0;i<60;i++){try{if((await fetch(base+"/health")).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
  assert.equal(ready,true,"server starts"+(serverError?": "+serverError:""));
+ await assert.rejects(access(startupOrphan),"startup cleanup removes stale orphaned UUID media files");
+ await access(recentOrphan);await access(unmanagedMedia);
  for(const suffix of [".json",".part"]){await assert.rejects(access(path.join(staging,expiredId+suffix)), "stale upload session artifacts are removed on startup");}
  await assert.rejects(access(staleTemp),"expired atomic metadata temp files are cleaned on startup");
  const recoveredSession=JSON.parse(await readFile(activeMeta,"utf8"));
