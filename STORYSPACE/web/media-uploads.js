@@ -279,6 +279,28 @@
     }
   }
 
+  async function cleanupMediaStorage(){
+    const root=cleanRoot(readConfig().root),token=$("mediaAdminToken")?.value.trim()||sessionStorage.getItem("storyspace.mediaAdmin")||"";
+    const button=$("mediaCleanup"),status=$("mediaCleanupStatus");
+    if(!validRoot(root)||token.length<32){showToast("Enter a valid media server address and owner admin key first");return}
+    if(button)button.disabled=true;
+    if(status)status.textContent="Checking owner access and cleaning expired upload data…";
+    try{
+      await request(root,"/api/auth/verify/admin",token,{method:"POST",headers:{"x-storyspace-admin-token":token}});
+      const result=await request(root,"/admin/maintenance/cleanup",token,{method:"POST",headers:{"x-storyspace-admin-token":token}});
+      const sessions=Number(result.expiredSessions)||0,media=Number(result.orphanedMedia)||0;
+      const message="Cleanup complete · "+sessions+" expired upload sessions · "+media+" orphaned media files removed";
+      if(status)status.textContent=message;
+      showToast(message);
+      await loadPending();
+    }catch(error){
+      const message=error.status===401?"Owner admin key was rejected":error.message||"Storage cleanup failed";
+      if(status)status.textContent=message;
+      showToast(message);
+    }finally{if(button)button.disabled=false}
+  }
+  $("mediaCleanup")?.addEventListener("click",cleanupMediaStorage);
+
   function showHealth(state,title,detail,latency){
     const dot=$("mediaHealthDot"),heading=$("mediaHealthTitle"),note=$("mediaHealthDetail"),panel=$("mediaServerHealth");
     if(!dot||!heading||!note||!panel)return;
