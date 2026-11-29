@@ -267,7 +267,8 @@ public class Subscription {
     }
 
     public void setAutoRenew(boolean autoRenew) {
-        this.autoRenew = autoRenew;
+        // Auto-renew is meaningful only while the subscription can renew.
+        this.autoRenew = autoRenew && active && !paused;
     }
 
     public boolean isAutoRenew() {
