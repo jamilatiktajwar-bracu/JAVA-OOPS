@@ -89,7 +89,10 @@ function removeExpiredUploadSessions(now=Date.now()) {
 }
 try { removeExpiredUploadSessions(); }
 catch(error) { console.warn("Initial upload session cleanup failed",error); }
-const uploadSessionCleanup=setInterval(()=>{try{removeExpiredUploadSessions()}catch(error){console.warn("Upload session cleanup failed",error)}},30*60*1000);
+const uploadSessionCleanup=setInterval(()=>{
+  try{removeExpiredUploadSessions()}catch(error){console.warn("Upload session cleanup failed",error)}
+  cleanupOrphanedMediaFiles().catch(error=>console.warn("Orphaned media cleanup failed",error));
+},30*60*1000);
 uploadSessionCleanup.unref?.();
 
 function isValidCatalogItem(item) {
@@ -148,6 +151,28 @@ function cors(res) {
 }
 const verifiedMedia=new Map();
 async function sha256File(file){const hash=crypto.createHash("sha256");for await(const chunk of fs.createReadStream(file))hash.update(chunk);return hash.digest("hex")}
+function cleanupOrphanedMediaFilesLocked(now=Date.now()){
+  const referenced=new Set(readCatalog().map(item=>item.fileName));
+  let removed=0;
+  for(const entry of fs.readdirSync(mediaDir,{withFileTypes:true})){
+    if(!entry.isFile())continue;
+    const match=entry.name.match(/^([a-f0-9-]{36})\\.(?:mp4|m4v|webm|mov)$/i);
+    if(!match||referenced.has(entry.name)||sessionLocks.has(match[1]))continue;
+    const file=path.join(mediaDir,entry.name);
+    let info;
+    try{info=fs.statSync(file)}catch{continue}
+    // Keep recently written media: an active direct upload may not have reached
+    // its catalog commit yet. Only files older than the upload retention window
+    // can be considered abandoned.
+    if(!info.isFile()||now-info.mtimeMs<uploadSessionTtlMs)continue;
+    try{fs.rmSync(file,{force:true});verifiedMedia.delete(match[1]);removed++}
+    catch(error){console.warn("Could not remove orphaned media file",entry.name,error)}
+  }
+  return removed;
+}
+async function cleanupOrphanedMediaFiles(now=Date.now()){
+  return withCatalogLock(async()=>cleanupOrphanedMediaFilesLocked(now));
+}
 function publicItem(item) {
   return { id:item.id, title:item.title, fileName:item.fileName, contentType:item.contentType, size:item.size, addedAt:item.addedAt,
     streamUrl:(publicOrigin || "") + "/media/" + item.id, sha256:item.sha256||null };
@@ -290,6 +315,7 @@ async function recoverCompletedUploadSessions() {
   for (const file of recoveredMetadata) fs.rmSync(file,{force:true});
 }
 await recoverCompletedUploadSessions();
+await cleanupOrphanedMediaFiles();
 
 // Serialize mutations and offset reads for each upload within this server process.
 async function withSessionLock(id, task) {
@@ -478,6 +504,13 @@ async function handle(req,res) {
       return json(res,201,{id:item.id,title:item.title,size:item.size,sha256:item.sha256,status:"pending_approval"});
     });
     });
+  }
+
+  if(url.pathname==="/admin/maintenance/cleanup"&&req.method==="POST"){
+    if(!isAdmin(req))return json(res,401,{error:"Admin authorization required"});
+    const expiredSessions=removeExpiredUploadSessions();
+    const orphanedMedia=await cleanupOrphanedMediaFiles();
+    return json(res,200,{status:"completed",expiredSessions,orphanedMedia});
   }
 
   if(url.pathname==="/admin/pending"&&req.method==="GET"){
