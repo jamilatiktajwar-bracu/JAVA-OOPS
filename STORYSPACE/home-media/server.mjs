@@ -205,8 +205,7 @@ function findExistingClientUpload(clientUploadId) {
     try{
       const candidate=JSON.parse(fs.readFileSync(path.join(stagingDir,entry.name),"utf8"));
       if(candidate.clientUploadId!==clientUploadId)continue;
-      const session=readSession(id);
-      if(session)return {session};
+      return {sessionMetadata:candidate};
     }catch{/* Ignore malformed metadata; normal session recovery handles it. */}
   }
   return null;
@@ -340,17 +339,34 @@ async function handle(req,res) {
     const startSession=async()=>{
       if(clientUploadId){
         const existing=findExistingClientUpload(clientUploadId);
-        if(existing){
-          const value=existing.catalogItem||existing.session;
-          if(value.title!==title||value.extension!==ext||value.size!==size)return json(res,409,{error:"This client upload ID is already linked to a different video"});
-          if(existing.catalogItem){
-            const item=existing.catalogItem;
-            return json(res,200,{uploadId:item.id,offset:item.size,size:item.size,chunkSize:maxChunkBytes,
-              status:item.published===true?"published":"pending_approval",sha256:item.sha256||null});
+        const sendCatalogItem=item=>{
+          if(item.title!==title||path.extname(item.fileName).toLowerCase()!==ext||item.size!==size){
+            json(res,409,{error:"This client upload ID is already linked to a different video"});return;
           }
-          const session=existing.session,files=sessionPaths(session.id),actual=fs.statSync(files.part).size;
-          if(session.offset!==actual){session.offset=actual;writeSession(session);}
-          return json(res,200,{uploadId:session.id,offset:actual,size:session.size,chunkSize:maxChunkBytes,status:"uploading"});
+          json(res,200,{uploadId:item.id,offset:item.size,size:item.size,chunkSize:maxChunkBytes,
+            status:item.published===true?"published":"pending_approval",sha256:item.sha256||null});
+        };
+        if(existing){
+          if(existing.catalogItem){sendCatalogItem(existing.catalogItem);return}
+          if(existing.sessionMetadata){
+            const metadata=existing.sessionMetadata;
+            const handled=await withSessionLock(metadata.id,async()=>{
+              const session=readSession(metadata.id);
+              if(session){
+                if(session.title!==title||session.extension!==ext||session.size!==size){
+                  json(res,409,{error:"This client upload ID is already linked to a different video"});return true;
+                }
+                const actual=fs.statSync(sessionPaths(session.id).part).size;
+                if(session.offset!==actual){session.offset=actual;writeSession(session);}
+                json(res,200,{uploadId:session.id,offset:actual,size:session.size,chunkSize:maxChunkBytes,status:"uploading"});
+                return true;
+              }
+              const completed=readCatalog().find(item=>item.clientUploadId===clientUploadId);
+              if(completed){sendCatalogItem(completed);return true}
+              return false;
+            });
+            if(handled)return;
+          }
         }
       }
       const id=crypto.randomUUID(),session={id,title,extension:ext,contentType,size,offset:0,createdAt:new Date().toISOString(),
