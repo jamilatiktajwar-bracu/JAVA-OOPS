@@ -15,6 +15,7 @@ public class NETFLIX_SMOKE_TEST {
         testMovieCompletionRateBounds();
         testUnknownAgeRatingSafety();
         testSubscriptionPaymentAndRefundSafety();
+        testAutoRenewStateGuards();
         testPaymentWalletDefaultInvariant();
         testPaymentMethodExpirySafety();
         testPromoCodeRedemptionConsistency();
@@ -419,6 +420,30 @@ public class NETFLIX_SMOKE_TEST {
         cancelled.processFailedPayment();
         require(cancelled.getFailedPaymentCount() == 0, "cancelled subscription should ignore payment failure");
         require(cancelled.getOutstandingBalance() == 0.0, "cancelled subscription should not accrue balance");
+    }
+
+    private static void testAutoRenewStateGuards() {
+        Subscription subscription = new Subscription("Pro");
+        subscription.setAutoRenew(false);
+        require(!subscription.isAutoRenew(), "active subscription should allow auto-renew to be disabled");
+        subscription.setAutoRenew(true);
+        require(subscription.isAutoRenew(), "active unpaused subscription should allow auto-renew to be enabled");
+
+        require(subscription.pauseBilling(), "active subscription should pause");
+        require(!subscription.isAutoRenew(), "pausing should disable auto-renew");
+        subscription.setAutoRenew(true);
+        require(!subscription.isAutoRenew(), "paused subscription must not re-enable auto-renew");
+
+        require(subscription.resumeBilling() && subscription.isAutoRenew(),
+                "resuming billing should restore auto-renew consistently");
+        subscription.cancel();
+        require(!subscription.isAutoRenew(), "cancel should disable auto-renew");
+        subscription.setAutoRenew(true);
+        require(!subscription.isAutoRenew(),
+                "cancelled subscription must not re-enable auto-renew before renewal");
+        subscription.renew();
+        require(subscription.isActive() && !subscription.isPaused() && subscription.isAutoRenew(),
+                "explicit renewal should restore auto-renew");
     }
 
     private static void testPaymentWalletDefaultInvariant() {
