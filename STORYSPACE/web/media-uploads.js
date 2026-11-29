@@ -117,7 +117,11 @@
         if(error.code==="UPLOAD_LEASE_LOST"||!retryableUploadError(error)||attempt===5)throw error;
         // A timeout or lost response may occur after the server committed the chunk.
         // Reconcile before retrying so the same bytes are never appended twice.
-        if(error.status===409)throw error;
+        if(error.status===409){
+          const remoteOffset=Number(error.data?.offset);
+          if(Number.isSafeInteger(remoteOffset)&&remoteOffset>item.offset&&remoteOffset<=end)return {offset:remoteOffset};
+          throw error;
+        }
         try{
           const status=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{timeoutMs:15000});
           if(Number.isSafeInteger(status.offset)&&status.offset>item.offset&&status.offset<=end)return {offset:status.offset};
@@ -240,7 +244,11 @@
               await assertActiveQueueLease();
               await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{method:"DELETE",headers:headers(token)});
               await removeItem(item.id);showToast("Upload cancelled and partial server data removed");
-            }catch(error){cancelRequested=false;item.status="Paused · cancellation failed";item.updatedAt=Date.now();await storeItem(item);showToast("Could not cancel server upload: "+error.message)}
+            }catch(error){
+              cancelRequested=false;
+              if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();await storeItem(item)}
+              showToast("Could not cancel server upload: "+error.message);
+            }
             await renderQueue();
           });row.append(cancel);
         }else if(!isTerminalQueueStatus(item.status)&&!String(item.status||"").startsWith("Cancelling")){
