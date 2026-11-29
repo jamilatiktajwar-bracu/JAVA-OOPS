@@ -481,7 +481,12 @@ async function handle(req,res) {
     return withSessionLock(statusMatch[1], async () => {
       if(!isUploader(req)) return json(res,401,{error:"Upload invitation required"});
       const session=readSession(statusMatch[1]);
-      if(!session) return json(res,404,{error:"Upload session not found"});
+      if(!session){
+        const completed=readCatalog().find(item=>item.id===statusMatch[1]);
+        if(completed)return json(res,409,{error:"Upload already completed and cannot be cancelled",uploadId:completed.id,
+          offset:completed.size,size:completed.size,status:completed.published===true?"published":"pending_approval",sha256:completed.sha256||null});
+        return json(res,404,{error:"Upload session not found"});
+      }
       const files=sessionPaths(session.id);
       fs.rmSync(files.part,{force:true});
       fs.rmSync(files.data,{force:true});
