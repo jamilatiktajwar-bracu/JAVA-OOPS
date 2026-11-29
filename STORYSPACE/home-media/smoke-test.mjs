@@ -134,6 +134,9 @@ try{
  assert.equal((await (await fetch(base+"/api/catalog")).json()).length,0,"pending upload stays private");
  const pending=await fetch(base+"/admin/pending",{headers:{"x-storyspace-admin-token":admin}});assert.equal(pending.status,200);assert.equal((await pending.json()).length,1);
  assert.equal((await fetch(base+"/admin/review/"+session.uploadId,{method:"POST",headers:{"x-storyspace-admin-token":admin,"content-type":"application/json"},body:JSON.stringify({action:"approve"})})).status,200);
+ const publishedUploadStatus=await fetch(base+"/api/uploads/"+session.uploadId,{headers});
+ assert.equal(publishedUploadStatus.status,200,"completed upload status remains queryable after publication");
+ assert.equal((await publishedUploadStatus.json()).status,"published","upload status API distinguishes published media from pending sessions");
  const catalog=await (await fetch(base+"/api/catalog")).json();assert.equal(catalog.length,1);
  const ranged=await fetch(base+catalog[0].streamUrl,{headers:{range:"bytes=3-7"}});assert.equal(ranged.status,206);assert.equal(await ranged.text(),"34567");
  const suffixRange=await fetch(base+catalog[0].streamUrl,{headers:{range:"bytes=-4"}});assert.equal(suffixRange.status,206);assert.equal(await suffixRange.text(),"cdef","suffix byte ranges return the final bytes");
