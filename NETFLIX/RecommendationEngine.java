@@ -437,6 +437,15 @@ public class RecommendationEngine {
                 result[count++] = movie;
             }
         }
+        // A sparse catalog may not contain the latest watched genre. Do not
+        // leave the recommendations shelf empty when valid alternatives exist.
+        if (count == 0) {
+            for (Movies movie : all) {
+                if (isCandidate(movie)) {
+                    result[count++] = movie;
+                }
+            }
+        }
         sortByScore(result, count);
         if (diversityEnabled) {
             applyDiversity(result, count);
