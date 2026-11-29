@@ -272,11 +272,14 @@ public class NetflixPlaylist {
         if (movieCount == 0) {
             return null;
         }
-        currentPosition--;
-        if (currentPosition < 0) {
-            currentPosition = movieCount - 1;
+        // currentPosition always points at the next item. Looking backward
+        // must not move that cursor, otherwise the next call repeats the
+        // previous item instead of resuming the forward queue.
+        int previousPosition = currentPosition - 1;
+        if (previousPosition < 0) {
+            previousPosition = movieCount - 1;
         }
-        return movies[currentPosition];
+        return movies[previousPosition];
     }
 
     public void resetPosition() {
