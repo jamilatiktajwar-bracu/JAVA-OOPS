@@ -131,6 +131,7 @@ public class RecommendationEngine {
         int size = Math.min(limit, count);
         Movies[] recommendations = new Movies[size];
         System.arraycopy(result, 0, recommendations, 0, size);
+        rememberRecommendations(recommendations);
         return recommendations;
     }
 
@@ -300,6 +301,7 @@ public class RecommendationEngine {
             candidates[selected] = temporary;
             surprise[i] = candidates[i];
         }
+        rememberRecommendations(surprise);
         return surprise;
     }
 
@@ -422,6 +424,7 @@ public class RecommendationEngine {
         int size = Math.min(limit, count);
         Movies[] recommendations = new Movies[size];
         System.arraycopy(result, 0, recommendations, 0, size);
+        rememberRecommendations(recommendations);
         return recommendations;
     }
 
