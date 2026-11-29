@@ -175,6 +175,7 @@ html.tv-mode .movie-card:focus {
 .media-queue-item button,.media-pending-item button{font-size:10px;padding:8px 10px}
 .media-progress{margin-top:12px}.media-progress-track{height:7px;border-radius:8px;background:#ffffff18;overflow:hidden}.media-progress-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,#65d9cb,#88a9ff);transition:width .2s}
 .media-progress p{font-size:11px;color:#a9bbd2}.media-pending-actions{display:flex;gap:7px}
+.media-admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.media-admin-actions button{margin:0}#mediaCleanupStatus{min-height:1em;margin:8px 0;font-size:11px}
 .media-hub-footnote{margin:18px 0 0}
 @media(max-width:600px){.media-hub-panel{padding:24px 17px}.media-hub-backdrop{padding:8px}.media-queue-item,.media-pending-item{grid-template-columns:1fr}.media-pending-actions{justify-content:flex-start}}
 
