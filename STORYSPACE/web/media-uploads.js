@@ -304,7 +304,7 @@
   }
   async function resumeAll(){
     if(active||!navigator.onLine)return;
-    let items=[];try{items=await getItems();await recoverStuckQueueStates(items)}catch{return}
+    let items=[];try{items=await getItems();await recoverStuckQueueStates(items);await renderQueue()}catch{return}
     let next=null;
     for(const item of items){
       const status=String(item.status||"");
