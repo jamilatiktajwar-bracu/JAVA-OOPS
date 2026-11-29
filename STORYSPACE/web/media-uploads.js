@@ -2,7 +2,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const DB_NAME="storyspace-media-uploads",STORE="queue",CONFIG_KEY="storyspace.mediaHost";
-  let dbPromise=null,active=false,activeItemId=null,cancelRequested=false,selectedFile=null,selectedHandle=null,heldLeaseId=null;
+  let dbPromise=null,active=false,activeItemId=null,cancelRequested=false,selectedFile=null,selectedHandle=null,heldLeaseId=null,activeCancellationPromise=null;
   const readConfig=()=>{try{return JSON.parse(sessionStorage.getItem(CONFIG_KEY)||"{}")}catch{return {}}};
   const saveConfig=value=>sessionStorage.setItem(CONFIG_KEY,JSON.stringify(value));
   const cleanRoot=value=>String(value||"").trim().replace(/\/+$/,"");
@@ -239,11 +239,17 @@
             if(!active||activeItemId!==String(item.id)||!item.uploadId||cancelRequested)return;
             const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
             if(!window.confirm("Cancel this upload and delete its unfinished server-side video data?"))return;
-            cancelRequested=true;window.dispatchEvent(new Event("storyspace-upload-cancel"));cancel.disabled=true;item.status="Cancelling upload";item.updatedAt=Date.now();await storeItem(item);await renderQueue();showToast("Cancelling upload safely…");
-            try{
+            cancelRequested=true;cancel.disabled=true;item.status="Cancelling upload";item.updatedAt=Date.now();
+            activeCancellationPromise=(async()=>{
               await assertActiveQueueLease();
               await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{method:"DELETE",headers:headers(token)});
-              await removeItem(item.id);showToast("Upload cancelled and partial server data removed");
+              await removeItem(item.id);
+            })();
+            window.dispatchEvent(new Event("storyspace-upload-cancel"));
+            await storeItem(item);await renderQueue();showToast("Cancelling upload safely…");
+            try{
+              await activeCancellationPromise;
+              showToast("Upload cancelled and partial server data removed");
             }catch(error){
               cancelRequested=false;
               if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();await storeItem(item)}
@@ -292,6 +298,10 @@
           }
           const file=await getFile(item);await runUpload(item,file);showToast("Upload sent for owner approval");
         }catch(error){
+          if(activeCancellationPromise){
+            try{await activeCancellationPromise}catch{/* The cancel control reports its own server failure. */}
+            return;
+          }
           if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){
             if(item){item.status="Paused · "+error.message;item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
             setProgress(item?.offset||0,item?.size||1,error.message);showToast(error.message);
@@ -300,7 +310,7 @@
       });
       if(!lockResult.acquired)showToast("This upload is already active in another tab. Switch to that tab before resuming.");
     }catch(error){showToast(error.message||"Could not acquire the upload tab lock")}
-    finally{active=false;activeItemId=null;cancelRequested=false;await renderQueue()}
+    finally{activeCancellationPromise=null;active=false;activeItemId=null;cancelRequested=false;await renderQueue()}
   }
   async function resumeAll(){
     if(active||!navigator.onLine)return;
@@ -466,11 +476,15 @@
       const result=await withQueueItemLock(item.id,async()=>{
         await renderQueue();
         try{await runUpload(item,file);$("mediaMovieTitle").value="";showToast("Upload complete · awaiting approval")}
-        catch(error){if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · "+error.message;item.updatedAt=Date.now();await storeItem(item);setProgress(item.offset||0,item.size,error.message);showToast("Upload paused; resume when connected")}else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message)}
+        catch(error){
+          if(activeCancellationPromise){try{await activeCancellationPromise}catch{/* The cancel control reports its own server failure. */}}
+          else if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · "+error.message;item.updatedAt=Date.now();await storeItem(item);setProgress(item.offset||0,item.size,error.message);showToast("Upload paused; resume when connected")}
+          else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message);
+        }
       });
       if(!result.acquired)showToast("This upload is already active in another browser tab.");
     }catch(error){showToast(error.message||"Could not acquire a browser tab lock")}
-    finally{active=false;activeItemId=null;cancelRequested=false;$("mediaUploadStart").disabled=false;await renderQueue()}
+    finally{activeCancellationPromise=null;active=false;activeItemId=null;cancelRequested=false;$("mediaUploadStart").disabled=false;await renderQueue()}
   });
   window.addEventListener("online",resumeAll);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeAll()});
