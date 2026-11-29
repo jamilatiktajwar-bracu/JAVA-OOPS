@@ -133,12 +133,17 @@ try{
   },5000);
   const finish=callback=>value=>{clearTimeout(timeout);callback(value)};
   shortBodySocket.once("connect",()=>{
-   shortBodySocket.write("PUT /api/uploads/"+session.uploadId+"/chunk HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\nX-Storyspace-Upload-Token: "+invite+"\r\nX-Upload-Offset: 8\r\n\r\nabc");
-   shortBodySocket.end();
+   const request="PUT /api/uploads/"+session.uploadId+"/chunk HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\nX-Storyspace-Upload-Token: "+invite+"\r\nX-Upload-Offset: 8\r\n\r\nabc";
+   shortBodySocket.end(request);
+   setTimeout(()=>shortBodySocket.destroy(),50);
   });
   shortBodySocket.once("close",finish(resolve));
   shortBodySocket.once("error",finish(reject));
  });
+ const afterDisconnect=await fetch(base+"/api/uploads/"+session.uploadId,{headers});
+ assert.equal(afterDisconnect.status,200,"server completes rollback after a disconnected chunk");
+ assert.equal((await afterDisconnect.json()).offset,8,"aborted short body does not advance the resumable offset");
+ assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");;
  assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");
  assert.equal((await (await fetch(base+"/api/uploads/"+session.uploadId,{headers})).json()).offset,8,"aborted short body does not advance the resumable offset");
 
