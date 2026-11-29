@@ -452,12 +452,17 @@
     }catch(error){showToast("Could not check for duplicate uploads: "+error.message);return}
     const item={id:crypto.randomUUID(),title,filename:file.name,size:file.size,lastModified:file.lastModified||0,offset:0,status:"Queued",createdAt:Date.now(),updatedAt:Date.now(),handle};
     try{await storeItem(item)}catch(error){showToast("Could not save queue metadata: "+error.message);return}
-    const leaseAcquired=await acquireQueueLease(item.id);
-    if(!leaseAcquired){showToast("Could not reserve this upload queue item. Refresh the queue and try again.");return}
-    $("mediaUploadStart").disabled=true;active=true;activeItemId=item.id;cancelRequested=false;await renderQueue();
-    try{await runUpload(item,file);$("mediaMovieTitle").value="";showToast("Upload complete · awaiting approval")}
-    catch(error){if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · "+error.message;item.updatedAt=Date.now();await storeItem(item);setProgress(item.offset||0,item.size,error.message);showToast("Upload paused; resume when connected")}else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message)}
-    finally{active=false;activeItemId=null;cancelRequested=false;await releaseQueueLease(item.id);$("mediaUploadStart").disabled=false;await renderQueue()}
+    if(active){showToast("Another upload is already active in this tab");return}
+    active=true;activeItemId=item.id;cancelRequested=false;$("mediaUploadStart").disabled=true;
+    try{
+      const result=await withQueueItemLock(item.id,async()=>{
+        await renderQueue();
+        try{await runUpload(item,file);$("mediaMovieTitle").value="";showToast("Upload complete · awaiting approval")}
+        catch(error){if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · "+error.message;item.updatedAt=Date.now();await storeItem(item);setProgress(item.offset||0,item.size,error.message);showToast("Upload paused; resume when connected")}else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message)}
+      });
+      if(!result.acquired)showToast("This upload is already active in another browser tab.");
+    }catch(error){showToast(error.message||"Could not acquire a browser tab lock")}
+    finally{active=false;activeItemId=null;cancelRequested=false;$("mediaUploadStart").disabled=false;await renderQueue()}
   });
   window.addEventListener("online",resumeAll);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeAll()});
