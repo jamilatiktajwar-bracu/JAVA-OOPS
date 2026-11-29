@@ -8,17 +8,27 @@ public class NetflixSmokeTest {
 
         Movies[] coldStartCatalog = Movies.getAllMovies();
         coldStartCatalog[0].setLanguage("Bengali");
+        coldStartCatalog[0].setRating(2.0);
+        coldStartCatalog[1].setRating(8.0);
         NETFLIX_USER user = new NETFLIX_USER("smoke-user");
         user.setPreferredLanguage("Bengali");
         RecommendationEngine engine = new RecommendationEngine(user);
         check(engine.isColdStartUser(), "new profile is recognized as cold start");
+        check(engine.setPopularityWeight(0.0) && engine.setRecencyWeight(0.0)
+                && engine.setGenreWeight(0.0) && engine.setRatingWeight(0.0),
+                "cold-start ranking accepts configured zero weights");
+        Movies[] languageRankedColdStart = engine.getColdStartRecommendations(4);
+        check(languageRankedColdStart.length > 0 && languageRankedColdStart[0] == coldStartCatalog[0],
+                "cold-start ranking honors the user's preferred language");
+        check(engine.setRatingWeight(2.0), "cold-start rating weight can be increased");
+        Movies[] ratingRankedColdStart = engine.getColdStartRecommendations(4);
+        check(ratingRankedColdStart.length > 0 && ratingRankedColdStart[0] == coldStartCatalog[1],
+                "cold-start ranking honors configured rating weight");
         Movies[] expectedColdStart = engine.getColdStartRecommendations(3);
         Movies[] primaryColdStart = engine.recommend(3);
         check(java.util.Arrays.equals(expectedColdStart, primaryColdStart),
                 "primary recommendation path uses cold-start ranking");
         check(primaryColdStart.length <= 3, "recommend respects limit");
-        check(primaryColdStart.length > 0 && primaryColdStart[0] == coldStartCatalog[0],
-                "cold-start ranking honors the user's preferred language");
         check(engine.getSurpriseRecommendations(10).length <= 4,
                 "surprise recommendation respects catalog size");
 
