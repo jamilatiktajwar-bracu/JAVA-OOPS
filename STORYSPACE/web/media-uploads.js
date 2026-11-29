@@ -254,8 +254,19 @@
               showToast("Upload cancelled and partial server data removed");
             }catch(error){
               cancelRequested=false;
-              if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
-              showToast("Could not cancel server upload: "+error.message);
+              let completedBeforeCancel=false;
+              if(error.status===404||error.status===409){
+                try{
+                  const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
+                  completedBeforeCancel=await reconcileCompletedQueueItem(item,remote);
+                }catch{/* A missing or expired server session is not treated as a completed upload. */}
+              }
+              if(completedBeforeCancel){
+                showToast("Upload completed before cancellation · kept in owner approval queue");
+              }else{
+                if(error.code!=="UPLOAD_LEASE_LOST"){item.status="Paused · cancellation failed";item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
+                showToast("Could not cancel server upload: "+error.message);
+              }
             }
             await renderQueue();
           });row.append(cancel);
