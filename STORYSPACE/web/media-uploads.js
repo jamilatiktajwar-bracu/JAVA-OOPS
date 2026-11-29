@@ -254,11 +254,12 @@
           const message=pending?"Remove this completed upload from this device's queue? The server copy and owner approval status will not be changed.":"Remove this upload from this device's queue? Any server-side partial upload may remain until the media host cleans it up.";
           if(!window.confirm(message))return;
           remove.disabled=true;
-          const acquired=await acquireQueueLease(item.id);
-          if(!acquired){showToast("This upload is active in another tab. Close it there before removing the queue item.");remove.disabled=false;return}
-          try{await removeItem(item.id);showToast("Removed from this device's upload queue")}
-          catch(error){showToast("Could not remove queue item: "+error.message);remove.disabled=false}
-          finally{await releaseQueueLease(item.id);await renderQueue()}
+          try{
+            const result=await withQueueItemLock(item.id,async()=>{await removeItem(item.id);return true});
+            if(!result.acquired){showToast("This upload is active in another tab. Close it there before removing the queue item.");remove.disabled=false;return}
+            showToast("Removed from this device's upload queue");
+          }catch(error){showToast(error.message||"Could not remove queue item");remove.disabled=false}
+          finally{await renderQueue()}
         });
         row.append(remove);target.append(row);
       }
@@ -267,32 +268,31 @@
   async function resumeOne(id){
     if(active)return;
     active=true;activeItemId=String(id);cancelRequested=false;
-    let item=null,leaseAcquired=false;
+    let item=null;
     try{
-      const items=await getItems();item=items.find(x=>x.id===id);if(!item)return;
-      leaseAcquired=await acquireQueueLease(id);
-      if(!leaseAcquired){showToast("This upload is already active in another tab. Switch to that tab or wait for its lease to expire.");return}
-      await renderQueue();
-      if(item.uploadId){
-        const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
-        if(validRoot(root)&&token) {
-          await assertActiveQueueLease();
-          const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
-          if(await reconcileCompletedQueueItem(item,remote)){showToast("Recovered completed upload from the media server");return}
+      const lockResult=await withQueueItemLock(id,async()=>{
+        try{
+          const items=await getItems();item=items.find(x=>x.id===id);if(!item)return;
+          await renderQueue();
+          if(item.uploadId){
+            const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
+            if(validRoot(root)&&token) {
+              await assertActiveQueueLease();
+              const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
+              if(await reconcileCompletedQueueItem(item,remote)){showToast("Recovered completed upload from the media server");return}
+            }
+          }
+          const file=await getFile(item);await runUpload(item,file);showToast("Upload sent for owner approval");
+        }catch(error){
+          if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){
+            if(item){item.status="Paused · "+error.message;item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
+            setProgress(item?.offset||0,item?.size||1,error.message);showToast(error.message);
+          }else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message);
         }
-      }
-      const file=await getFile(item);await runUpload(item,file);showToast("Upload sent for owner approval");
-    }
-    catch(error){
-      if(error.code!=="UPLOAD_CANCELLED"&&error.code!=="UPLOAD_LEASE_LOST"){
-        if(item){item.status="Paused · "+error.message;item.updatedAt=Date.now();try{await storeItem(item)}catch{}}
-        setProgress(item?.offset||0,item?.size||1,error.message);showToast(error.message);
-      }else if(error.code==="UPLOAD_LEASE_LOST")showToast(error.message);
-    }
-    finally{
-      if(leaseAcquired)await releaseQueueLease(id);
-      active=false;activeItemId=null;cancelRequested=false;await renderQueue();
-    }
+      });
+      if(!lockResult.acquired)showToast("This upload is already active in another tab. Switch to that tab before resuming.");
+    }catch(error){showToast(error.message||"Could not acquire the upload tab lock")}
+    finally{active=false;activeItemId=null;cancelRequested=false;await renderQueue()}
   }
   async function resumeAll(){
     if(active||!navigator.onLine)return;
