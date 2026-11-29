@@ -151,6 +151,16 @@ public class NetflixSmokeTest {
         check(queue.addNext(queueC) && queue.getCurrent() == queueC,
                 "add-next initializes cursor after clear");
 
+        PlaybackQueue reorderQueue = new PlaybackQueue(3);
+        reorderQueue.add(queueA);
+        reorderQueue.add(queueB);
+        reorderQueue.add(queueC);
+        check(reorderQueue.move(2, 1) && reorderQueue.getCurrent() == queueA
+                && reorderQueue.getCurrentIndex() == 0,
+                "moving a future queue item does not change the current item");
+        check(reorderQueue.next() == queueC,
+                "playback advances to the moved next item after queue reordering");
+
         PlaybackQueue shuffleQueue = new PlaybackQueue(3);
         shuffleQueue.add(queueA);
         shuffleQueue.add(queueB);
@@ -508,6 +518,8 @@ public class NetflixSmokeTest {
         check(playlist.getNextMovie() == queueB, "removal does not skip next playlist movie");
         check(playlist.moveMovie(1, 0), "playlist reorders movies");
         check(playlist.getMovieAt(0) == queueC, "playlist move changes item order");
+        check(playlist.getNextMovie() == queueC,
+                "reordering the next-up playlist item preserves its playback cursor");
         check(playlist.getTotalDuration() == 195, "playlist total duration excludes removed movie");
         NetflixPlaylist cursorPlaylist = new NetflixPlaylist("Sort Cursor", 3);
         cursorPlaylist.addMovie(queueA);
