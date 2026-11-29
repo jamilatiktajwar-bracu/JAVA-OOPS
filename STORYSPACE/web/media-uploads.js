@@ -116,7 +116,8 @@
       item.uploadId=init.uploadId;item.offset=0;item.status="uploading";item.updatedAt=Date.now();await storeItem(item);await renderQueue();
     }else{
       const status=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
-      if(!status||status.uploadId!==item.uploadId||status.size!==item.size||!Number.isSafeInteger(status.offset)||status.offset<0||status.offset>item.size)throw new Error("Media server returned upload metadata that does not match this queue item. Your local queue was left unchanged.");
+      if(await reconcileCompletedQueueItem(item,status))return;
+      if(!status||status.status!=="uploading"||status.uploadId!==item.uploadId||status.size!==item.size||!Number.isSafeInteger(status.offset)||status.offset<0||status.offset>item.size)throw new Error("Media server returned upload metadata that does not match this queue item. Your local queue was left unchanged.");
       const previousOffset=item.offset||0;item.offset=status.offset;item.status="uploading";item.updatedAt=Date.now();await storeItem(item);
       if(previousOffset!==item.offset)setProgress(item.offset,item.size,"Recovered server progress · "+fmt(item.offset)+" / "+fmt(item.size));
     }
@@ -142,6 +143,18 @@
     await renderQueue();
   }
   function isTerminalQueueStatus(status){return status==="Pending owner approval"||status==="Approved · published"||status==="Rejected or removed on server"}
+  async function reconcileCompletedQueueItem(item,remote){
+    if(!remote||!["pending_approval","published"].includes(remote.status))return false;
+    if(remote.uploadId!==item.uploadId||remote.size!==item.size||remote.offset!==item.size||typeof remote.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(remote.sha256)){
+      throw new Error("Media server reports a completed upload, but its size or SHA-256 metadata does not match this queue item.");
+    }
+    item.sha256=remote.sha256;item.status=remote.status==="published"?"Approved · published":"Pending owner approval";
+    item.completedAt=item.completedAt||Date.now();item.updatedAt=Date.now();item.handle=null;
+    await storeItem(item);
+    setProgress(item.size,item.size,remote.status==="published"?"Upload recovered · already published":"Upload recovered · waiting for owner approval");
+    await renderQueue();
+    return true;
+  }
   async function syncOwnerQueueStatuses(pendingItems){
     const cfg=readConfig(),root=cleanRoot(cfg.root),token=$("mediaAdminToken")?.value.trim()||sessionStorage.getItem("storyspace.mediaAdmin")||"";
     if(!validRoot(root)||token.length<32)return;
@@ -158,12 +171,14 @@
     }
     if(changed)await renderQueue();
   }
+  const staleQueueItemMs=150000;
   async function recoverStuckQueueStates(items){
     if(active)return false;
     let changed=false;const now=Date.now();
     for(const item of items){
-      const status=String(item.status||"");
-      if(status==="uploading"||status==="Cancelling upload"||(status.startsWith("Uploading")&&now-(item.updatedAt||0)>120000)){
+      const status=String(item.status||""),lastUpdate=Number(item.updatedAt||item.createdAt||0);
+      const stale=now-lastUpdate>staleQueueItemMs;
+      if(stale&&(status==="uploading"||status==="Cancelling upload"||status.startsWith("Uploading"))){
         item.status=status.startsWith("Cancelling")?"Paused · cancellation interrupted; verify server on Resume":"Paused · recovered after browser restart";
         item.updatedAt=now;await storeItem(item);changed=true;
       }
@@ -196,14 +211,28 @@
   async function resumeOne(id){
     if(active)return;active=true;activeItemId=id;cancelRequested=false;await renderQueue();
     let item=null;
-    try{const items=await getItems();item=items.find(x=>x.id===id);if(!item)return;const file=await getFile(item);await runUpload(item,file);showToast("Upload sent for owner approval")}
+    try{
+      const items=await getItems();item=items.find(x=>x.id===id);if(!item)return;
+      if(item.uploadId){
+        const cfg=readConfig(),root=cleanRoot(cfg.root),token=cfg.uploadToken;
+        if(validRoot(root)&&token) {
+          const remote=await request(root,"/api/uploads/"+encodeURIComponent(item.uploadId),token,{cache:"no-store"});
+          if(await reconcileCompletedQueueItem(item,remote)){showToast("Recovered completed upload from the media server");return}
+        }
+      }
+      const file=await getFile(item);await runUpload(item,file);showToast("Upload sent for owner approval");
+    }
     catch(error){if(error.code!=="UPLOAD_CANCELLED"){if(item){item.status="Paused · "+error.message;item.updatedAt=Date.now();try{await storeItem(item)}catch{}}setProgress(item?.offset||0,item?.size||1,error.message);showToast(error.message)}}
     finally{active=false;activeItemId=null;cancelRequested=false;await renderQueue()}
   }
   async function resumeAll(){
     if(active||!navigator.onLine)return;
     let items=[];try{items=await getItems();await recoverStuckQueueStates(items)}catch{return}
-    const next=items.find(x=>!isTerminalQueueStatus(x.status)&&!String(x.status||"").startsWith("Cancelling")&&(x.handle||(selectedFile&&selectedFile.name===x.filename&&selectedFile.size===x.size)));
+    const next=items.find(x=>{
+      const status=String(x.status||"");
+      const recentlyActive=status==="uploading"||status.startsWith("Cancelling");
+      return !isTerminalQueueStatus(status)&&!recentlyActive&&(x.handle||(selectedFile&&selectedFile.name===x.filename&&selectedFile.size===x.size));
+    });
     if(next)await resumeOne(next.id);
   }
   const communityCacheKey=root=>"storyspace.communityCatalog.v1:"+root;
