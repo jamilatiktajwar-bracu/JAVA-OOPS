@@ -53,6 +53,17 @@ public class NetflixSmokeTest {
         check(genreEngine.getGenreRecommendations("Comedy", 5).length == 0,
                 "genre recommendations are remembered to prevent immediate repeats");
 
+        NETFLIX_USER sessionRequester = new NETFLIX_USER("session-requester");
+        sessionRequester.watchMovie(new Movies("Uncatalogued Horror", "Horror", 90));
+        Movies[] sessionFallback = new RecommendationEngine(sessionRequester)
+                .getSessionAwareRecommendations(3);
+        check(sessionFallback.length > 0,
+                "session-aware recommendations fall back when the watched genre is absent from the catalog");
+        for (Movies candidate : sessionFallback) {
+            check(!"Horror".equalsIgnoreCase(candidate.getGenre()),
+                    "session fallback returns valid alternative genres");
+        }
+
         RecommendationEngine noUser = new RecommendationEngine(null);
         check(noUser.recommend(5).length == 0, "null-user recommendations safe");
         check(noUser.getGenreRecommendations("Drama", 5).length == 0,
