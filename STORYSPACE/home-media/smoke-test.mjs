@@ -187,6 +187,16 @@ try{
  const staleWeakRange=await fetch(base+catalog[0].streamUrl,{headers:{range:"bytes=0-1","if-range":"W/"+etag}});assert.equal(staleWeakRange.status,200,"weak If-Range validators cannot authorize partial responses");assert.equal(await staleWeakRange.text(),"0123456789abcdef");
  const dateRange=await fetch(base+catalog[0].streamUrl,{headers:{range:"bytes=0-1","if-range":new Date(Date.now()+60000).toUTCString()}});assert.equal(dateRange.status,206,"a valid If-Range modification date permits byte ranges");assert.equal(await dateRange.text(),"01");
  const ignoredRange=await fetch(base+catalog[0].streamUrl,{headers:{range:"bytes=0-1","if-range":"stale"}});assert.equal(ignoredRange.status,200,"stale If-Range falls back to a full response");assert.equal(await ignoredRange.text(),"0123456789abcdef");
+ // Owner cleanup must remove stale unreferenced files but preserve catalog media.
+ const liveOrphanId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",liveOrphan=path.join(media,liveOrphanId+".webm");
+ await writeFile(liveOrphan,"old-orphan");await utimes(liveOrphan,expiredTime,expiredTime);
+ assert.equal((await fetch(base+"/admin/maintenance/cleanup",{method:"POST"})).status,401,"storage cleanup requires owner authorization");
+ const cleanupResponse=await fetch(base+"/admin/maintenance/cleanup",{method:"POST",headers:adminHeaders});
+ assert.equal(cleanupResponse.status,200,"owner can trigger safe storage cleanup");
+ const cleanupResult=await cleanupResponse.json();assert.equal(cleanupResult.status,"completed");assert.equal(cleanupResult.orphanedMedia,1,"cleanup reports the exact number of stale orphaned media files removed");
+ await assert.rejects(access(liveOrphan),"manual cleanup removes unreferenced media after the retention window");
+ await access(path.join(media,catalog[0].fileName),"manual cleanup must preserve media referenced by the catalog");
+ await access(recentOrphan);await access(unmanagedMedia);
  // A rejected upload must disappear from the pending queue and remain private.
  const rejectedInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({title:"Reject Me",filename:"reject.mp4",size:4})});
  assert.equal(rejectedInit.status,201);const rejectedSession=await rejectedInit.json();
@@ -214,6 +224,14 @@ try{
  // Corrupt catalog entries must never become filesystem paths or public media.
  const catalogFile=path.join(temp,"catalog.json");
  const trustedCatalog=JSON.parse(await readFile(catalogFile,"utf8"));
+ const malformedCatalogOrphanId="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",malformedCatalogOrphan=path.join(media,malformedCatalogOrphanId+".mp4");
+ await writeFile(malformedCatalogOrphan,"keep-on-catalog-error");await utimes(malformedCatalogOrphan,expiredTime,expiredTime);
+ await writeFile(catalogFile,"{broken catalog");
+ const unsafeCleanup=await fetch(base+"/admin/maintenance/cleanup",{method:"POST",headers:adminHeaders});
+ assert.equal(unsafeCleanup.status,500,"orphan cleanup fails closed when catalog JSON is unreadable");
+ await access(malformedCatalogOrphan,"catalog read failure never deletes media");
+ await writeFile(catalogFile,JSON.stringify(trustedCatalog,null,2)+"\n");
+
  const maliciousId="33333333-3333-4333-8333-333333333333";
  trustedCatalog.push({id:maliciousId,title:"Path Escape",fileName:"../../outside.mp4",contentType:"video/mp4",size:4,addedAt:new Date().toISOString(),published:true});
  await writeFile(catalogFile,JSON.stringify(trustedCatalog,null,2)+"\n");
