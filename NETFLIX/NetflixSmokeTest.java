@@ -24,6 +24,19 @@ public class NetflixSmokeTest {
                 check(surprise[i] != surprise[j], "surprise picks are unique");
             }
         }
+        Movies[] repeatedSurprise = engine.getSurpriseRecommendations(4);
+        check(repeatedSurprise.length == 0,
+                "surprise recommendations are remembered and not immediately repeated");
+
+        Movies[] initialCatalog = Movies.getAllMovies();
+        NETFLIX_USER genreRequester = new NETFLIX_USER("genre-requester");
+        genreRequester.addFavouriteMovie(initialCatalog[0]);
+        RecommendationEngine genreEngine = new RecommendationEngine(genreRequester);
+        Movies[] firstGenreBatch = genreEngine.getGenreRecommendations("Comedy", 5);
+        check(firstGenreBatch.length == 1 && "Beta".equals(firstGenreBatch[0].getTitle()),
+                "genre recommendations return matching candidates");
+        check(genreEngine.getGenreRecommendations("Comedy", 5).length == 0,
+                "genre recommendations are remembered to prevent immediate repeats");
 
         RecommendationEngine noUser = new RecommendationEngine(null);
         check(noUser.recommend(5).length == 0, "null-user recommendations safe");
@@ -65,6 +78,8 @@ public class NetflixSmokeTest {
         Movies[] collaborative = collabEngine.getCollaborativeRecommendations(collabDonor, 5);
         check(collaborative.length == 2 && collabEngine.getCollaborativeRecommendations(collabRequester, 5).length == 0,
                 "collaborative recommendations exclude requester favourites and self-user");
+        check(collabEngine.getCollaborativeRecommendations(collabDonor, 5).length == 0,
+                "collaborative recommendations are remembered and not immediately repeated");
 
         Movies rankingAnchor = new Movies("Ranking Anchor", "Drama", 90);
         Movies comedyFavouriteOne = new Movies("Comedy Favourite One", "Comedy", 90);
@@ -79,12 +94,14 @@ public class NetflixSmokeTest {
         rankingDonor.addFavouriteMovie(rankingAnchor);
         rankingDonor.addFavouriteMovie(actionRecommendation);
         rankingDonor.addFavouriteMovie(comedyRecommendation);
-        Movies[] personalizedCollaborative = new RecommendationEngine(rankingRequester)
-                .getCollaborativeRecommendations(rankingDonor, 5);
+        RecommendationEngine rankingEngine = new RecommendationEngine(rankingRequester);
+        Movies[] personalizedCollaborative = rankingEngine.getCollaborativeRecommendations(rankingDonor, 5);
         check(personalizedCollaborative.length == 2
                 && personalizedCollaborative[0] == comedyRecommendation
                 && personalizedCollaborative[1] == actionRecommendation,
                 "collaborative picks are ranked by the requester's favourite genre, not donor insertion order");
+        check(rankingEngine.getCollaborativeRecommendations(rankingDonor, 5).length == 0,
+                "personalized collaborative results are included in recommendation history");
 
         // Playback queue regression checks: cursor stability and cleanup.
         Movies queueA = new Movies("Queue A", "Drama", 90);
