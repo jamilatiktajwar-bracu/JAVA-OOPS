@@ -136,3 +136,11 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - A device-local Display & accessibility panel lets viewers switch on compact browsing cards, higher-contrast text and controls, and reduced motion. Reduced motion follows the operating-system preference until the viewer chooses an override.
 - A page-reading progress indicator and a floating Back to top control improve orientation on long discovery pages.
 - The settings panel is available from the profile menu and with `Alt+Shift+D`. The controls are keyboard accessible and work without an account or backend connection.
+
+
+## Shareable story links
+
+- Story details include a Share story action. It uses the device share sheet when supported and otherwise copies a link to the clipboard.
+- Shared links open the matching catalog title directly in its details view. API-backed IDs and built-in demo IDs use distinct link tokens to avoid collisions.
+- Deep links respect Kids Mode visibility; a title hidden by the active age guide will not be opened.
+- The share control works without an account and preserves unrelated URL query settings, including TV mode.

@@ -1,0 +1,5 @@
+/* Story detail sharing control */
+.modal-share{min-height:42px;display:inline-flex;align-items:center;gap:8px;border-color:#b7ff4555!important;color:#e8f6d0!important;background:linear-gradient(110deg,#b7ff4512,#8af4e509)!important}
+.modal-share:hover{border-color:#b7ff45!important;background:#b7ff4520!important;color:#f4ffdf!important}
+.modal-share:focus-visible{outline:2px solid #b7ff45!important;outline-offset:3px!important}
+@media(max-width:600px){.modal-share{width:100%;justify-content:center}}
