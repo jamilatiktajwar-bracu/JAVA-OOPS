@@ -498,7 +498,7 @@ if(!mediaServerSource.includes('url.pathname==="/admin/maintenance/cleanup"'))th
 if(!mediaServerSource.includes("orphanedBytes:orphaned.reclaimedBytes")||!m.includes("orphanedBytes")||!m.includes("reclaimed"))throw Error("Owner cleanup must report reclaimed storage to the media hub");
 const mediaAdminMarkup=read("index.html");
 if(!mediaAdminMarkup.includes('id="mediaCleanup"')||!mediaAdminMarkup.includes('id="mediaCleanupStatus"'))throw Error("Media hub must expose owner storage cleanup controls");
-if(!mediaAdminMarkup.includes("queue and active-upload status sync across browser tabs"))throw Error("Media hub must explain cross-tab upload coordination");
+if(!mediaAdminMarkup.includes("On browsers with tab-lock support, queue and active-upload status sync across tabs"))throw Error("Media hub must explain cross-tab upload coordination");
 
 
 // Player stall recovery uses bounded exponential backoff and resumes scheduling when a hidden tab becomes visible.
