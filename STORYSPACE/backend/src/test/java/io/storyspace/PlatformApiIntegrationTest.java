@@ -90,6 +90,32 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
    .andExpect(jsonPath("$.items[0].type").value("REVIEW_APPROVED"))
    .andExpect(jsonPath("$.items[0].message").value(org.hamcrest.Matchers.containsString(title.getName())));
  }
+ @Test void dismissingReviewReportKeepsApprovedReviewVisible()throws Exception{
+  String authorEmail="dismiss-author-"+System.nanoTime()+"@example.test";
+  String reporterEmail="dismiss-reporter-"+System.nanoTime()+"@example.test";
+  String adminEmail="dismiss-admin-"+System.nanoTime()+"@example.test";
+  MvcResult authorRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",authorEmail,"password","strong-password-123","displayName","Review Writer")))).andExpect(status().isOk()).andReturn();
+  MvcResult reporterRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",reporterEmail,"password","strong-password-456","displayName","Community Member")))).andExpect(status().isOk()).andReturn();
+  MvcResult adminRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",adminEmail,"password","strong-password-789","displayName","Safety Admin")))).andExpect(status().isOk()).andReturn();
+  String authorBearer="Bearer "+mapper.readTree(authorRegistration.getResponse().getContentAsString()).get("token").asText();
+  String reporterBearer="Bearer "+mapper.readTree(reporterRegistration.getResponse().getContentAsString()).get("token").asText();
+  var admin=accounts.findByEmailIgnoreCase(adminEmail).orElseThrow();admin.setRole("ADMIN");accounts.save(admin);
+  String adminBearer="Bearer "+mapper.readTree(adminRegistration.getResponse().getContentAsString()).get("token").asText();
+  var author=accounts.findByEmailIgnoreCase(authorEmail).orElseThrow();
+  var title=titles.findByPublishedTrueOrderByNameAsc().get(0);
+  var review=new io.storyspace.reviews.CommunityReview(author,title,3,"A balanced review for readers.");
+  review.moderate("APPROVED");review=reviews.save(review);
+  MvcResult created=mvc.perform(post("/api/reviews/"+review.getId()+"/reports").header("Authorization",reporterBearer).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"I disagree with this review\"}"))
+   .andExpect(status().isOk()).andReturn();
+  String reportId=mapper.readTree(created.getResponse().getContentAsString()).path("id").asText();
+  mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DISMISSED\"}"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DISMISSED"));
+  mvc.perform(get("/api/reviews/title/"+title.getId())).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(review.getId().toString()));
+  mvc.perform(get("/api/notifications").header("Authorization",reporterBearer))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(1)).andExpect(jsonPath("$.items[0].type").value("REVIEW_REPORT_RESOLVED"));
+  mvc.perform(get("/api/notifications").header("Authorization",authorBearer))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(0));
+ }
  @Test void reviewReportsAreAuthenticatedPrivateAndLimitedToOnePerMember()throws Exception{
   String reviewerEmail="reviewer-"+System.nanoTime()+"@example.test";
   String reporterEmail="reporter-"+System.nanoTime()+"@example.test";
