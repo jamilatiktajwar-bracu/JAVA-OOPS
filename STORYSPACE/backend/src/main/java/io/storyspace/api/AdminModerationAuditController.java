@@ -15,7 +15,7 @@ public class AdminModerationAuditController {
     @GetMapping
     public List<ModerationEventDto> list(){
         return events.findTop100ByOrderByCreatedAtDesc().stream().map(e ->
-            new ModerationEventDto(e.getId(),e.getModerator().getDisplayName(),e.getTargetType(),e.getTargetId(),
+            new ModerationEventDto(e.getId(),e.getModerator()==null?"Former member":e.getModerator().getDisplayName(),e.getTargetType(),e.getTargetId(),
                 e.getAction(),e.getPreviousStatus(),e.getNewStatus(),e.getNote(),e.getCreatedAt())
         ).toList();
     }

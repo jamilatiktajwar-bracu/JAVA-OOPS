@@ -9,7 +9,7 @@ import java.util.UUID;
 @Table(name = "moderation_events")
 public class ModerationEvent {
     @Id @GeneratedValue private UUID id;
-    @ManyToOne(optional = false) @JoinColumn(name = "moderator_id") private Account moderator;
+    @ManyToOne(optional = true) @JoinColumn(name = "moderator_id") private Account moderator;
     @Column(nullable = false, length = 32) private String targetType;
     @Column(nullable = false) private UUID targetId;
     @Column(nullable = false, length = 32) private String action;

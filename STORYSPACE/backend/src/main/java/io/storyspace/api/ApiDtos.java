@@ -3,6 +3,7 @@ import jakarta.validation.constraints.*;import java.time.Instant;import java.uti
 public final class ApiDtos {private ApiDtos(){}
  public record RegisterRequest(@Email @NotBlank @Size(max=190) String email,@NotBlank @Size(min=8,max=72) String password,@NotBlank @Size(max=80) String displayName){}
  public record LoginRequest(@Email @NotBlank String email,@NotBlank String password){}
+ public record PasswordConfirmationRequest(@NotBlank @Size(max=72) String password){}
  public record AuthResponse(String token,Profile profile){}
  public record Profile(UUID id,String email,String displayName,String role,List<String> genres,List<String> moods,List<String> languages){}
  public record PreferenceRequest(@NotBlank @Size(max=80) String displayName,@Size(max=20) List<String> genres,@Size(max=20) List<String> moods,@Size(max=10) List<String> languages){}

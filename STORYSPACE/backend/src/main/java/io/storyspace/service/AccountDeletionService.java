@@ -1,0 +1,41 @@
+package io.storyspace.service;
+
+import io.storyspace.accounts.Account;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class AccountDeletionService {
+    private final JdbcTemplate jdbc;
+    private final PasswordEncoder passwords;
+
+    public AccountDeletionService(JdbcTemplate jdbc, PasswordEncoder passwords) {
+        this.jdbc=jdbc;this.passwords=passwords;
+    }
+
+    @Transactional
+    public void delete(Account account, String password) {
+        if(password==null||!passwords.matches(password,account.getPasswordHash()))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Password confirmation failed.");
+
+        var id=account.getId();
+        // Remove authored-review dependants and reports submitted by this member before the parent rows.
+        jdbc.update("DELETE FROM community_review_reports WHERE review_id IN (SELECT id FROM community_reviews WHERE account_id = ?)",id);
+        jdbc.update("DELETE FROM community_review_reports WHERE reporter_id = ?",id);
+        jdbc.update("DELETE FROM review_helpful_votes WHERE account_id = ?",id);
+        jdbc.update("DELETE FROM review_helpful_votes WHERE review_id IN (SELECT id FROM community_reviews WHERE account_id = ?)",id);
+        jdbc.update("DELETE FROM community_reviews WHERE account_id = ?",id);
+        jdbc.update("DELETE FROM social_follows WHERE follower_id = ? OR following_id = ?",id,id);
+        jdbc.update("DELETE FROM user_library WHERE account_id = ?",id);
+        jdbc.update("DELETE FROM subscriptions WHERE account_id = ?",id);
+
+        // Keep the append-only moderation history while detaching the deleted moderator identity.
+        jdbc.update("UPDATE moderation_events SET moderator_id = NULL WHERE moderator_id = ?",id);
+        // account_notifications uses ON DELETE CASCADE so private inbox entries are removed with the account.
+        jdbc.update("DELETE FROM accounts WHERE id = ?",id);
+    }
+}
