@@ -15,8 +15,8 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
@@ -61,6 +61,18 @@ class DatabaseMigrationTest {
         assertThat(jdbc.queryForObject(
             "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
             Integer.class, "account_notifications", "recipient_id")).isEqualTo(1);
+    }
+
+    @Test
+    void moderationAuditIsStoredWithModeratorAndTarget() {
+        assertThat(jdbc.queryForList(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            String.class, "moderation_events"))
+            .extracting(String::toLowerCase)
+            .contains("fk_moderation_event_moderator");
+        assertThat(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+            Integer.class, "moderation_events", "target_id")).isEqualTo(1);
     }
 
     @Test
