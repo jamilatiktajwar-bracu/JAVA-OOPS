@@ -987,3 +987,14 @@ for(const token of [".journal-hub-stats",".journal-hub-tools",".journal-hub-entr
 if(!h.includes('id="creatorStudioValidate"')||!h.includes('id="creatorStudioPreviewContent"')||!h.includes('id="creatorStudioValidation"'))throw Error("Creator Studio quality gate markup is missing");
 for(const token of ["validateFields","safeHttpUrl","options.ready","creatorStudioValidate","storyspace:profile-updated"])if(!creatorStudioSource.includes(token))throw Error("Creator Studio validation/profile workflow missing: "+token);
 if(!sw.includes("storyspace-shell-v178")||!sw.includes("./journal-hub.js")||!sw.includes("./journal-hub.css"))throw Error("Journal Hub must invalidate the PWA shell at v178");
+
+
+// Journal curation, creator readiness scoring and transparent sync status.
+const enrichedJournal=read("story-journal.js"),enrichedHub=read("journal-hub.js"),enrichedCreator=read("creator-studio.js"),enrichedOffline=read("offline-status.js");
+for(const token of ["normalizeTags","function updateEntry","function setPinned","updatedAt","tags:normalizeTags"])if(!enrichedJournal.includes(token))throw Error("Journal editing/tag/pin model missing: "+token);
+for(const token of ['id="storyJournalHubTag"','value="pinned"'])if(!h.includes(token))throw Error("Journal tag/pinned filters are missing: "+token);
+for(const token of ["storyJournalHubTag","setPinned","updateEntry"])if(!enrichedHub.includes(token))throw Error("Journal Hub editing/categorization UI missing: "+token);
+for(const token of ["assessDraft","completion","Unique draft slug","creatorStudioPipeline"])if(!enrichedCreator.includes(token)&&!h.includes(token))throw Error("Creator publishing checklist or slug guard missing: "+token);
+for(const token of ["lastSuccess","lastSuccessAt","Latest attempt failed"])if(!enrichedOffline.includes(token))throw Error("Offline sync transparency missing: "+token);
+if(!h.includes('id="ssNetworkSyncMeta"')||!a.includes("lastSuccessfulSyncAt.")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<179)throw Error("Sync status and PWA shell v179 must be wired together");
+

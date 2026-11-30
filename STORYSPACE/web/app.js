@@ -875,8 +875,9 @@ async function syncPersonalFeedback(){
  }
  if(changed){persistLocalProfiles();document.dispatchEvent(new CustomEvent("storyspace:personal-feedback-updated"));}
 }
+function successfulSyncKey(){const email=String(personalized.account?.email||"guest").trim().toLowerCase();return"storyspace.lastSuccessfulSyncAt."+email.replace(/[^a-z0-9_-]/g,"_").slice(0,120);}
 async function syncAccount(){
-  if(!personalized.token)return;
+  if(!personalized.token)return false;
   try{
     const profile=await api("/profile");personalized.account=profile;
     storage.set("storyspace.account",JSON.stringify(profile));
@@ -911,6 +912,7 @@ async function syncAccount(){
       movies.splice(0,movies.length,...existing,...mapped.filter(m=>!known.has(String(m.title||"").toLowerCase())));
     }
     updateAccountUI();renderHome();
+    const syncedAt=Date.now();storage.set(successfulSyncKey(),String(syncedAt));document.dispatchEvent(new CustomEvent("storyspace:library-sync-state",{detail:{pending:Object.keys(readLibraryOps()).length,success:true,lastSuccessAt:syncedAt}}));return true;
   }catch(e){
     if(e.status===401||e.status===403){
       personalized.token="";personalized.account=null;storage.remove("storyspace.token");storage.remove("storyspace.account");
@@ -918,9 +920,10 @@ async function syncAccount(){
     }else{
       updateAccountUI();showToast("Couldn't sync right now. Your saved account stays on this device.");
     }
+    document.dispatchEvent(new CustomEvent("storyspace:library-sync-state",{detail:{pending:Object.keys(readLibraryOps()).length,success:false}}));return false;
   }
 }
-window.StoryspaceSyncBridge=Object.freeze({sync:()=>syncAccount(),pending:()=>Object.keys(readLibraryOps()).length,isSignedIn:()=>!!personalized.token});
+window.StoryspaceSyncBridge=Object.freeze({sync:()=>syncAccount(),pending:()=>Object.keys(readLibraryOps()).length,isSignedIn:()=>!!personalized.token,lastSuccess:()=>Number(storage.get(successfulSyncKey()))||0});
 
 function refreshProfileWelcome(){const welcome=$("welcomeLine");if(!welcome)return;const name=activeLocalProfile?.name||"Explorer",hour=new Date().getHours(),greeting=hour<5?"Still exploring, ":hour<12?"Good morning, ":hour<18?"Good afternoon, ":"Good evening, ";const history=personalized.history||[],saved=state.list?.size||0,resume=Object.keys(resumePoints||{}).length,genres=(personalized.preferences?.genres||[]).slice(0,2);let subtitle=resume?resume+(resume===1?" story":" stories")+" ready to resume":saved?saved+" saved in My Universe":genres.length?"Your mix is tuned for "+genres.join(" and "):history.length?"Your discovery is learning your taste":"Choose a feeling. Find a world.";if(activeLocalProfile?.kidsMode)subtitle="A kid-safe universe is ready to explore";const span=welcome.querySelector("span"),small=welcome.querySelector("small");if(span)span.textContent=greeting+name+".";if(small)small.textContent=subtitle}
 function updateAccountUI(){

@@ -27,3 +27,13 @@ assert.equal(summary.entries,3);assert.equal(summary.stories,2);
 const filtered=j.filterJournalEntries([{title:"A",note:"quiet star",mood:"curious",createdAt:"2026-01-01T00:00:00Z"},{title:"B",note:"bright day",mood:"joyful",createdAt:"2026-01-02T00:00:00Z"}],"star","curious","newest");
 assert.equal(filtered.length,1);assert.equal(filtered[0].title,"A");
 console.log("Storyspace Personal Journal tests passed: title isolation, moods, drafts, entry validation, export/import merge, delete and retention cap.");
+
+
+const edited=j.updateEntry(imported.store,"entry-b",{note:"A second look revealed a hidden clue.",mood:"curious",tags:["Rewatch","Theory","theory"],pinned:true},150000);
+assert.equal(edited.ok,true);assert.equal(edited.entry.pinned,true);assert.deepEqual(edited.entry.tags,["rewatch","theory"]);assert.equal(edited.entry.updatedAt,new Date(150000).toISOString());
+assert.equal(j.filterJournalEntries(edited.store.entries,"","all","newest","rewatch")[0].id,"entry-b");
+const unpinned=j.setPinned(edited.store,"entry-b",false,160000);assert.equal(unpinned.ok,true);assert.equal(unpinned.entry.pinned,false);
+const legacy=j.normalizeEntry({id:"legacy",titleKey:"api:10",title:"Old Notes",note:"Still readable",createdAt:new Date(90000).toISOString()},0,170000);
+assert.deepEqual(legacy.tags,[]);assert.equal(legacy.pinned,false);
+console.log("Storyspace journal enhancements passed: backward-compatible tags, edit validation, pin state, tag filtering and edit timestamps.");
+

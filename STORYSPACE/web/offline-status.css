@@ -4,3 +4,8 @@
 .ss-network-copy{display:grid;gap:3px;min-width:0;flex:1}.ss-network-copy strong{color:#eff8f7;font-size:.8rem}.ss-network-copy span{color:#aabacb;font-size:.7rem;line-height:1.4}
 .ss-network-status button{flex:none;min-height:36px;padding:7px 10px;font-size:.7rem}.ss-network-status button[hidden]{display:none}
 @media(max-width:620px){.ss-network-status{right:10px;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 20px);padding:10px}.ss-network-status button{max-width:104px;white-space:normal}}
+
+
+.ss-network-sync-meta{display:block;margin-top:2px;color:#91a8bb;font-size:.65rem;line-height:1.4}
+.ss-network-status[data-failed=true] .ss-network-sync-meta{color:#f0c28d}
+

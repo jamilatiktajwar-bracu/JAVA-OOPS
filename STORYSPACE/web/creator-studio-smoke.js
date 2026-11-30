@@ -17,3 +17,12 @@ const invalid=c.validateFields({...fields,slug:"Silver Orbit",synopsis:"short",s
 assert.equal(c.saveDraft({version:1,drafts:[]},{...fields,slug:"bad slug"},{ready:true,now:9000}).ok,false);
 assert.equal(c.profileKey("creator@example.com:profile-a")!==c.profileKey("creator@example.com:profile-b"),true);
 console.log("Storyspace Creator Studio tests passed: publisher fields, templates, draft update/duplicate/delete, limits and JSON backup merging.");
+
+
+const collision=c.assessDraft(store,{...fields,slug:store.drafts[0].fields.slug},"another-draft",Date.parse("2026-11-30T00:00:00Z"));
+assert.equal(collision.valid,false);assert.ok(collision.errors.some(message=>message.includes("already used")));
+assert.equal(collision.completion<100,true);assert.equal(c.assessDraft({version:1,drafts:[]},fields,"",Date.parse("2026-11-30T00:00:00Z")).completion,100);
+const normalizedDuplicate=c.normalizeStore({version:1,drafts:[{id:"ready-a",name:"A",fields,ready:true,updatedAt:20},{id:"ready-b",name:"B",fields,ready:true,updatedAt:10}]});
+assert.equal(normalizedDuplicate.drafts.filter(d=>d.ready).length,1);
+console.log("Storyspace Creator Studio enhancements passed: readiness scoring, duplicate slug prevention and legacy ready-draft normalization.");
+
