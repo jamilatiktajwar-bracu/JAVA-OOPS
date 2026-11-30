@@ -1032,3 +1032,12 @@ for(const token of ["readyPercent","genreMix","seven-day activity","stale"])if(!
 if(!h.includes('src="creator-analytics-tools.js"')||!h.includes('src="creator-analytics.js"')||!h.includes('href="creator-analytics.css"'))throw Error("Creator Analytics assets are not wired");
 if(!mobilePolishCss.includes("scroll-snap-type")||!mobilePolishCss.includes("prefers-reduced-motion")||!mobilePolishCss.includes("overscroll-behavior-x"))throw Error("Mobile shelf ergonomics are incomplete");
 if(!h.includes('href="mobile-cinematic-polish.css"')||!sw.includes("./mobile-cinematic-polish.css")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<183)throw Error("Mobile polish assets must ship in PWA shell v183");
+
+
+// Creator Studio recommendation actions and focused draft triage filters.
+const advancedWorkbench=read("creator-workbench-tools.js"),advancedAnalyticsTools=read("creator-analytics-tools.js"),advancedAnalytics=read("creator-analytics.js"),advancedAnalyticsTests=read("creator-analytics-smoke.js");
+if(!h.includes('id="creatorStudioFocusFilter"')||!h.includes('id="creatorAnalyticsActions"'))throw Error("Creator action center or focused draft filters are missing");
+for(const token of ['focus==="artwork"','focus==="stale"','focus==="incomplete"'])if(!advancedWorkbench.includes(token))throw Error("Creator triage filter missing: "+token);
+for(const token of ["function recommendations","Complete metadata","Add poster artwork","Refresh older drafts","template"])if(!advancedAnalyticsTools.includes(token))throw Error("Creator recommendation engine missing: "+token);
+for(const token of ["creatorStudioFocusFilter","Review drafts","Start a draft"])if(!advancedAnalytics.includes(token))throw Error("Creator recommendation actions are not connected to the workbench");
+if(!advancedAnalyticsTests.includes("Creator Analytics recommendations tests passed")||!read("creator-studio-smoke.js").includes("Creator Studio focus filters passed"))throw Error("Creator recommendation regression tests are missing");

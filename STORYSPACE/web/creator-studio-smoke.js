@@ -44,3 +44,14 @@ assert.equal(workbench.deleteSelected(rows,["a","c"]).removed,2);
 assert.deepEqual(workbench.summarizeDrafts(rows),{total:3,ready:1,drafts:2,selected:0});
 console.log("Creator Studio workbench tests passed: search, readiness filters, sort, bulk selection, selected export and delete.");
 
+
+const focusDrafts=[
+{id:"art",name:"No poster",ready:false,updatedAt:200,fields:{slug:"no-poster",name:"No poster",synopsis:"This is a sufficiently long synopsis.",genres:"Drama",language:"English",releaseYear:"2026",ageRating:"PG",format:"FILM",score:"8",posterUrl:""}},
+{id:"stale",name:"Old draft",ready:false,updatedAt:1,fields:{slug:"old-draft",name:"Old draft",synopsis:"This is a sufficiently long synopsis.",genres:"Drama",language:"English",releaseYear:"2026",ageRating:"PG",format:"FILM",score:"8",posterUrl:"https://example.com/a.jpg"}},
+{id:"missing",name:"Needs fields",ready:false,updatedAt:200,fields:{slug:"",name:"Needs fields",synopsis:"short",genres:"",language:"English",releaseYear:"bad",ageRating:"",format:"FILM",score:"8"}}
+];
+const focusNow=Date.UTC(2026,11,1);
+assert.deepEqual(workbench.filterDrafts(focusDrafts,{focus:"artwork",now:focusNow}).map(d=>d.id),["art"]);
+assert.deepEqual(workbench.filterDrafts(focusDrafts,{focus:"stale",now:focusNow}).map(d=>d.id),["stale"]);
+assert.deepEqual(workbench.filterDrafts(focusDrafts,{focus:"incomplete",now:focusNow}).map(d=>d.id),["missing"]);
+console.log("Creator Studio focus filters passed: missing artwork, stale updates and incomplete metadata.");

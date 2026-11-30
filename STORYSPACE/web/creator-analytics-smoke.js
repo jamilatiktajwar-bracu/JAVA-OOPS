@@ -11,3 +11,10 @@ assert.deepEqual(summary.formatCounts,{FILM:2,SERIES:1,OTHER:0});assert.deepEqua
 assert.equal(summary.activity.length,7);assert.equal(summary.activity.reduce((n,d)=>n+d.count,0),2);assert.equal(summary.latest[0].id,"a");
 assert.equal(tools.summarizeDrafts([],now).averageCompleteness,0);assert.equal(tools.completeness({slug:"bad slug"},2026)<100,true);assert.deepEqual(tools.genres("Drama, drama, Mystery"),["Drama","Mystery"]);
 console.log("Storyspace Creator Analytics tests passed: local draft KPIs, readiness, recency, genre mix, formats and seven-day activity.");
+
+const recommendations=tools.recommendations(drafts,now);
+assert.deepEqual(recommendations.map(item=>item.id),["incomplete","artwork","stale"]);
+assert.equal(recommendations.find(item=>item.id==="artwork").count,3);
+assert.equal(tools.recommendations([],now)[0].action,"template");
+assert.equal(tools.recommendations([{ready:true,updatedAt:now,fields:{slug:"a",name:"A",synopsis:"This is a sufficiently long synopsis.",genres:"Drama",language:"English",releaseYear:"2026",ageRating:"PG",format:"FILM",score:"8",posterUrl:"https://example.com/a.jpg"}}],now)[0].id,"healthy");
+console.log("Creator Analytics recommendations tests passed: incomplete metadata, missing art, stale drafts, empty and healthy states.");
