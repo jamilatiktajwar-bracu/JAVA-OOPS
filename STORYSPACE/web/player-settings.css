@@ -5,13 +5,18 @@
 
 .player-offline-status{flex-basis:100%;display:block;color:var(--muted);font-size:11px;line-height:1.45;margin:0}.player-offline-toggle:disabled{opacity:.55;cursor:not-allowed}
 .player-offline-library-status{flex-basis:100%;display:block;color:var(--muted);font-size:11px;line-height:1.45;margin:0}.player-offline-clear{min-height:36px}
+.player-offline-library{flex-basis:100%;display:grid;gap:6px;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.player-offline-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:8px 10px;border:1px solid #ffffff16;border-radius:9px;background:#0d1b2d}
+.player-offline-entry-info{display:grid;gap:3px;min-width:0}.player-offline-entry-info strong{font-size:12px;color:#e7f2fc}.player-offline-entry-info small{font-size:11px;color:var(--muted)}
+.player-offline-entry-remove{min-height:34px;padding:6px 10px;flex-shrink:0}
+
 
 @media(max-width:620px){
   .player-settings-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}
   .player-settings-row label{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:5px}
   .player-settings-row select{width:100%;max-width:none;min-height:42px}
-  .player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status{grid-column:1/-1}
+  .player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status,.player-offline-library{grid-column:1/-1}
   .player-volume-control input{width:100%;min-height:32px}
   .player-settings-row>button{min-height:42px}
 }
-@media(max-width:360px){.player-settings-row{grid-template-columns:minmax(0,1fr)}.player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status{grid-column:auto}}
+@media(max-width:360px){.player-settings-row{grid-template-columns:minmax(0,1fr)}.player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status,.player-offline-library{grid-column:auto}}

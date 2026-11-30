@@ -123,6 +123,8 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 
 ## Offline video library management
 
-- The preview player shows how many videos are saved for offline playback and their known combined size on this device.
-- **Clear all offline videos** removes only the local Cache Storage copies; it never deletes the server's original media.
+- The preview player lists saved offline copies, their known sizes, and the combined known storage usage without displaying media URLs.
+- Each saved copy can be removed individually, or all local copies can be cleared together; neither action deletes the server's original media.
+- Cache writes, individual removals, quota eviction, and clear-all use one exclusive browser lock so concurrent tabs cannot recreate or evict entries mid-operation.
+- Safe cache management requires a browser with the Web Locks API; saved videos remain readable when write coordination is unavailable.
 - Offline copies remain limited to 250 MB per video and are evicted by least-recent use when device storage needs recovery.

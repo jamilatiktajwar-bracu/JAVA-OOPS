@@ -639,3 +639,12 @@ if(!offlinePlayer.includes("async function refreshOfflineLibrary()")||!offlinePl
 if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includes("original media on the server will not be deleted"))throw Error("Clearing offline copies must only remove local cached media");
 if(!settingsCss.includes(".player-offline-library-status")||!settingsCss.includes(".player-offline-clear"))throw Error("Offline library controls need responsive player settings styles");
 if(!sw.includes("storyspace-shell-v137"))throw Error("Offline library UI update must invalidate the previous PWA shell cache");
+
+if(!h.includes('id="playerOfflineLibrary"')||!h.includes('role="list" aria-label="Offline videos saved on this device"'))throw Error("Offline videos must be listed in an accessible local library");
+if(!offlinePlayer.includes("async function withOfflineCacheLock(task)")||!offlinePlayer.includes('navigator.locks.request(OFFLINE_CACHE_LOCK,{mode:"exclusive"},task)'))throw Error("Offline cache mutations must coordinate safely across tabs");
+if(!offlinePlayer.includes("async function readOfflineEntries()")||!offlinePlayer.includes('row.setAttribute("role","listitem")'))throw Error("Offline library must enumerate saved copies without exposing URL details");
+if(!offlinePlayer.includes("async function removeOfflineEntry(url)")||!offlinePlayer.includes('remove.setAttribute("aria-label","Remove offline video "+(index+1))'))throw Error("Each offline video must have an accessible individual remove action");
+if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includes("original media on the server will not be deleted"))throw Error("Clear-all must remove only local cached copies");
+if(!offlinePlayer.includes('x-storyspace-cached-bytes'))throw Error("Offline cache must retain reliable local byte-size metadata");
+if(!settingsCss.includes(".player-offline-entry")||!settingsCss.includes(".player-offline-library{grid-column:1/-1}"))throw Error("Offline video list needs a responsive, scrollable layout");
+if(!sw.includes("storyspace-shell-v138"))throw Error("Offline library update must invalidate the previous PWA shell cache");
