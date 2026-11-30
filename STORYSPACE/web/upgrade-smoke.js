@@ -1009,3 +1009,15 @@ for(const token of ["profileSummary","sort===","joined"])if(!profileDiscovery.in
 for(const id of ["ssCommunityProfilePreview","ssCommunityLibrarySearch","ssCommunityLibraryFilter","ssCommunityShareCount"])if(!h.includes('id="'+id+'"'))throw Error("Community profile management UI missing: "+id);
 for(const theme of ["rose","arctic","midnight","citrus"])if(!a.includes('"'+theme+'"')||!h.includes('value="'+theme+'"')||!read("styles.css").includes('data-profile-theme="'+theme+'"'))throw Error("Local profile theme palette missing: "+theme);
 
+
+
+// Creator workbench, following story shelf and mobile back-to-top polish.
+const workbenchSource=read("creator-workbench-tools.js"),followingTools=read("social-discovery-tools.js"),polishSource=read("mobile-polish.js"),polishTools=read("mobile-polish-tools.js"),polishTests=read("mobile-polish-tools-smoke.js");
+if(!h.includes("creator-workbench-tools.js")||!sw.includes("./creator-workbench-tools.js")||!h.includes('id="creatorStudioBulkDelete"'))throw Error("Creator workbench must be wired and cached");
+for(const token of ["filterDrafts","toggleVisibleSelection","deleteSelected","selectDrafts"])if(!workbenchSource.includes(token))throw Error("Creator bulk workbench helper missing: "+token);
+for(const id of ["creatorStudioSearch","creatorStudioStatusFilter","creatorStudioOrder","creatorStudioSelectVisible","creatorStudioExportSelected"])if(!h.includes('id="'+id+'"'))throw Error("Creator draft management control missing: "+id);
+for(const token of ["selectFollowingStories","followingGenres"])if(!followingTools.includes(token))throw Error("Following story shelf helper missing: "+token);
+for(const id of ["ssCommunityFollowingShelf","ssCommunityFollowingSearch","ssCommunityFollowingGenre","ssCommunityFollowingSort"])if(!h.includes('id="'+id+'"'))throw Error("Following story shelf UI missing: "+id);
+for(const token of ["shouldShowBackToTop","motionBehavior"])if(!polishTools.includes(token)||!polishTests.includes(token))throw Error("Mobile scroll polish helper/test missing: "+token);
+if(!polishSource.includes("ssMobileBackToTop")||!h.includes('id="ssMobileBackToTop"')||!sw.includes("./mobile-polish.js")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<181)throw Error("Mobile Back to Top must be wired in PWA shell v181");
+

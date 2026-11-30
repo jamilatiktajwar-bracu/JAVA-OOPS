@@ -26,3 +26,21 @@ const normalizedDuplicate=c.normalizeStore({version:1,drafts:[{id:"ready-a",name
 assert.equal(normalizedDuplicate.drafts.filter(d=>d.ready).length,1);
 console.log("Storyspace Creator Studio enhancements passed: readiness scoring, duplicate slug prevention and legacy ready-draft normalization.");
 
+
+
+const workbench=require("./creator-workbench-tools.js");
+const rows=[
+{id:"a",name:"Alpha",ready:true,updatedAt:10,fields:{slug:"alpha",synopsis:"Quiet space"}},
+{id:"b",name:"Beta",ready:false,updatedAt:30,fields:{slug:"beta",synopsis:"Mystery forest"}},
+{id:"c",name:"Gamma",ready:false,updatedAt:20,fields:{slug:"gamma",synopsis:"Quiet ending"}}
+];
+assert.deepEqual(workbench.filterDrafts(rows,{query:"quiet"}).map(d=>d.id),["c","a"]);
+assert.deepEqual(workbench.filterDrafts(rows,{status:"draft",order:"oldest"}).map(d=>d.id),["c","b"]);
+assert.deepEqual(workbench.filterDrafts(rows,{order:"name"}).map(d=>d.name),["Alpha","Beta","Gamma"]);
+assert.deepEqual(workbench.toggleVisibleSelection([],["a","b"],rows),["a","b"]);
+assert.deepEqual(workbench.toggleVisibleSelection(["a","b"],["a","b"],rows),[]);
+assert.deepEqual(workbench.selectDrafts(rows,["b","missing"]).map(d=>d.id),["b"]);
+assert.equal(workbench.deleteSelected(rows,["a","c"]).removed,2);
+assert.deepEqual(workbench.summarizeDrafts(rows),{total:3,ready:1,drafts:2,selected:0});
+console.log("Creator Studio workbench tests passed: search, readiness filters, sort, bulk selection, selected export and delete.");
+

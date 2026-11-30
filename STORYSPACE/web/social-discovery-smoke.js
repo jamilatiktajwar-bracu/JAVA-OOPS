@@ -17,3 +17,17 @@ const recent=[{id:"old",displayName:"Old",joinedAt:"2025-01-01T00:00:00Z"},{id:"
 assert.deepEqual(tools.selectProfiles(recent,{sort:"joined"}).map(p=>p.id),["new","old"],"recently joined sort");
 console.log("Storyspace profile discovery enhancements passed: public metrics and recently joined sorting.");
 
+
+
+const following=[{profileId:"a",profileName:"Nova",followOrder:0,title:{name:"Quiet Orbit",genres:["Drama","Sci-Fi"]}},{profileId:"b",profileName:"Mira",followOrder:1,title:{name:"Paper Garden",genres:["Drama"]}},{profileId:"a",profileName:"Nova",followOrder:0,title:{name:"Blue Signal",genres:["Mystery"]}}];
+assert.deepEqual(tools.selectFollowingStories(following,{query:"nova"}).map(item=>item.title.name),["Blue Signal","Quiet Orbit"],"following shelf filters by followed profile and maintains followed order");
+assert.deepEqual(tools.selectFollowingStories(following,{genre:"drama"}).map(item=>item.title.name),["Quiet Orbit","Paper Garden"],"following shelf filters genre");
+assert.deepEqual(tools.selectFollowingStories(following,{sort:"title"}).map(item=>item.title.name),["Blue Signal","Paper Garden","Quiet Orbit"],"following shelf alphabetic sort");
+assert.deepEqual(tools.followingGenres(following),["Drama","Mystery","Sci-Fi"],"following shelf genres are unique");
+console.log("Storyspace following shelf tests passed: profile-aware filtering, genre selection and stable sorting.");
+
+
+
+const storyShelf=tools.selectFollowingStories([{profileName:"A",followOrder:0,title:{name:"Orbit",genres:["Sci-Fi"]}},{profileName:"B",followOrder:1,title:{name:"Garden",genres:["Drama"]}}],{genre:"sci-fi"});
+assert.equal(storyShelf.length,1);assert.equal(storyShelf[0].title.name,"Orbit");
+

@@ -251,6 +251,7 @@
       </section>
     </main>
     <footer><div class="footer-brand"><span class="brand-mark small" aria-hidden="true"><i></i><i></i><i></i></span><span>STORYSPACE</span><small>STORY SPACE</small></div><div class="footer-links"><a href="#topbar">Discover</a><a href="#topSection">Collections</a><a href="#mylistSection">My Universe</a><a href="#moodSection">Mood Discovery</a><a href="#">About this concept</a><a href="#">Privacy concept</a><a href="#">Terms concept</a><a href="#">Accessibility</a></div><p class="copyright">© 2026 STORYSPACE concept interface. Original student project prototype; demo content and assets are placeholders.</p></footer>
+    <button class="mobile-back-to-top" id="ssMobileBackToTop" type="button" aria-label="Back to top" aria-hidden="true" hidden>↑ <span>Top</span></button>
     <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
       <button class="mobile-nav-item" type="button" data-mobile-view="home" aria-label="Discover" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Discover</span></button>
       <button class="mobile-nav-item" type="button" data-mobile-action="search" aria-label="Search stories"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span></button>
@@ -446,10 +447,16 @@
         <div class="ss-community-library" id="ssCommunityLibrary"></div>
       </section>
       <section class="ss-community-discover">
-        <div class="ss-community-section-heading"><div><h3>Discover people</h3><p>Find public profiles, follow people and save creators for later.</p></div><button class="secondary-button" id="ssCommunityFollowing" type="button">Following feed</button></div><div class="ss-community-directory-tools"><div class="ss-community-directory-modes" role="group" aria-label="Community directory filter"><button type="button" class="is-active" data-community-mode="all" aria-pressed="true">Discover all</button><button type="button" data-community-mode="following" aria-pressed="false">Following</button><button type="button" data-community-mode="saved" aria-pressed="false">Saved profiles</button></div><label for="ssCommunitySort">Sort <select id="ssCommunitySort"><option value="popular">Most followed</option><option value="following">Following count</option><option value="joined">Recently joined</option><option value="name">Name A–Z</option></select></label></div>
+        <div class="ss-community-section-heading"><div><h3>Discover people</h3><p>Find public profiles, follow people and save creators for later.</p></div><div class="ss-community-discover-actions"><button class="secondary-button" id="ssCommunityFollowing" type="button">Following profiles</button><button class="secondary-button" id="ssCommunityFollowingShelfOpen" type="button">Following stories</button></div></div><div class="ss-community-directory-tools"><div class="ss-community-directory-modes" role="group" aria-label="Community directory filter"><button type="button" class="is-active" data-community-mode="all" aria-pressed="true">Discover all</button><button type="button" data-community-mode="following" aria-pressed="false">Following</button><button type="button" data-community-mode="saved" aria-pressed="false">Saved profiles</button></div><label for="ssCommunitySort">Sort <select id="ssCommunitySort"><option value="popular">Most followed</option><option value="following">Following count</option><option value="joined">Recently joined</option><option value="name">Name A–Z</option></select></label></div>
         <form class="ss-community-search" id="ssCommunitySearchForm"><input id="ssCommunitySearchInput" type="search" maxlength="40" placeholder="Search public profiles…" aria-label="Search public profiles"><button class="primary-button" type="submit">Search</button></form>
         <p class="ss-community-search-status" id="ssCommunitySearchStatus" role="status" aria-live="polite">Discover public profiles.</p>
         <div class="ss-community-profile-list" id="ssCommunityProfileList"></div>
+        <section class="ss-community-following-shelf" id="ssCommunityFollowingShelf" hidden aria-labelledby="ssCommunityFollowingShelfTitle">
+          <header><div><span class="section-kicker">YOUR CIRCLE · PUBLIC SHARES</span><h4 id="ssCommunityFollowingShelfTitle">Stories from people you follow</h4><p>Only titles they have explicitly shared on their public profiles appear here.</p></div></header>
+          <div class="ss-community-following-tools"><label for="ssCommunityFollowingSearch">Search shelf<input id="ssCommunityFollowingSearch" type="search" maxlength="80" placeholder="Find a story, creator or genre…"></label><label for="ssCommunityFollowingGenre">Genre<select id="ssCommunityFollowingGenre"><option value="all">Every genre</option></select></label><label for="ssCommunityFollowingSort">Order<select id="ssCommunityFollowingSort"><option value="followed">Followed recently</option><option value="title">Title A–Z</option></select></label></div>
+          <p id="ssCommunityFollowingShelfStatus" role="status" aria-live="polite">Open this shelf to load shared stories.</p>
+          <div class="ss-community-following-list" id="ssCommunityFollowingShelfList"></div>
+        </section>
       </section>
     </section>
   </dialog>
@@ -469,6 +476,8 @@
   <script src="details-modal-focus.js"></script>
   <script src="recommendation-explainer.js"></script>
   <script src="mobile-swipe-tools.js"></script>
+  <script src="mobile-polish-tools.js"></script>
+  <script src="mobile-polish.js"></script>
   <script src="mobile-bottom-nav.js"></script>
   <script src="discovery-refinements.js"></script>
   <script src="player-speed-presets.js"></script>

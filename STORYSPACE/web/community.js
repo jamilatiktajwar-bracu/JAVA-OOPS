@@ -3,7 +3,7 @@
   "use strict";
   const $=id=>document.getElementById(id);
   let activeReviewTitle=null,reviewRequest=0,reviewTimer=0,libraryCache=[];
-  let profileResults=[],communityMode="all",ownProfile=null;
+  let profileResults=[],communityMode="all",ownProfile=null,followingStories=[],followingShelfLoaded=false,followingShelfRequest=0;
   const bridge=()=>window.StoryspaceCommunityBridge;
   const call=(path,options)=>bridge().api(path,options||{});
   const profileId=profile=>String(profile?.id||"");
@@ -174,6 +174,40 @@
     try{const results=await call("/social/following");profileResults=Array.isArray(results)?results:[];communityMode="following";renderDirectory();status("ssCommunitySearchStatus",(results?.length||0)+" followed profiles.")}
     catch(error){status("ssCommunitySearchStatus",error.message||"Could not load following list.","error")}
   });
+  function renderFollowingShelf(){
+    const host=$("ssCommunityFollowingShelfList"),statusNode=$("ssCommunityFollowingShelfStatus"),query=$("ssCommunityFollowingSearch").value,genre=$("ssCommunityFollowingGenre").value,sort=$("ssCommunityFollowingSort").value;
+    const rows=window.StoryspaceSocialDiscoveryTools.selectFollowingStories(followingStories,{query,genre,sort});host.replaceChildren();
+    if(!rows.length){host.append(node("p",followingShelfLoaded?"No shared stories match your filters yet.":"Your followed creators have not shared a public story shelf yet."));}
+    rows.forEach(entry=>{
+      const title=entry.title||{},card=node("article",undefined,"ss-community-following-story"),art=node("div",undefined,"ss-community-following-art"),poster=safeImageUrl(title.posterUrl);
+      if(poster){const img=node("img");img.src=poster;img.alt=String(title.name||"Story")+" poster";img.loading="lazy";img.onerror=()=>img.remove();art.append(img);}else art.append(node("span","STORYSPACE"));
+      const info=node("div",undefined,"ss-community-following-copy"),by=node("small","Shared by "+entry.profileName),name=node("strong",title.name||"Untitled story"),genres=node("small",(title.genres||[]).slice(0,3).join(" · ")),synopsis=node("p",String(title.synopsis||"").slice(0,160));
+      info.append(by,name);if(genres.textContent)info.append(genres);if(synopsis.textContent)info.append(synopsis);
+      const local=(bridge()?.catalog?.()||[]).find(item=>String(item.apiId??item.id)===String(title.id)),open=node("button",local?"Open story":"Not in this catalog");open.type="button";open.disabled=!local;open.addEventListener("click",()=>{if(local)window.StoryspaceQueueBridge?.openDetails?.(local);});
+      info.append(open);card.append(art,info);host.append(card);
+    });
+    statusNode.textContent=rows.length+" shared stor"+(rows.length===1?"y":"ies")+" from your followed creators.";
+  }
+  async function loadFollowingShelf(){
+    const root=$("ssCommunityFollowingShelf");root.hidden=false;root.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
+    if(!signedIn()){followingShelfLoaded=false;followingStories=[];renderFollowingShelf();$("ssCommunityFollowingShelfStatus").textContent="Sign in to see stories from creators you follow.";return;}
+    const request=++followingShelfRequest;$("ssCommunityFollowingShelfStatus").textContent="Loading your followed creators’ public shelves…";
+    try{
+      const profiles=await call("/social/following"),selected=(Array.isArray(profiles)?profiles:[]).slice(0,24),collected=[];
+      for(let start=0;start<selected.length;start+=6){
+        const batch=selected.slice(start,start+6),results=await Promise.allSettled(batch.map(profile=>call("/social/profiles/"+encodeURIComponent(profileId(profile)))));
+        if(request!==followingShelfRequest)return;
+        results.forEach((result,index)=>{if(result.status!=="fulfilled")return;const profile=result.value||{},titles=Array.isArray(profile.publicTitles)?profile.publicTitles:[];titles.forEach(title=>collected.push({profileId:profileId(batch[index]),profileName:profile.displayName||batch[index].displayName||"Storyspace member",followOrder:start+index,title}));});
+      }
+      if(request!==followingShelfRequest)return;followingStories=collected;followingShelfLoaded=true;
+      const genre=$("ssCommunityFollowingGenre");genre.replaceChildren(new win.Option("Every genre","all"));window.StoryspaceSocialDiscoveryTools.followingGenres(collected).forEach(value=>genre.add(new win.Option(value,value)));
+      renderFollowingShelf();
+    }catch(error){if(request!==followingShelfRequest)return;followingShelfLoaded=false;followingStories=[];renderFollowingShelf();$("ssCommunityFollowingShelfStatus").textContent=error.message||"Could not load the following story shelf.";}
+  }
+  $("ssCommunityFollowingShelfOpen")?.addEventListener("click",()=>{if($("ssCommunityFollowingShelf").hidden||!followingShelfLoaded)loadFollowingShelf();else $("ssCommunityFollowingShelf").hidden=true;});
+  ["ssCommunityFollowingSearch","ssCommunityFollowingGenre","ssCommunityFollowingSort"].forEach(id=>$(id)?.addEventListener(id==="ssCommunityFollowingSearch"?"input":"change",renderFollowingShelf));
+  document.addEventListener("storyspace:account-updated",()=>{followingShelfLoaded=false;followingStories=[];});
+  
 
   function reviewRating(review){return "★".repeat(Math.max(0,Math.min(5,Number(review.rating)||0)))+"☆".repeat(5-Math.max(0,Math.min(5,Number(review.rating)||0)))}
   function renderReviews(reviews){
