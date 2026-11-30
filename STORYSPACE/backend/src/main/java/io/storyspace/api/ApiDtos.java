@@ -7,7 +7,14 @@ public final class ApiDtos {private ApiDtos(){}
  public record Profile(UUID id,String email,String displayName,String role,List<String> genres,List<String> moods,List<String> languages){}
  public record PreferenceRequest(@NotBlank @Size(max=80) String displayName,@Size(max=20) List<String> genres,@Size(max=20) List<String> moods,@Size(max=10) List<String> languages){}
  public record TitleDto(UUID id,String slug,String name,String synopsis,List<String> genres,List<String> moods,String language,int releaseYear,String ageRating,String format,double score,String posterUrl,String backdropUrl,boolean featured,boolean original){}
- public record LibraryDto(TitleDto title,String state,int progressPercent,Integer userRating,double resumePositionSeconds,double durationSeconds,Instant lastPlayedAt,Instant updatedAt){}
+ public record LibraryDto(TitleDto title,String state,int progressPercent,Integer userRating,double resumePositionSeconds,double durationSeconds,Instant lastPlayedAt,Instant updatedAt,boolean publicVisible){}
  public record ProgressRequest(@Min(0) @Max(100) int progressPercent,@DecimalMin("0.0") @DecimalMax("86400.0") Double currentTime,@DecimalMin("0.0") @DecimalMax("86400.0") Double duration){}
  public record RatingRequest(@Min(1) @Max(5) int rating){}
+ public record VisibilityRequest(boolean publicVisible){}
+ public record PublicProfileRequest(@Size(max=240) String bio,boolean publicProfile){}
+ public record PublicProfileDto(UUID id,String displayName,String bio,Instant joinedAt,long followerCount,long followingCount,boolean following,List<TitleDto> publicTitles){}
+ public record ReviewRequest(@Min(1) @Max(5) int rating,@NotBlank @Size(max=1200) String body){}
+ public record ReviewDto(UUID id,UUID titleId,String titleName,String authorName,int rating,String body,int helpfulCount,boolean helpfulByMe,Instant createdAt,Instant updatedAt){}
+ public record ReviewModerationRequest(@Pattern(regexp="APPROVED|REJECTED") String status){}
+ public record ReviewModerationDto(UUID id,UUID titleId,String titleName,String authorName,int rating,String body,String status,Instant createdAt){}
 }
