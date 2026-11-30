@@ -3,7 +3,7 @@
   "use strict";
   const $=id=>document.getElementById(id);
   let activeReviewTitle=null,reviewRequest=0,reviewTimer=0,libraryCache=[];
-  let profileResults=[],communityMode="all";
+  let profileResults=[],communityMode="all",ownProfile=null;
   const bridge=()=>window.StoryspaceCommunityBridge;
   const call=(path,options)=>bridge().api(path,options||{});
   const profileId=profile=>String(profile?.id||"");
@@ -26,29 +26,37 @@
 
   async function loadOwnProfile(){
     const canEdit=signedIn();
-    $("ssCommunitySaveProfile").disabled=!canEdit;
-    $("ssCommunityPublicToggle").disabled=!canEdit;
-    $("ssCommunityBio").disabled=!canEdit;
+    $("ssCommunitySaveProfile").disabled=!canEdit;$("ssCommunityPublicToggle").disabled=!canEdit;$("ssCommunityBio").disabled=!canEdit;
+    $("ssCommunityLibrarySearch").disabled=!canEdit;$("ssCommunityLibraryFilter").disabled=!canEdit;
     if(!canEdit){
-      $("ssCommunityPublicToggle").checked=false;$("ssCommunityBio").value="";
+      ownProfile=null;$("ssCommunityPublicToggle").checked=false;$("ssCommunityBio").value="";libraryCache=[];
       status("ssCommunityOwnStatus","Sign in to enable a public profile and share titles.");
-      $("ssCommunityLibrary").replaceChildren(node("p","Sign in to manage which saved titles appear on your profile."));
-      return;
+      renderLibrarySharing();return;
     }
     try{
       const [profile,library]=await Promise.all([call("/social/profile"),call("/library")]);
-      $("ssCommunityPublicToggle").checked=!!profile.publicProfile;
-      $("ssCommunityBio").value=String(profile.bio||"");
+      ownProfile=profile;$("ssCommunityPublicToggle").checked=!!profile.publicProfile;$("ssCommunityBio").value=String(profile.bio||"");
       libraryCache=Array.isArray(library)?library:[];
       status("ssCommunityOwnStatus",profile.publicProfile?"Your profile is public. Choose which saved titles to show.":"Your profile is private.");
       renderLibrarySharing();
     }catch(error){status("ssCommunityOwnStatus",error.message||"Could not load your profile.","error")}
   }
   function renderLibrarySharing(){
-    const host=$("ssCommunityLibrary");host.replaceChildren();
-    const enabled=$("ssCommunityPublicToggle").checked;
+    const host=$("ssCommunityLibrary");host.replaceChildren();const enabled=$("ssCommunityPublicToggle").checked;
+    const query=$("ssCommunityLibrarySearch").value.trim().toLocaleLowerCase(),mode=$("ssCommunityLibraryFilter").value;
+    const shared=libraryCache.filter(item=>!!item.publicVisible),visible=libraryCache.filter(item=>{const title=item?.title||{},match=!query||String(title.name||"").toLocaleLowerCase().includes(query)||String((title.genres||[]).join(" ")).toLocaleLowerCase().includes(query);return match&&(mode==="all"||(mode==="shared"&&!!item.publicVisible)||(mode==="private"&&!item.publicVisible));});
+    $("ssCommunityShareCount").textContent=shared.length+" shared · "+libraryCache.length+" saved";
+    const preview=$("ssCommunityProfilePreview");preview.replaceChildren();
+    const hero=node("div",undefined,"ss-community-owner-preview-card");hero.append(node("span",String(ownProfile?.displayName||bridge()?.account?.()?.displayName||"S").slice(0,1).toUpperCase(),"ss-community-avatar"),node("strong",ownProfile?.displayName||bridge()?.account?.()?.displayName||"Your profile"));
+    hero.append(node("small",enabled?(shared.length+" public title"+(shared.length===1?"":"s")):"Private · only you can see this profile"));
+    if(ownProfile?.bio||$("ssCommunityBio").value.trim())hero.append(node("p", $("ssCommunityBio").value.trim()||ownProfile?.bio||""));
+    const selected=node("div",undefined,"ss-community-owner-preview-titles");
+    if(enabled&&shared.length)shared.slice(0,5).forEach(item=>selected.append(node("span",item.title?.name||"Story")));
+    else selected.append(node("span",enabled?"Choose saved titles to build your public shelf.":"Your public shelf is hidden while this profile is private."));
+    hero.append(selected);preview.append(hero);
     if(!libraryCache.length){host.append(node("p","No saved backend catalog titles yet."));return}
-    libraryCache.forEach(item=>{
+    if(!visible.length){host.append(node("p","No saved titles match this search and visibility filter."));return}
+    visible.forEach(item=>{
       const title=item?.title||{},label=node("label",undefined,"ss-community-library-item");
       const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!!item.publicVisible;toggle.disabled=!enabled||!signedIn();
       toggle.setAttribute("aria-label","Show "+String(title.name||"this title")+" on public profile");
@@ -56,21 +64,22 @@
         toggle.disabled=true;
         try{
           const updated=await call("/library/"+encodeURIComponent(String(title.id))+"/visibility",{method:"PATCH",body:{publicVisible:toggle.checked}});
-          item.publicVisible=!!updated.publicVisible;
-          status("ssCommunityOwnStatus",toggle.checked?"Title added to your public profile.":"Title removed from your public profile.","success");
+          item.publicVisible=!!updated.publicVisible;status("ssCommunityOwnStatus",toggle.checked?"Title added to your public profile.":"Title removed from your public profile.","success");
         }catch(error){toggle.checked=!!item.publicVisible;status("ssCommunityOwnStatus",error.message||"Could not update title visibility.","error")}
-        finally{toggle.disabled=!$("ssCommunityPublicToggle").checked||!signedIn()}
+        finally{toggle.disabled=!$("ssCommunityPublicToggle").checked||!signedIn();renderLibrarySharing();}
       });
       label.append(toggle,node("span",title.name||"Untitled story"));host.append(label);
     });
   }
   $("ssCommunityPublicToggle")?.addEventListener("change",renderLibrarySharing);
+  $("ssCommunityLibrarySearch")?.addEventListener("input",renderLibrarySharing);
+  $("ssCommunityLibraryFilter")?.addEventListener("change",renderLibrarySharing);
   $("ssCommunitySaveProfile")?.addEventListener("click",async()=>{
     if(!signedIn()){status("ssCommunityOwnStatus","Sign in to manage your public profile.","error");return}
     const button=$("ssCommunitySaveProfile");button.disabled=true;
     try{
       const result=await call("/social/profile",{method:"PUT",body:{publicProfile:$("ssCommunityPublicToggle").checked,bio:$("ssCommunityBio").value}});
-      status("ssCommunityOwnStatus",result.publicProfile?"Public profile enabled. Your checked titles are visible.":"Profile set to private.","success");
+      ownProfile=result;status("ssCommunityOwnStatus",result.publicProfile?"Public profile enabled. Your checked titles are visible.":"Profile set to private.","success");
       renderLibrarySharing();
     }catch(error){status("ssCommunityOwnStatus",error.message||"Could not save profile.","error")}
     finally{button.disabled=false}
@@ -81,18 +90,21 @@
     try{const results=await call("/social/profiles?q="+encodeURIComponent(query||""));profileResults=Array.isArray(results)?results:[];communityMode="all";renderDirectory();status("ssCommunitySearchStatus",(results?.length||0)+" public profile"+(results?.length===1?"":"s")+" found.")}
     catch(error){status("ssCommunitySearchStatus",error.message||"Community directory is unavailable.","error");$("ssCommunityProfileList").replaceChildren()}
   }
+  function safeImageUrl(value){try{const url=new URL(String(value||""),window.location.href);return url.protocol==="https:"||url.protocol==="http:"?url.href:""}catch{return""}}
   function renderProfiles(profiles,alreadyFiltered=false){
     if(!alreadyFiltered)profileResults=Array.isArray(profiles)?profiles:[];
     const host=$("ssCommunityProfileList");host.replaceChildren();
     if(!profiles.length){host.append(node("p",communityMode==="saved"?"No saved creators in these results yet. Save a public profile to keep it here.":communityMode==="following"?"No followed profiles in these results. Use Following feed to refresh your list.":"No public profiles found yet."));return}
     profiles.forEach(profile=>{
-      const card=node("article",undefined,"ss-community-profile-card"),head=node("div",undefined,"ss-community-profile-card-head");
-      head.append(node("span",String(profile.displayName||"S").slice(0,1).toUpperCase(),"ss-community-avatar"));
-      const names=node("div");names.append(node("strong",profile.displayName||"Storyspace member"),node("small",(Number(profile.followerCount)||0)+" followers · "+(Number(profile.followingCount)||0)+" following"));
-      head.append(names);
-      const bio=node("p",profile.bio||"A Storyspace explorer.");
+      const summary=window.StoryspaceSocialDiscoveryTools.profileSummary(profile),card=node("article",undefined,"ss-community-profile-card"),head=node("div",undefined,"ss-community-profile-card-head");
+      const avatar=node("span",summary.displayName.slice(0,1).toUpperCase(),"ss-community-avatar");avatar.setAttribute("aria-hidden","true");
+      const names=node("div");names.append(node("strong",summary.displayName),node("small",summary.followerCount+" followers · "+summary.followingCount+" following"));
+      head.append(avatar,names);
+      const bio=node("p",summary.bio||"A Storyspace explorer.");
+      const stats=node("div",undefined,"ss-community-profile-stats");
+      stats.append(node("span",summary.titleCount+" shared stories"),node("span",summary.joinedAt?"Member since "+new Date(summary.joinedAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}):"Storyspace member"));
       const actions=node("div",undefined,"ss-community-profile-actions");
-      const view=node("button","View profile");view.type="button";view.addEventListener("click",()=>viewProfile(profileId(profile),card));
+      const view=node("button","View profile");view.type="button";view.setAttribute("aria-expanded","false");view.addEventListener("click",()=>viewProfile(profileId(profile),card,view));
       actions.append(view);
       if(profileId(profile)!==String(bridge()?.account()?.id||"")){
         const isSaved=savedDirectoryIds().includes(profileId(profile)),bookmark=node("button",isSaved?"Saved":"Save profile",isSaved?"is-saved":"");
@@ -101,29 +113,50 @@
         actions.append(bookmark);
       }
       if(signedIn()&&profileId(profile)!==String(bridge().account()?.id||"")){
-        const follow=node("button",profile.following?"Following":"Follow",profile.following?"":"primary");follow.type="button";
+        const follow=node("button",profile.following?"Following":"Follow",profile.following?"":"primary");follow.type="button";follow.setAttribute("aria-pressed",String(!!profile.following));
         follow.addEventListener("click",async()=>{
           follow.disabled=true;
-          try{
-            const result=await call("/social/profiles/"+encodeURIComponent(profileId(profile))+"/follow",{method:profile.following?"DELETE":"POST"});
-            profile.following=!!result.following;follow.textContent=profile.following?"Following":"Follow";follow.classList.toggle("primary",!profile.following);
-          }catch(error){status("ssCommunitySearchStatus",error.message||"Follow action failed.","error")}
+          try{const result=await call("/social/profiles/"+encodeURIComponent(profileId(profile))+"/follow",{method:profile.following?"DELETE":"POST"});profile.following=!!result.following;follow.textContent=profile.following?"Following":"Follow";follow.classList.toggle("primary",!profile.following);follow.setAttribute("aria-pressed",String(profile.following));}
+          catch(error){status("ssCommunitySearchStatus",error.message||"Follow action failed.","error")}
           finally{follow.disabled=false}
         });
         actions.append(follow);
       }
-      card.append(head,bio,actions);host.append(card);
+      card.append(head,bio,stats,actions);host.append(card);
     });
   }
-  async function viewProfile(id,card){
-    const existing=card.querySelector(".ss-community-public-titles");if(existing){existing.remove();return}
+  async function viewProfile(id,card,button){
+    const existing=card.querySelector(".ss-community-profile-expanded");if(existing){existing.remove();button?.setAttribute("aria-expanded","false");return}
+    button?.setAttribute("aria-expanded","true");const panel=node("section",undefined,"ss-community-profile-expanded");panel.setAttribute("aria-label","Public profile details");panel.append(node("p","Loading public profile…"));
+    card.append(panel);
     try{
-      const profile=await call("/social/profiles/"+encodeURIComponent(id));
-      const list=node("div",undefined,"ss-community-public-titles");
-      if(!profile.publicTitles?.length)list.append(node("span","No shared titles yet"));
-      else profile.publicTitles.forEach(title=>list.append(node("span",title.name)));
-      card.append(list);
-    }catch(error){status("ssCommunitySearchStatus",error.message||"Could not load public profile.","error")}
+      const profile=await call("/social/profiles/"+encodeURIComponent(id));panel.replaceChildren();
+      const summary=window.StoryspaceSocialDiscoveryTools.profileSummary(profile);
+      const banner=node("div",undefined,"ss-community-profile-banner");banner.append(node("strong",summary.displayName),node("span",summary.bio||"A Storyspace explorer."));
+      const stats=node("div",undefined,"ss-community-profile-expanded-stats");
+      [[summary.followerCount,"Followers"],[summary.followingCount,"Following"],[summary.titleCount,"Shared stories"],[summary.memberDays,"Days here"]].forEach(([value,label])=>{const item=node("div");item.append(node("strong",value),node("small",label));stats.append(item);});
+      panel.append(banner,stats);
+      const heading=node("h4","Public story shelf");panel.append(heading);
+      const titles=Array.isArray(profile.publicTitles)?profile.publicTitles:[];
+      if(!titles.length)panel.append(node("p","This member has not shared any stories yet.","ss-community-no-titles"));
+      else{
+        const shelf=node("div",undefined,"ss-community-public-story-grid");
+        titles.forEach(title=>{
+          const item=node("article",undefined,"ss-community-public-story");
+          const art=node("div",undefined,"ss-community-public-story-art"),poster=safeImageUrl(title.posterUrl);
+          if(poster){const image=node("img");image.src=poster;image.alt=String(title.name||"Story")+" poster";image.loading="lazy";art.append(image);}
+          else art.append(node("span","STORYSPACE"));
+          const details=node("div");details.append(node("strong",title.name||"Untitled story"));
+          if(Array.isArray(title.genres)&&title.genres.length)details.append(node("small",title.genres.slice(0,3).join(" · ")));
+          if(title.synopsis)details.append(node("p",String(title.synopsis).slice(0,150)+(String(title.synopsis).length>150?"…":"")));
+          const catalog=(bridge()?.catalog?.()||[]),local=catalog.find(item=>String(item.apiId??item.id)===String(title.id));
+          const open=node("button",local?"Open story":"Not in this catalog");open.type="button";open.disabled=!local;
+          open.addEventListener("click",()=>{if(local)bridge()?.selected?.();window.StoryspaceQueueBridge?.openDetails?.(local);});
+          details.append(open);item.append(art,details);shelf.append(item);
+        });
+        panel.append(shelf);
+      }
+    }catch(error){panel.replaceChildren(node("p",error.message||"Could not load public profile.","ss-community-profile-error"));button?.setAttribute("aria-expanded","false");}
   }
   document.querySelectorAll("[data-community-mode]").forEach(button=>button.addEventListener("click",()=>{
     communityMode=button.dataset.communityMode;

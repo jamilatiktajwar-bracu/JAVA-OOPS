@@ -998,3 +998,14 @@ for(const token of ["assessDraft","completion","Unique draft slug","creatorStudi
 for(const token of ["lastSuccess","lastSuccessAt","Latest attempt failed"])if(!enrichedOffline.includes(token))throw Error("Offline sync transparency missing: "+token);
 if(!h.includes('id="ssNetworkSyncMeta"')||!a.includes("lastSuccessfulSyncAt.")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<179)throw Error("Sync status and PWA shell v179 must be wired together");
 
+
+
+// Public profile cards, local identity palettes and mobile page-swipe affordances.
+const mobileSwipeSource=read("mobile-swipe-tools.js"),mobileSwipeTests=read("mobile-swipe-tools-smoke.js"),profileDiscovery=read("social-discovery-tools.js");
+if(!h.includes("mobile-swipe-tools.js")||!sw.includes("./mobile-swipe-tools.js")||!h.includes("storyspace-shell-v180"))throw Error("Mobile swipe helper must load online/offline in shell v180");
+for(const token of ["shouldTrack","function direction","function nextView"])if(!mobileSwipeSource.includes(token))throw Error("Mobile swipe gesture rules missing: "+token);
+for(const token of ["route bounds","interactive-target exclusions"])if(!mobileSwipeTests.includes(token))throw Error("Mobile swipe regression coverage missing: "+token);
+for(const token of ["profileSummary","sort===","joined"])if(!profileDiscovery.includes(token))throw Error("Public profile metadata and recent sort missing: "+token);
+for(const id of ["ssCommunityProfilePreview","ssCommunityLibrarySearch","ssCommunityLibraryFilter","ssCommunityShareCount"])if(!h.includes('id="'+id+'"'))throw Error("Community profile management UI missing: "+id);
+for(const theme of ["rose","arctic","midnight","citrus"])if(!a.includes('"'+theme+'"')||!h.includes('value="'+theme+'"')||!read("styles.css").includes('data-profile-theme="'+theme+'"'))throw Error("Local profile theme palette missing: "+theme);
+

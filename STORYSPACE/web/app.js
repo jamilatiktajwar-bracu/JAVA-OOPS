@@ -592,8 +592,8 @@ function importProfileBackup(file){
  reader.onerror=()=>showToast("Could not read backup file");
  reader.readAsText(file);
 }
-const PROFILE_AVATARS=["✨","🎬","🌌","🎧","🦊","🐼","🌿","🌙","⭐","🚀","🎨","🧋"];
-const PROFILE_THEMES=["nebula","ocean","ember","forest"];
+const PROFILE_AVATARS=["✨","🎬","🌌","🎧","🦊","🐼","🌿","🌙","⭐","🚀","🎨","🧋","🐺","🐱","🐸","🦋","🍄","🪄","💎","🪷","🧿","🌈","🌻","🛰️"];
+const PROFILE_THEMES=["nebula","ocean","ember","forest","rose","arctic","midnight","citrus"];
 function normalizePersonalFeedback(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};
  return Object.fromEntries(Object.entries(raw).slice(0,1000).flatMap(([key,value])=>{

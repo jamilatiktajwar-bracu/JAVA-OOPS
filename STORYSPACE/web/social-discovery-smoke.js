@@ -9,3 +9,11 @@ assert.deepEqual(tools.selectProfiles(profiles,{mode:"following",accountId:"self
 assert.deepEqual(tools.selectProfiles(profiles,{sort:"name",accountId:"self"}).map(p=>p.id),["b","c","a"],"alphabetical directory sort");
 assert.deepEqual(tools.selectProfiles(profiles,{sort:"following",accountId:"self"}).map(p=>p.id),["b","a","c"],"following-count sort");
 console.log("Storyspace social discovery tests passed: saved profile bookmarks, following filter, sorting and own-profile exclusion.");
+
+
+const summary=tools.profileSummary({displayName:"  Star Explorer ",bio:"I love thoughtful stories.",joinedAt:"2026-01-01T00:00:00Z",followerCount:8,followingCount:4,publicTitles:[{},{}]},Date.parse("2026-01-11T00:00:00Z"));
+assert.equal(summary.displayName,"Star Explorer");assert.equal(summary.memberDays,10);assert.equal(summary.titleCount,2);assert.equal(summary.followerCount,8);
+const recent=[{id:"old",displayName:"Old",joinedAt:"2025-01-01T00:00:00Z"},{id:"new",displayName:"New",joinedAt:"2026-02-01T00:00:00Z"}];
+assert.deepEqual(tools.selectProfiles(recent,{sort:"joined"}).map(p=>p.id),["new","old"],"recently joined sort");
+console.log("Storyspace profile discovery enhancements passed: public metrics and recently joined sorting.");
+

@@ -8,6 +8,9 @@
   const profileMenu = document.getElementById("profileMenu");
   const profileTrigger = document.getElementById("profileButton");
   const searchInput = document.getElementById("searchInput");
+  const swipeTools = window.StoryspaceMobileSwipeTools;
+  const swipeRoutes = viewButtons.map(button => button.dataset.mobileView).filter(Boolean);
+  let swipeStart = null;
   function setActive(view) {
     const activeView = view === "mood" ? "home" : view;
     viewButtons.forEach(button => {
@@ -23,6 +26,19 @@
     if (mainLink) mainLink.click();
     else if (typeof window.showView === "function") window.showView(view);
     setActive(view);
+  }
+  if(swipeTools&&swipeRoutes.length>1){
+    document.addEventListener("touchstart",event=>{
+      const touch=event.changedTouches?.[0];if(!touch||!swipeTools.shouldTrack(event.target)){swipeStart=null;return}
+      swipeStart={x:touch.clientX,y:touch.clientY};
+    },{passive:true});
+    document.addEventListener("touchend",event=>{
+      if(!swipeStart)return;const touch=event.changedTouches?.[0],start=swipeStart;swipeStart=null;if(!touch)return;
+      const direction=swipeTools.direction(touch.clientX-start.x,touch.clientY-start.y);if(!direction)return;
+      const current=viewButtons.find(button=>button.getAttribute("aria-current")==="page")?.dataset.mobileView||"home";
+      const next=swipeTools.nextView(swipeRoutes,current,direction);if(next)goToView(next);
+    },{passive:true});
+    document.addEventListener("touchcancel",()=>{swipeStart=null},{passive:true});
   }
   nav.addEventListener("click", event => {
     const button = event.target.closest("button");
@@ -65,5 +81,5 @@
     }, 0);
   });
   setActive("home");
-  window.StoryspaceMobileNavigation = Object.freeze({ setActive, goToView });
+  window.StoryspaceMobileNavigation = Object.freeze({ setActive, goToView, swipeRoutes:swipeRoutes.slice() });
 })();

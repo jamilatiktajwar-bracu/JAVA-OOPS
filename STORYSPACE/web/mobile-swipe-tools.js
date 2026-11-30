@@ -1,0 +1,6 @@
+(function attach(root,factory){"use strict";const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.StoryspaceMobileSwipeTools=api;})(typeof window!=="undefined"?window:null,function createMobileSwipeTools(){"use strict";
+const IGNORE="input,textarea,select,button,a,[contenteditable=true],video,audio,dialog,[role=dialog],.movie-row,.journal-hub-list,.ss-community-profile-list,.ss-community-public-story-grid,.profile-menu,.modal-backdrop,.player-backdrop,.details-modal,.ss-compare-table-wrap,[data-swipe-lock]";
+function shouldTrack(target){return!!target&&typeof target.closest==="function"&&!!target.closest("#mainContent")&&!target.closest(IGNORE);}
+function direction(deltaX,deltaY,minDistance=88,maxVertical=58){if(!Number.isFinite(deltaX)||!Number.isFinite(deltaY)||Math.abs(deltaX)<minDistance||Math.abs(deltaY)>maxVertical||Math.abs(deltaX)<Math.abs(deltaY)*1.35)return"";return deltaX<0?"next":"previous";}
+function nextView(views,current,directionValue){const routes=(Array.isArray(views)?views:[]).filter(Boolean),index=routes.indexOf(current);if(index<0)return"";const next=index+(directionValue==="next"?1:directionValue==="previous"?-1:0);return next>=0&&next<routes.length?routes[next]:"";}
+return Object.freeze({IGNORE,shouldTrack,direction,nextView});});
