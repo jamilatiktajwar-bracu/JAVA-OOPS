@@ -18,4 +18,4 @@ assert.equal(views.importViews(store,{format:"other",version:1,views:[]}).ok,fal
 assert.equal(views.profileKey("profile / one"),"storyspace.universeSmartViews.v1.profile___one");
 const full={version:1,views:Array.from({length:20},(_,i)=>({id:"v"+i,name:"View "+i,filters}))};
 assert.equal(views.saveView(full,"One more",filters,8000).ok,false);assert.equal(views.removeView(full,"v2").removed,true);assert.equal(views.removeView(full,"missing").removed,false);
-process.stdout.write("Storyspace Smart Views tests passed: filter normalization, profile-safe keys, duplicate updates, limits, backup validation and merge behavior.\\n");
+process.stdout.write("Storyspace Smart Views tests passed: filter normalization, profile-safe keys, duplicate updates, limits, backup validation and merge behavior.\n");
