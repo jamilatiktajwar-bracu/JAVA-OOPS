@@ -233,6 +233,7 @@
       detail.hidden = true;
       grid.hidden = collections.length === 0;
       activeCollectionId = null;
+      document.dispatchEvent(new CustomEvent("storyspace:collection-detail-rendered",{detail:{collection:null,movies:[]}}));
       return;
     }
     detail.hidden = false;
@@ -254,6 +255,9 @@
     const sortControl = $("collectionSort");
     if (sortControl) sortControl.value = sortMode;
     syncCollectionBulkToolbar(found);
+    document.dispatchEvent(new CustomEvent("storyspace:collection-detail-rendered",{
+      detail:{collection:{...collection,items:[...collection.items]},movies:found}
+    }));
     if (!found.length) {
       const empty = document.createElement("p");
       empty.className = "collection-detail-empty";

@@ -1,0 +1,4 @@
+.universe-status-filter{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+.universe-status-filter select{min-height:38px;background:#17243b;border:1px solid #ffffff24;border-radius:8px;color:var(--white);padding:7px 10px;font:inherit}
+.universe-status-filter:focus-within{color:var(--cyan)}
+@media(max-width:600px){.universe-status-filter{font-size:10px;flex:1 1 42%}.universe-status-filter select{width:100%;min-width:0}}

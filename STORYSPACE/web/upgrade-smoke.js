@@ -777,3 +777,24 @@ for (const token of [".search-suggestions", "[aria-selected=\"true\"]", "focus-v
 for (const token of [".recommendation-why", ".recommendation-reason", "prefers-reduced-motion"]) if (!read("recommendation-explainer.css").includes(token)) throw Error("Recommendation explanation styling missing: " + token);
 if (!h.includes('id="playerSpeedSavedNote"') || !read("player-speed-presets.css").includes(".player-speed-saved-note")) throw Error("Saved speed preference hint is missing");
 if (activeShellVersion < 159) throw Error("Search suggestions, recommendation explanations and profile-aware playback speed must invalidate the PWA shell");
+
+
+// My Universe watch-status filters and collection detail insights.
+const universeStatusFilter = read("universe-status-filter.js");
+const universeStatusRuntime = read("universe-status-filter-smoke.js");
+const collectionInsights = read("collection-insights.js");
+const collectionInsightsRuntime = read("collection-insights-smoke.js");
+const collectionInsightsCss = read("collection-insights.css");
+const universeStatusCss = read("universe-status-filter.css");
+for (const token of ['id="universeStatusFilter"', 'id="collectionInsights"']) if (!h.includes(token)) throw Error("Universe status or collection insights UI missing: " + token);
+for (const asset of ["universe-status-filter.js", "collection-insights.js"]) if (!h.includes('<script src="' + asset + '"></script>') || !sw.includes('"./' + asset + '"')) throw Error("New frontend controller is not wired into the online/offline shell: " + asset);
+for (const asset of ["universe-status-filter.css", "collection-insights.css"]) if (!h.includes('href="' + asset + '"') || !sw.includes('"./' + asset + '"')) throw Error("New frontend styles are not wired into the online/offline shell: " + asset);
+for (const token of ["universeStatusFilter", "continue", "unstarted", "finished", "StoryspaceUniverseBridge"]) if (!a.includes(token) && !universeStatusFilter.includes(token)) throw Error("My Universe watch-status filtering missing: " + token);
+if (!collectionInsights.includes("storyspace:collection-detail-rendered") || !c.includes("storyspace:collection-detail-rendered")) throw Error("Collection insight render event is missing");
+for (const token of ["savedCount", "genreCount", "inProgress", "finished", "runtimeMinutes"]) if (!collectionInsights.includes(token)) throw Error("Collection insight calculation missing: " + token);
+for (const token of ["collection-detail-rendered", "collection:null"]) if (!c.includes(token)) throw Error("Collection insight cleanup event missing: " + token);
+for (const token of ["progress classification", "boundaries", "refresh"]) if (!universeStatusRuntime.includes(token)) throw Error("Universe status runtime coverage missing: " + token);
+for (const token of ["genre mix", "runtime estimate", "reset"]) if (!collectionInsightsRuntime.includes(token)) throw Error("Collection insights runtime coverage missing: " + token);
+for (const token of [".collection-insights", ".collection-insight", "max-width:440px"]) if (!collectionInsightsCss.includes(token)) throw Error("Collection insight responsive styling missing: " + token);
+if (!universeStatusCss.includes(".universe-status-filter")) throw Error("Universe status filter styling missing");
+if (activeShellVersion < 160) throw Error("Universe status and collection insights upgrades must invalidate the PWA shell");

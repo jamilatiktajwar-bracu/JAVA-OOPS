@@ -234,3 +234,12 @@ Story details include a **Why this story?** panel. It explains relevant local si
 ### Profile-aware playback speed
 
 Quick playback speed is remembered separately for each local profile. The last supported preset is restored when the next video loads, stays synchronized with the selector and video rate, and can still be changed with either control. PWA shell cache v159 includes the search and recommendation modules/styles.
+
+
+### My Universe watch-status filters
+
+My Universe now supports All progress, Continue watching, Not started and Finished filters alongside the existing genre, search and sort controls. Progress is clamped safely and a title is treated as finished at 95% or more. The filter remains selected while the catalog refreshes.
+
+### Collection insights
+
+Each collection detail view now summarizes saved stories, distinct genres, titles in progress, completed titles and estimated total runtime when runtime metadata is available. The insight strip updates with the collection and clears when the detail view closes. PWA shell cache v160 includes both upgrades and their responsive styles.
