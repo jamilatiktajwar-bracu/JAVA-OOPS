@@ -13,7 +13,7 @@ const catalog=[{id:1,title:"Low rating",genre:"Sci-Fi",score:5,progress:0},{id:2
 const shelf={items:["1","2","3","4"]};
 assert.deepEqual(covers.selectArtwork(shelf,catalog,2).map(x=>x.id),[3,2],"smart mode prioritizes active progress and strong ratings");
 assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"top-rated"},catalog,2).map(x=>x.id),[2,3]);
-assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"continue"},catalog,2).map(x=>x.id),[3,2]);
+assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"continue"},catalog,2).map(x=>x.id),[3,1],"continue mode prioritizes active titles and preserves remaining library order");
 assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"custom",coverOrder:["4","1","3","2"]},catalog,2).map(x=>x.id),[4,1]);
 assert.deepEqual(covers.normalizeOrder(["3","3","missing","1"],["1","2","3"]),["3","1","2"]);
 assert.deepEqual(covers.reorder(["a","b","c"],"c","a"),["c","a","b"]);
