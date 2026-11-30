@@ -657,3 +657,5 @@ for(const token of ["OfflineCacheMock","individual remove should delete only the
 
 const tvRuntimeSmoke=read("tv-navigation-smoke.js");
 for(const token of ["D-pad arrows should move to the nearest spatial neighbor","navigation should wrap at the directional edge","text inputs must retain arrow-key editing","hidden, inert and disconnected controls must be skipped","reduced-motion focus scrolling must be immediate"])if(!tvRuntimeSmoke.includes(token))throw Error("TV navigation runtime coverage missing: "+token);
+
+for(const token of ["#subscriptionBackdrop:not([hidden])","#adminBackdrop:not([hidden])","#authBackdrop:not([hidden])","#preferencesBackdrop:not([hidden])","el.getAttribute(\"aria-disabled\")!==\"true\"","const wrap=list.filter(el=>el!==current)"])if(!a.includes(token))throw Error("Native Android TV navigation improvement missing: "+token);

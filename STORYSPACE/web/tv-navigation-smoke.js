@@ -8,6 +8,7 @@ class FakeElement {
     this.doc=doc;this.name=name;this.tagName=tag.toUpperCase();this.rect={left,top,width,height};
     this.disabled=disabled;this.hidden=hidden;this.ariaDisabled=ariaDisabled;this.isConnected=connected;
     this.inert=inert;this.ariaHidden=ariaHidden;this.contentEditable=contentEditable;this.candidate=candidate;
+    this.tabIndex=candidate?0:-1;this.inMainNav=false;
     this.parentElement=null;this.attributes={};this.focusCount=0;this.clickCount=0;this.scrollCalls=[];
   }
   matches(selector) {
@@ -15,6 +16,8 @@ class FakeElement {
     if(selector==="[contenteditable='true']")return this.contentEditable;
     if(selector==="input,textarea,select,[contenteditable='true']")return ["INPUT","TEXTAREA","SELECT"].includes(this.tagName)||this.contentEditable;
     if(selector==="button,[role='button'],a[href]")return this.tagName==="BUTTON"||this.attributes.role==="button"||this.tagName==="A";
+    if(selector==="button,a,input,select,textarea,[tabindex]")return this.candidate;
+    if(selector==="button,a")return this.tagName==="BUTTON"||this.tagName==="A";
     if(selector.includes("button:not([disabled])"))return this.candidate;
     if(selector===".profile-menu:not([hidden])")return this.name==="menu"&&!this.hidden;
     if(selector===".profile-button")return this.name==="profileButton";
@@ -24,6 +27,7 @@ class FakeElement {
     let node=this;
     while(node){
       if(selector==="[contenteditable='true']"&&node.contentEditable)return node;
+      if(selector===".main-nav"&&node.inMainNav)return node;
       if(selector.includes("[hidden],[inert")&&(node.hidden||node.inert||node.ariaHidden))return node;
       node=node.parentElement;
     }
@@ -35,6 +39,7 @@ class FakeElement {
     return this.attributes[name]??null;
   }
   getBoundingClientRect(){return this.rect}
+  getClientRects(){return this.rect.width>0&&this.rect.height>0?[this.rect]:[]}
   focus(){this.focusCount++;this.doc.activeElement=this}
   click(){this.clickCount++}
   scrollIntoView(options){this.scrollCalls.push(options)}
@@ -151,3 +156,70 @@ function keyEvent(key,target) {
   assert.equal(next.scrollCalls[0].behavior,"auto","reduced-motion focus scrolling must be immediate");
 }
 process.stdout.write("Storyspace TV navigation runtime tests passed: spatial focus, directional wrap, disabled/hidden filtering, text input safety, Select/Back behavior, dialog guards and reduced-motion scrolling.\n");
+function createNativeAppEnvironment(items=[],{overlays=[],reducedMotion=false}={}) {
+  const handlers={},classes=new Set();
+  const documentElement={classList:{add:name=>classes.add(name),contains:name=>classes.has(name)}};
+  const document={
+    activeElement:null,documentElement,
+    addEventListener(type,fn){(handlers[type]??=[]).push(fn)},
+    dispatch(type,event){for(const fn of handlers[type]||[])fn(event)},
+    querySelectorAll(){return items},
+    querySelector(selector){
+      if(selector==="#playerBackdrop:not([hidden])")return overlays.find(item=>item.id==="playerBackdrop"&&!item.hidden)||null;
+      const match=selector.match(/#([A-Za-z0-9_-]+):not\(\[hidden\]\)/g)||[];
+      for(const token of match){const id=token.slice(1,token.indexOf(":"));const item=overlays.find(value=>value.id===id&&!value.hidden);if(item)return item}
+      return null;
+    }
+  };
+  const window={StoryspaceNative:{native:true,platform:"android"}};
+  const source=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");
+  const start=source.indexOf("// Multi-device install and living-room navigation foundation.");
+  const end=source.indexOf("if(activeLocalProfile?.profileLock)",start);
+  assert.ok(start>=0&&end>start,"native TV navigation block must remain independently testable");
+  const context={document,window,location:{search:""},URLSearchParams:class{get(){return null}},getComputedStyle:element=>({visibility:element.visibility||"visible"}),matchMedia:()=>({matches:reducedMotion}),setTimeout:()=>0};
+  vm.runInNewContext(source.slice(start,end),context,{filename:"app.js#native-tv-navigation"});
+  return{document,window,items,classes,dispatch:(type,event)=>document.dispatch(type,event)};
+}
+
+// The Android-native path turns on TV presentation at first D-pad input and wraps at shelf edges.
+{
+  const env=createNativeAppEnvironment();
+  const rightEdge=new FakeElement(env.document,"rightEdge",{left:500});
+  const leftEdge=new FakeElement(env.document,"leftEdge",{left:10});
+  const middle=new FakeElement(env.document,"middle",{left:250});
+  env.items.push(leftEdge,middle,rightEdge);env.document.activeElement=rightEdge;
+  const event=keyEvent("ArrowRight",rightEdge);env.dispatch("keydown",event);
+  assert.equal(env.window.StoryspaceTV.isEnabled(),true,"the first native Android D-pad event should enable TV presentation mode");
+  assert.equal(env.classes.has("tv-mode"),true);
+  assert.equal(env.document.activeElement,leftEdge,"native Android D-pad focus should wrap at the directional edge");
+  assert.equal(event.prevented,true);
+}
+
+// Native Android navigation stays inside an open authentication or preferences dialog.
+{
+  const dialogFirst=new FakeElement(null,"dialogFirst",{left:20});
+  const dialogNext=new FakeElement(null,"dialogNext",{left:120});
+  const dialog={id:"authBackdrop",hidden:false,querySelectorAll:()=>[dialogFirst,dialogNext]};
+  const pageControl=new FakeElement(null,"pageControl");
+  const env=createNativeAppEnvironment([pageControl],{overlays:[dialog]});
+  dialogFirst.doc=env.document;dialogNext.doc=env.document;pageControl.doc=env.document;env.document.activeElement=pageControl;
+  const event=keyEvent("ArrowRight",pageControl);env.dispatch("keydown",event);
+  assert.equal(env.document.activeElement,dialogFirst,"native Android focus should enter the visible dialog, not the page behind it");
+  assert.equal(event.prevented,true);
+}
+
+// Native Android navigation skips disabled and ARIA-disabled controls and preserves input editing.
+{
+  const env=createNativeAppEnvironment();
+  const current=new FakeElement(env.document,"current");
+  const ariaDisabled=new FakeElement(env.document,"ariaDisabled",{left:100,ariaDisabled:true});
+  const disabled=new FakeElement(env.document,"disabled",{left:150,disabled:true});
+  const next=new FakeElement(env.document,"next",{left:250});
+  env.items.push(current,ariaDisabled,disabled,next);env.document.activeElement=current;
+  const event=keyEvent("ArrowRight",current);env.dispatch("keydown",event);
+  assert.equal(env.document.activeElement,next,"native TV focus must skip disabled and ARIA-disabled controls");
+  const input=new FakeElement(env.document,"search",{tag:"input"});env.items.unshift(input);env.document.activeElement=input;
+  const editing=keyEvent("ArrowRight",input);env.dispatch("keydown",editing);
+  assert.equal(editing.prevented,false,"native TV mode must preserve text input arrow-key editing");
+}
+process.stdout.write("Storyspace native Android TV runtime tests passed: first-key activation, directional wrap, dialog-scoped focus, disabled filtering and input safety.\\n");
