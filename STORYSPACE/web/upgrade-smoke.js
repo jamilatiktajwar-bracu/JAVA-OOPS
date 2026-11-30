@@ -722,5 +722,5 @@ for (const token of ["storyspace:details-before-open", "storyspace:details-close
 for (const token of ["removedTrigger", "hiddenTrigger", "original movie-card trigger"]) if (!detailsModalFocusRuntime.includes(token)) throw Error("Story-details focus restoration regression coverage missing: " + token);
 for (const token of ["storyspace:details-before-open", "storyspace:details-closed"]) if (!a.includes(token)) throw Error("Story-details focus events are not emitted: " + token);
 for (const token of ["!overlay.contains(document.activeElement)", "(event.shiftKey?last:first).focus()", "document.activeElement===last"]) if (!a.includes(token)) throw Error("Dialog focus trap must recover focus from outside in both Tab directions: " + token);
-for (const token of [".details-modal .modal-close:focus-visible", "min-width:44px", "min-height:44px"]) if (!c.includes(token)) throw Error("Story-details close control focus/touch styling missing: " + token);
+for (const token of [".details-modal .modal-close:focus-visible", "min-width:44px", "min-height:44px"]) if (!detailsTabsCss.includes(token)) throw Error("Story-details close control focus/touch styling missing: " + token);
 if (activeShellVersion < 156) throw Error("Story-details focus improvements must invalidate the PWA shell");
