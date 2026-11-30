@@ -3,6 +3,14 @@
   const $ = id => document.getElementById(id);
   const DB_NAME="storyspace-media-uploads",STORE="queue",CONFIG_KEY="storyspace.mediaHost";
   let dbPromise=null,active=false,activeItemId=null,cancelRequested=false,selectedFile=null,selectedHandle=null,heldLeaseId=null,activeCancellationPromise=null;
+  const queueChannel=typeof BroadcastChannel==="function"?new BroadcastChannel("storyspace-media-upload-queue"):null;
+  function announceQueueChange(id,reason="updated"){
+    try{queueChannel?.postMessage({type:"queue-changed",id:String(id),reason,at:Date.now()})}catch{/* Cross-tab UI sync is an optional enhancement. */}
+  }
+  queueChannel?.addEventListener("message",event=>{
+    if(event.data?.type!=="queue-changed")return;
+    renderQueue();
+  });
   const readConfig=()=>{try{return JSON.parse(sessionStorage.getItem(CONFIG_KEY)||"{}")}catch{return {}}};
   const saveConfig=value=>sessionStorage.setItem(CONFIG_KEY,JSON.stringify(value));
   const cleanRoot=value=>String(value||"").trim().replace(/\/+$/,"");
@@ -12,18 +20,26 @@
     if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
     return dbPromise;
   }
-  async function storeItem(item){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+  async function storeItem(item){
+    const db=await openDb();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+    announceQueueChange(item.id);
+  }
   async function getItems(){const db=await openDb();return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})}
-  async function removeItem(id){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+  async function removeItem(id){
+    const db=await openDb();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+    announceQueueChange(id,"removed");
+  }
   const queueLockName=itemId=>"storyspace-upload:"+String(itemId);
   async function withQueueItemLock(itemId,task){
     if(!navigator.locks?.request)throw new Error("This browser does not support safe multi-tab uploads. Update the browser before starting or resuming a video.");
     let acquired=false;
     const value=await navigator.locks.request(queueLockName(itemId),{mode:"exclusive",ifAvailable:true},async lock=>{
       if(!lock)return undefined;
-      acquired=true;heldLeaseId=String(itemId);
+      acquired=true;heldLeaseId=String(itemId);announceQueueChange(itemId,"lock-acquired");
       try{return await task()}
-      finally{if(heldLeaseId===String(itemId))heldLeaseId=null}
+      finally{if(heldLeaseId===String(itemId))heldLeaseId=null;announceQueueChange(itemId,"lock-released")}
     });
     return {acquired,value};
   }
