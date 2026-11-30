@@ -296,3 +296,10 @@ The home dashboard summarizes the active local profile's explored titles, record
 The active local profile keeps a bounded activity ledger (up to 1,000 events) for story details, saves/removals, preview starts and preview completions. Existing profiles migrate from their latest-per-title history without inventing old events. Viewing Insights now compares 7-day and 30-day periods, shows daily interaction bars, active days, top titles, genre distribution and genre momentum against the previous matching period. The selected bar exposes its exact date, event count and distinct title count. Swipe left/right on the chart to switch the period on touch devices; keyboard arrows work in the range selector.
 
 The dashboard exports local analytics as CSV or JSON without contacting the API. Full device exports and profile backups include the activity ledger; clearing a profile's watch history also clears its ledger. CSV fields are quoted and spreadsheet-formula prefixes are neutralized. PWA shell cache v170 contains the updated insights module and styles.
+
+
+### Discovery Studio Plus and expanded My Universe actions
+
+Discovery Studio now offers **Because you like**, **New territory**, **Continue**, and **Wildcard** lanes. It derives genre signals from the active profile's activity events and saved titles, excludes demo/sample streams, respects Kids Mode visibility, and keeps dismissed suggestions separate per local profile. Picks and genre lanes are based only on the current catalog.
+
+My Universe bulk selection now includes **Select unfinished**, **Select not started**, **Add to Watch Later**, and a versioned selected-title JSON export. Exports contain selected title metadata and save dates only; authentication tokens are never included. On mobile, bulk controls remain thumb-accessible in a sticky, safe-area-aware toolbar. PWA shell cache v171 includes the new controllers and styles.

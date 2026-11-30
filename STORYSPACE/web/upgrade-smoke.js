@@ -913,3 +913,19 @@ for(const token of ["periodDays","genreMomentum","previousEvents","activeDays","
 for(const token of ["7/30-day trends","genre momentum","legacy compatibility","future events","duplicate event records"])if(!activityInsightsRuntime.includes(token))throw Error("Activity trend regression coverage missing: "+token);
 for(const token of ['.viewing-insights-range','viewing-insights-chart-viewport','.viewing-insight-trend','.viewing-insights-top-titles','.viewing-insight-day[aria-pressed="true"]','max-width:640px','prefers-reduced-motion','touch-action:pan-y'])if(!activityInsightsStyles.includes(token))throw Error("Advanced dashboard/mobile styling missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<170)throw Error("Advanced Viewing Insights must invalidate the PWA shell cache");
+
+
+// Discovery Studio Plus and extended My Universe bulk actions.
+const discoveryPlusSource=read("discovery-studio-plus.js");
+const discoveryPlusStyles=read("discovery-studio-plus.css");
+const discoveryPlusRuntime=read("discovery-studio-plus-smoke.js");
+const universeBulkSource=read("universe-bulk-plus.js");
+if(!h.includes("discovery-studio-plus.js")||!h.includes("universe-bulk-plus.js")||!h.includes("discovery-studio-plus.css"))throw Error("Discovery/bulk modules are not wired into the page");
+for(const id of ["universeSelectUnfinished","universeSelectUnstarted","universeAddWatchLater","universeExportSelected"])if(!h.includes('id="'+id+'"'))throw Error("Missing My Universe bulk action: "+id);
+for(const token of ["getVisible","getSelected","setMode","setSelection","universeVisibleItems"])if(!a.includes(token))throw Error("My Universe selection bridge missing: "+token);
+for(const token of ["analyzeTaste","pickRecommendation","because","fresh","continue","wildcard","dismissedIds","kidsSafe"])if(!discoveryPlusSource.includes(token))throw Error("Personal Discovery Studio behavior missing: "+token);
+for(const token of ["storyspace.discoveryStudio.dismissed.v1.","Because you like","New territory","Watch Later","Not for me"])if(!discoveryPlusSource.includes(token))throw Error("Discovery Studio controls missing: "+token);
+for(const token of ["serializeSelection","storyspace-universe-selection","storyspaceWatchLater","universeSelectUnfinished","universeSelectUnstarted"])if(!universeBulkSource.includes(token))throw Error("Universe bulk workflow missing: "+token);
+for(const token of ["taste weighting","fresh lanes","continue ranking","demo exclusion","visibility filters","safe bulk export"])if(!discoveryPlusRuntime.includes(token))throw Error("Discovery/bulk regression coverage missing: "+token);
+for(const token of [".discovery-studio-plus",".discovery-plus-feature",".discovery-plus-modes","universe-bulk-plus-status","position:sticky","max-width:760px","prefers-reduced-motion"])if(!discoveryPlusStyles.includes(token))throw Error("Discovery/mobile bulk styling missing: "+token);
+if(!sw.includes("./discovery-studio-plus.js")||!sw.includes("./universe-bulk-plus.js")||!sw.includes("./discovery-studio-plus.css")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<171)throw Error("Discovery Studio Plus assets are missing from the v171 offline shell");
