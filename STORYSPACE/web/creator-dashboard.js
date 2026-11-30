@@ -9,9 +9,10 @@
     if(!bridge()?.account()||bridge().account().role!=="ADMIN")return;
     $("ssAdminReviewStatus").textContent="Loading pending reviews…";
     try{
-      const [reviews,reports,metrics]=await Promise.all([call("/admin/reviews"),call("/admin/reports"),call("/admin/metrics")]);
+      const [reviews,reports,metrics,audit]=await Promise.all([call("/admin/reviews"),call("/admin/reports"),call("/admin/metrics"),call("/admin/moderation/events")]);
       render(Array.isArray(reviews)?reviews:[]);
       renderReports(Array.isArray(reports)?reports:[]);
+      renderAudit(Array.isArray(audit)?audit:[]);
       $("ssAdminReviewStatus").textContent=(reviews?.length||0)+" pending review"+(reviews?.length===1?"":"s")+" awaiting moderation.";
       $("adminStats").replaceChildren();
       Object.entries(metrics||{}).forEach(([key,value])=>{
@@ -74,6 +75,23 @@
       actions.append(dismiss,remove);card.append(actions);host.append(card);
     });
   }
+  function renderAudit(events){
+    const host=$("ssAdminAuditList");
+    if(!host)return;
+    host.replaceChildren();
+    $("ssAdminAuditStatus").textContent=events.length+" recent moderation event"+(events.length===1?"":"s")+".";
+    if(!events.length){host.append(el("p","No moderation actions recorded yet."));return}
+    events.forEach(event=>{
+      const card=el("article",undefined,"ss-admin-review-item ss-admin-audit-item");
+      const target=String(event.targetType||"ITEM").replaceAll("_"," ");
+      card.append(el("strong",event.action+" · "+target));
+      card.append(el("small",(event.moderatorName||"Moderator")+" · "+(event.createdAt?new Date(event.createdAt).toLocaleString():"Recently")));
+      card.append(el("p",(event.previousStatus||"—")+" → "+event.newStatus+" · "+event.targetId));
+      if(event.note)card.append(el("small","Note: "+event.note));
+      host.append(card);
+    });
+  }
+  $("ssAdminAuditRefresh")?.addEventListener("click",refresh);
   $("ssAdminReportRefresh")?.addEventListener("click",refresh);
   $("ssAdminReviewRefresh")?.addEventListener("click",refresh);
   window.StoryspaceCreatorDashboard={refresh};
