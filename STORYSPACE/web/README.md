@@ -175,3 +175,7 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - The activity bell includes a private account notification inbox for new followers and review/report moderation outcomes.
 - Members can submit up to five review reports in a rolling 24-hour period. The Creator Console includes a read-only moderation history showing moderator, action, target, status change and timestamp. Members can mark notifications individually or mark all read; unread items are counted on the bell.
 - Recommendation ranking now incorporates local personal ratings, while the backend feed also uses saved-title rating signals.
+
+### Account data export
+
+Use **Export my data** in the account menu. While signed in, Storyspace combines the current device's local preferences, saved titles, history, resume points and private feedback notes with cloud account data from `GET /api/profile/export`. When signed out, the downloaded file is clearly marked as device-only. Failed account exports do not silently fall back to a partial download.

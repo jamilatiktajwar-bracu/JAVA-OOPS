@@ -39,3 +39,7 @@ The account recommendation endpoint blends preferred genres, moods and languages
 
 ## Security and production gaps
 Passwords are BCrypt-hashed; private routes use signed bearer tokens; admin endpoints use role checks. Public profile and public review reads expose only fields intended for display. Public sharing is opt-in at both profile and title level. This foundation still needs email verification/recovery, refresh/revocation, rate limits, security review, production persistence, billing integration, licensed media ingest, CDN/DRM, monitoring, privacy policy and deletion controls before launch.
+
+## Account data export
+
+Authenticated members can download a JSON export from `GET /api/profile/export`. The export contains the caller's account profile (excluding credentials), library and playback progress, authored reviews, reports filed and received, helpful votes, social connections, notifications and subscription history. Responses are private and marked `Cache-Control: no-store`.

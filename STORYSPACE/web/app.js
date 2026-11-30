@@ -1242,15 +1242,21 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
   document.addEventListener("click",event=>{if(!event.target.closest(".notification-wrap"))closeActivity()});
 
   // Export only user-owned preferences, saved titles, and activity. Never export auth tokens.
-  function exportData(){
-    const payload={format:"storyspace-user-data",version:1,exportedAt:new Date().toISOString(),
-      preferences:normalizePreferences(personalized.preferences),
+  async function exportData(){
+    const payload={format:"storyspace-user-data",version:2,exportedAt:new Date().toISOString(),
+      deviceData:{preferences:normalizePreferences(personalized.preferences),
       savedTitles:[...state.list].filter(v=>typeof v==="string"||typeof v==="number"),
-      history:normalizeHistory(personalized.history),resumePoints:normalizeResumePoints(resumePoints),personalFeedback:normalizePersonalFeedback(personalFeedback)};
+      history:normalizeHistory(personalized.history),resumePoints:normalizeResumePoints(resumePoints),personalFeedback:normalizePersonalFeedback(personalFeedback)},
+      accountData:null};
+    if(personalized.token){
+      try{payload.accountData=await api("/profile/export");}
+      catch(error){showToast("Account export could not be completed: "+(error.message||"try again"));return;}
+    }else payload.exportScope="device-only";
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="storyspace-my-data.json";document.body.append(link);link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);showToast("Your Storyspace data export is ready");
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    showToast(personalized.token?"Your account and device data export is ready":"Device-only export is ready · sign in to include cloud account data");
   }
   function importData(file){
     if(!file)return;

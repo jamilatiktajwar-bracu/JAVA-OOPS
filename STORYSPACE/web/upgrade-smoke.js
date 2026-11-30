@@ -667,4 +667,7 @@ for(const token of ["ssCommunityDialog","ssCommunityPublicToggle","ssCommunityPr
 for(const token of ["/notifications","/read-all","storyspace:account-updated","serverNotificationBadge"])if(!read("notifications.js").includes(token))throw Error("Missing notification inbox wiring: "+token);
 for(const token of ["mark-all-read should hide the zero-count badge","sign-out should hide the private inbox","/notifications/read-all"])if(!read("notifications-smoke.js").includes(token))throw Error("Notification UI regression coverage missing: "+token);
 for(const token of ["/admin/reports","renderReports","DISMISSED","ACTIONED"])if(!read("creator-dashboard.js").includes(token))throw Error("Missing creator report moderation wiring: "+token);
-for(const token of ["/admin/moderation/events","renderAudit","Moderation history"])if(!read("creator-dashboard.js").includes(token))throw Error("Missing moderation audit UI: "+token);
+for(const token of ["/admin/moderation/events","renderAudit"])if(!read("creator-dashboard.js").includes(token))throw Error("Missing moderation audit UI: "+token);
+if(!read("index.html").includes("Moderation history"))throw Error("Missing moderation audit heading");
+for(const token of ["/profile/export","accountData","deviceData"])if(!read("app.js").includes(token))throw Error("Missing private account data export wiring: "+token);
+if(!read("index.html").includes("signed-in cloud data"))throw Error("Missing privacy export explanation");
