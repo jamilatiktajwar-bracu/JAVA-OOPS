@@ -68,6 +68,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   mvc.perform(post("/api/notifications/read-all").header("Authorization",targetBearer)).andExpect(status().isOk()).andExpect(jsonPath("$.markedRead").value(1));
   mvc.perform(get("/api/notifications").header("Authorization",targetBearer)).andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(0));
  }
+ @Test void reviewModerationSendsApprovalNoticeToAuthor()throws Exception{
+  mvc.perform(get("/api/notifications")).andExpect(status().isUnauthorized());
+  String authorEmail="approval-author-"+System.nanoTime()+"@example.test";
+  String adminEmail="approval-admin-"+System.nanoTime()+"@example.test";
+  MvcResult authorRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",authorEmail,"password","strong-password-123","displayName","Pending Reviewer")))).andExpect(status().isOk()).andReturn();
+  MvcResult adminRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",adminEmail,"password","strong-password-456","displayName","Review Admin")))).andExpect(status().isOk()).andReturn();
+  String authorBearer="Bearer "+mapper.readTree(authorRegistration.getResponse().getContentAsString()).get("token").asText();
+  var admin=accounts.findByEmailIgnoreCase(adminEmail).orElseThrow();admin.setRole("ADMIN");accounts.save(admin);
+  String adminBearer="Bearer "+mapper.readTree(adminRegistration.getResponse().getContentAsString()).get("token").asText();
+  var author=accounts.findByEmailIgnoreCase(authorEmail).orElseThrow();
+  var title=titles.findByPublishedTrueOrderByNameAsc().get(0);
+  var review=reviews.save(new io.storyspace.reviews.CommunityReview(author,title,5,"A positive review awaiting approval."));
+  mvc.perform(patch("/api/admin/reviews/"+review.getId()).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"APPROVED\"}"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+  mvc.perform(get("/api/notifications").header("Authorization",authorBearer))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(1))
+   .andExpect(jsonPath("$.items[0].type").value("REVIEW_APPROVED"))
+   .andExpect(jsonPath("$.items[0].message").value(org.hamcrest.Matchers.containsString(title.getName())));
+ }
  @Test void reviewReportsAreAuthenticatedPrivateAndLimitedToOnePerMember()throws Exception{
   String reviewerEmail="reviewer-"+System.nanoTime()+"@example.test";
   String reporterEmail="reporter-"+System.nanoTime()+"@example.test";
