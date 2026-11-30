@@ -29,6 +29,8 @@ const vm=require("node:vm");
   assert.equal(deleted.includes("storyspace-shell-v140"),true,"previous shell caches should be removed");
   assert.equal(deleted.includes("storyspace-shell-v141"),true,"previous shell caches should be removed");
   assert.equal(deleted.includes("storyspace-shell-v146"),true,"most recent previous shell cache should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v147"),true,"previous report shell should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v148"),true,"previous community shell should be removed");
   assert.equal(deleted.includes("storyspace-shell-v147"),true,"immediately previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-runtime-v2"),true,"obsolete runtime caches should be removed");
   assert.equal(deleted.includes(activeShell),false,"active shell cache must survive activation");
