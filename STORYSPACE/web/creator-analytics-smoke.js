@@ -17,5 +17,5 @@ const recommendations=tools.recommendations(recommendationDrafts,now);
 assert.deepEqual(recommendations.map(item=>item.id),["incomplete","artwork","stale"]);
 assert.equal(recommendations.find(item=>item.id==="artwork").count,3);
 assert.equal(tools.recommendations([],now)[0].action,"template");
-assert.equal(tools.recommendations([{ready:true,updatedAt:now,fields:{slug:"a",name:"A",synopsis:"This is a sufficiently long synopsis.",genres:"Drama",language:"English",releaseYear:"2026",ageRating:"PG",format:"FILM",score:"8",posterUrl:"https://example.com/a.jpg"}}],now)[0].id,"healthy");
+assert.equal(tools.recommendations([{ready:true,updatedAt:now,fields:{slug:"a-story",name:"A story",synopsis:"This is a sufficiently long synopsis.",genres:"Drama",language:"English",releaseYear:"2026",ageRating:"PG",format:"FILM",score:"8",posterUrl:"https://example.com/a.jpg"}}],now)[0].id,"healthy");
 console.log("Creator Analytics recommendations tests passed: incomplete metadata, missing art, stale drafts, empty and healthy states.");
