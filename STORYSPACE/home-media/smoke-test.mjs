@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
+import http from "node:http";
 import { createConnection, createServer } from "node:net";
 import { access, mkdir, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -155,18 +156,16 @@ try{
  // Cleanup must skip a stale-looking upload while a chunk request owns its session lock.
  const lockedInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({title:"Locked Cleanup",filename:"locked-cleanup.mp4",size:16})});
  assert.equal(lockedInit.status,201);const lockedSession=await lockedInit.json();
- const lockedSocket=createConnection(port,"127.0.0.1"),lockedPart=path.join(staging,lockedSession.uploadId+".part"),lockedMeta=path.join(staging,lockedSession.uploadId+".json");
+ const lockedPart=path.join(staging,lockedSession.uploadId+".part"),lockedMeta=path.join(staging,lockedSession.uploadId+".json");
+ let lockedRequest;
  const lockedResponse=new Promise((resolve,reject)=>{
-  let responseText="";lockedSocket.on("data",chunk=>{responseText+=chunk.toString("utf8")});
-  lockedSocket.once("error",reject);lockedSocket.once("close",()=>resolve(responseText));
- });
- await new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>{lockedSocket.destroy();reject(new Error("Timed out writing the held upload chunk"))},5000);
-  lockedSocket.once("connect",()=>{
-   lockedSocket.write("PUT /api/uploads/"+lockedSession.uploadId+"/chunk HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 8\r\nX-Storyspace-Upload-Token: "+invite+"\r\nX-Upload-Offset: 0\r\n\r\nabcd");
-   resolve();clearTimeout(timeout);
-  });
-  lockedSocket.once("error",error=>{clearTimeout(timeout);reject(error)});
+  const timeout=setTimeout(()=>{lockedRequest?.destroy();reject(new Error("Timed out waiting for the held upload chunk response"))},10000);
+  lockedRequest=http.request({hostname:"127.0.0.1",port,path:"/api/uploads/"+lockedSession.uploadId+"/chunk",method:"PUT",
+   headers:{...headers,"content-type":"application/octet-stream","content-length":"8","x-upload-offset":"0","connection":"close"}},response=>{
+    let body="";response.setEncoding("utf8");response.on("data",chunk=>{body+=chunk});response.on("end",()=>{clearTimeout(timeout);resolve({status:response.statusCode,body})});
+   });
+  lockedRequest.once("error",error=>{clearTimeout(timeout);reject(error)});
+  lockedRequest.write("abcd");
  });
  let lockedBytes=0;
  for(let attempt=0;attempt<50;attempt++){
@@ -180,9 +179,10 @@ try{
  assert.equal(lockedCleanup.status,200);
  assert.equal((await lockedCleanup.json()).expiredSessions,0,"cleanup skips an upload whose session lock is held");
  await access(lockedPart);await access(lockedMeta);
- lockedSocket.end("efgh");
- const lockedHttpResponse=await lockedResponse;
- assert.match(lockedHttpResponse,/HTTP\/1\.1 200/,"the active chunk completes after cleanup skips its session");
+ lockedRequest.end("efgh");
+ const lockedHttpResult=await lockedResponse;
+ assert.equal(lockedHttpResult.status,200,"the active chunk completes after cleanup skips its session");
+ assert.equal(JSON.parse(lockedHttpResult.body).offset,8);
  assert.equal((await (await fetch(base+"/api/uploads/"+lockedSession.uploadId,{headers})).json()).offset,8);
 
  assert.equal((await fetch(base+"/admin/pending")).status,401,"pending queue requires owner authorization");
@@ -259,19 +259,15 @@ try{
  assert.equal(pendingAfterParallel.length,2,"catalog lock preserves both parallel admin uploads");
  // A long-running owner upload must keep its destination protected from orphan cleanup.
  const mediaBeforeDirectStall=new Set(await readdir(media));
- const directStallSocket=createConnection(port,"127.0.0.1");
- let directStallFile="";
+ let directStallFile="",directStallRequest;
  const directStallResponse=new Promise((resolve,reject)=>{
-  let responseText="";directStallSocket.on("data",chunk=>{responseText+=chunk.toString("utf8")});
-  directStallSocket.once("error",reject);directStallSocket.once("close",()=>resolve(responseText));
- });
- await new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>{directStallSocket.destroy();reject(new Error("Timed out opening the stalled owner upload"))},5000);
-  directStallSocket.once("connect",()=>{
-   directStallSocket.write("POST /admin/upload?title=Stalled%20Owner&filename=stalled.mp4 HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 8\r\nX-Storyspace-Admin-Token: "+admin+"\r\n\r\nabcd");
-   clearTimeout(timeout);resolve();
-  });
-  directStallSocket.once("error",error=>{clearTimeout(timeout);reject(error)});
+  const timeout=setTimeout(()=>{directStallRequest?.destroy();reject(new Error("Timed out waiting for the stalled owner upload response"))},10000);
+  directStallRequest=http.request({hostname:"127.0.0.1",port,path:"/admin/upload?title=Stalled%20Owner&filename=stalled.mp4",method:"POST",
+   headers:{...adminHeaders,"content-type":"application/octet-stream","content-length":"8","connection":"close"}},response=>{
+    let body="";response.setEncoding("utf8");response.on("data",chunk=>{body+=chunk});response.on("end",()=>{clearTimeout(timeout);resolve({status:response.statusCode,body})});
+   });
+  directStallRequest.once("error",error=>{clearTimeout(timeout);reject(error)});
+  directStallRequest.write("abcd");
  });
  for(let attempt=0;attempt<50;attempt++){
   const names=await readdir(media);directStallFile=names.find(name=>/^([a-f0-9-]{36})\.mp4$/i.test(name)&&!mediaBeforeDirectStall.has(name))||"";
@@ -284,11 +280,10 @@ try{
  assert.equal(directStallCleanup.status,200);
  assert.equal((await directStallCleanup.json()).orphanedMedia,0,"orphan cleanup skips a direct upload protected by its session lock");
  await access(path.join(media,directStallFile),"active owner upload destination survives cleanup despite an old timestamp");
- directStallSocket.end("efgh");
+ directStallRequest.end("efgh");
  const directStallHttp=await directStallResponse;
- assert.match(directStallHttp,/HTTP\/1\.1 201/,"stalled owner upload completes after cleanup");
- const directStallBody=directStallHttp.slice(directStallHttp.indexOf("\r\n\r\n")+4);
- const directStallItem=JSON.parse(directStallBody);
+ assert.equal(directStallHttp.status,201,"stalled owner upload completes after cleanup");
+ const directStallItem=JSON.parse(directStallHttp.body);
  assert.ok((await (await fetch(base+"/admin/pending",{headers:adminHeaders})).json()).some(item=>item.id===directStallItem.id),"completed direct upload is committed to the catalog");
  // Corrupt catalog entries must never become filesystem paths or public media.
  const catalogFile=path.join(temp,"catalog.json");
