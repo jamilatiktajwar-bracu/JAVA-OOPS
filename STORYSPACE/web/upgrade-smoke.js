@@ -711,3 +711,16 @@ if (actionHelperAt < 0 || selectBranchAt < 0 || actionHelperAt > selectBranchAt)
 for (const token of ['setAttribute("role","group")', 'setAttribute("aria-label"', 'e.key==="Enter"||e.key===" "', 'data-action="select"']) if (!cardSource.includes(token)) throw Error("Movie-card keyboard/group semantics missing: " + token);
 for (const token of [".movie-card:focus-visible", ".mini-action:focus-visible", "@media(hover:none),(pointer:coarse)", "pointer-events:auto", "prefers-reduced-motion"]) if (!c.includes(token)) throw Error("Movie-card touch/focus styling missing: " + token);
 if (activeShellVersion < 155) throw Error("Movie-card touch improvements must invalidate the PWA shell");
+
+
+// Story-details focus restoration must preserve the opener and recover safely when it disappears.
+const detailsModalFocus = read("details-modal-focus.js");
+const detailsModalFocusRuntime = read("details-modal-focus-smoke.js");
+if (!h.includes('<script src="details-modal-focus.js"></script>') || !sw.includes('"./details-modal-focus.js"')) throw Error("Story-details focus controller is not wired into the page and offline shell");
+if (!h.includes('aria-describedby="modalDescription"')) throw Error("Story-details dialog must describe its content to assistive technology");
+for (const token of ["storyspace:details-before-open", "storyspace:details-closed", "focusableSelector", "preventScroll", "isConnected"]) if (!detailsModalFocus.includes(token)) throw Error("Story-details focus restoration behavior missing: " + token);
+for (const token of ["removedTrigger", "hiddenTrigger", "original movie-card trigger"]) if (!detailsModalFocusRuntime.includes(token)) throw Error("Story-details focus restoration regression coverage missing: " + token);
+for (const token of ["storyspace:details-before-open", "storyspace:details-closed"]) if (!a.includes(token)) throw Error("Story-details focus events are not emitted: " + token);
+for (const token of ["!overlay.contains(document.activeElement)", "(event.shiftKey?last:first).focus()", "document.activeElement===last"]) if (!a.includes(token)) throw Error("Dialog focus trap must recover focus from outside in both Tab directions: " + token);
+for (const token of [".details-modal .modal-close:focus-visible", "min-width:44px", "min-height:44px"]) if (!c.includes(token)) throw Error("Story-details close control focus/touch styling missing: " + token);
+if (activeShellVersion < 156) throw Error("Story-details focus improvements must invalidate the PWA shell");

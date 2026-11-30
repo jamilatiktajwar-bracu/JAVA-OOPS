@@ -198,3 +198,8 @@ The story details dialog now separates **Overview**, **Reviews** and **Similar s
 ### Movie-card touch and keyboard polish
 
 Quick actions are now visible on touch-first devices, with larger tap targets and no hover requirement. Desktop cards retain their hover/focus reveal. Cards expose group semantics instead of nesting interactive buttons inside a button role, while Enter/Space still opens details. Focus rings and reduced-motion handling are included. Service-worker shell cache v155 refreshes the updated frontend.
+
+
+### Story-details keyboard focus
+
+The story-details dialog now returns keyboard focus to the exact card or action that opened it. Opening a second story from inside the dialog keeps the original external trigger; if that element was removed or hidden while the dialog was open, focus safely returns to the main content. Tab and Shift+Tab also recover focus into the dialog when it starts outside, and the close control has a visible focus ring and a 44px touch target. The dialog exposes its story description to assistive technology. Service-worker shell cache v156 includes the focus controller for offline use.

@@ -27,3 +27,8 @@
  .details-similar-panel .details-recommendations{padding:16px 13px 20px}
 }
 @media(prefers-reduced-motion:reduce){.details-tab{transition:none}}
+
+/* Story-details dialog focus and touch polish */
+.details-modal .modal-close{width:44px;height:44px;min-width:44px;min-height:44px}
+.details-modal .modal-close:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px;box-shadow:0 0 0 5px #8af4e52b}
+@media(max-width:680px){.details-modal .modal-close{right:10px;top:10px}}
