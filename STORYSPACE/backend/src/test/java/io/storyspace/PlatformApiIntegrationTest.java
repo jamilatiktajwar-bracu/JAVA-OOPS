@@ -152,6 +152,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   String adminBearer="Bearer "+mapper.readTree(adminRegistration.getResponse().getContentAsString()).get("token").asText();
   mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ACTIONED\"}"))
    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIONED"));
+  mvc.perform(get("/api/admin/moderation/events").header("Authorization",adminBearer))
+   .andExpect(status().isOk()).andExpect(jsonPath("$[0].moderatorName").value("Community Moderator"))
+   .andExpect(jsonPath("$[0].targetType").value("REVIEW")).andExpect(jsonPath("$[0].action").value("REMOVED_AFTER_REPORT"));
+  mvc.perform(get("/api/admin/moderation/events").header("Authorization",reporterBearer)).andExpect(status().isForbidden());
   mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DISMISSED\"}"))
    .andExpect(status().isConflict());
   mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{}"))
