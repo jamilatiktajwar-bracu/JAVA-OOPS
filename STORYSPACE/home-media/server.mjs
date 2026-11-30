@@ -546,16 +546,19 @@ async function handle(req,res) {
     const title=safeTitle(url.searchParams.get("title")),ext=path.extname(url.searchParams.get("filename")||"").toLowerCase(),contentType=types.get(ext);
     if(!title)return json(res,400,{error:"Provide a valid title"});if(!contentType)return json(res,415,{error:"Unsupported file type"});
     const declared=Number(req.headers["content-length"]||0);if(declared>maxUploadBytes)return json(res,413,{error:"Upload exceeds configured size limit"});
-    const id=crypto.randomUUID(),fileName=id+ext,destination=path.join(mediaDir,fileName);let bytes=0;
-    const limiter=new Transform({transform(chunk,enc,cb){bytes+=chunk.length;if(bytes>maxUploadBytes)cb(Object.assign(new Error("Too large"),{statusCode:413}));else cb(null,chunk);}});
-    try{
-      await pipeline(req,limiter,fs.createWriteStream(destination,{flags:"wx",mode:0o600}));
-      if(!bytes){fs.rmSync(destination,{force:true});return json(res,400,{error:"Empty upload"});}
-      const sha256=await sha256File(destination);
-      const item={id,title,fileName,contentType,size:bytes,sha256,addedAt:new Date().toISOString(),published:false,uploadedBy:"admin"};
-      await withCatalogLock(async()=>{const items=readCatalog();items.push(item);writeCatalog(items);});
-      return json(res,201,{...publicItem(item),status:"pending_approval"});
-    }catch(error){fs.rmSync(destination,{force:true});return json(res,error.statusCode||400,{error:error.statusCode===413?"Upload exceeds configured size limit":"Upload failed"});}
+    const id=crypto.randomUUID(),fileName=id+ext,destination=path.join(mediaDir,fileName);
+    return withSessionLock(id,async()=>{
+      let bytes=0;
+      const limiter=new Transform({transform(chunk,enc,cb){bytes+=chunk.length;if(bytes>maxUploadBytes)cb(Object.assign(new Error("Too large"),{statusCode:413}));else cb(null,chunk);}});
+      try{
+        await pipeline(req,limiter,fs.createWriteStream(destination,{flags:"wx",mode:0o600}));
+        if(!bytes){fs.rmSync(destination,{force:true});return json(res,400,{error:"Empty upload"});}
+        const sha256=await sha256File(destination);
+        const item={id,title,fileName,contentType,size:bytes,sha256,addedAt:new Date().toISOString(),published:false,uploadedBy:"admin"};
+        await withCatalogLock(async()=>{const items=readCatalog();items.push(item);writeCatalog(items);});
+        return json(res,201,{...publicItem(item),status:"pending_approval"});
+      }catch(error){fs.rmSync(destination,{force:true});return json(res,error.statusCode||400,{error:error.statusCode===413?"Upload exceeds configured size limit":"Upload failed"});}
+    });
   }
 
   const match=url.pathname.match(/^\/media\/([a-f0-9-]{36})$/i);
