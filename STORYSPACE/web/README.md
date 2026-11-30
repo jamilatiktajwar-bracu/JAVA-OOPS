@@ -335,3 +335,11 @@ My Universe bulk selection now includes **Select unfinished**, **Select not star
 - **Social directory** can bookmark public creator profiles on this device, filter the current directory by All, Following or Saved, and sort by follower count, following count or name. Bookmarks are namespaced by the signed-in account identifier; bookmarking does not change profile visibility or follow relationships.
 - **Creator Console** adds searchable review/report queues, newest/oldest/rating sorting for reviews, newest/oldest sorting for reports, and a formula-safe moderation audit CSV export. Existing administrator role checks remain unchanged.
 - PWA shell cache v175 includes the social directory and Creator Console helper modules.
+
+
+### My Universe Smart Views
+
+- Save up to 20 named filter views per local profile, capturing sort order, genre, watch status, text search, saved-date window and personal smart-tag filter.
+- Apply a saved view from the selector or its quick-access chip; changing the current filters does not silently overwrite a saved view. Saving the same name intentionally updates that view.
+- Export and import use a versioned JSON backup containing filter settings only. Imports merge without replacing same-name local views; malformed, oversized and over-limit backups are rejected safely.
+- Saved views stay in browser storage, are isolated by local profile, and refresh across open tabs. They do not upload search terms or tags to the backend. PWA shell cache v176 includes the module and responsive styles.

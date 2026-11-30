@@ -108,7 +108,7 @@ jobs:
           node STORYSPACE/web/notifications-smoke.js
           node STORYSPACE/web/viewing-insights-smoke.js
           node STORYSPACE/web/watch-goals-smoke.js
-          node STORYSPACE/web/story-companion-smoke.js
+          node --check STORYSPACE/web/universe-smart-views.js\n          node --check STORYSPACE/web/universe-smart-views-smoke.js\n          node STORYSPACE/web/universe-smart-views-smoke.js\n          node STORYSPACE/web/story-companion-smoke.js
           node STORYSPACE/web/library-intelligence-smoke.js
           node STORYSPACE/web/social-discovery-smoke.js
           node STORYSPACE/web/creator-console-smoke.js

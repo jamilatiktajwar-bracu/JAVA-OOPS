@@ -52,7 +52,7 @@
   <link rel="stylesheet" href="universe-timeline.css">
   <link rel="stylesheet" href="display-upgrades.css">
   <link rel="stylesheet" href="watch-goals.css">
-  <link rel="stylesheet" href="story-companion.css">
+  <link rel="stylesheet" href="story-companion.css">\n  <link rel="stylesheet" href="universe-smart-views.css">
   <link rel="stylesheet" href="library-intelligence.css">
   <link rel="stylesheet" href="story-sharing.css">
   <link rel="stylesheet" href="story-compare.css">
@@ -186,6 +186,24 @@
           <section class="library-intelligence" id="libraryIntelligence" aria-labelledby="libraryIntelligenceTitle">
 <div class="library-intelligence-head"><div class="library-intelligence-title"><span class="library-intelligence-icon" aria-hidden="true">✦</span><div><h3 id="libraryIntelligenceTitle">Library Intelligence</h3><p>Your saved stories, progress and personal rating signals</p></div></div><button type="button" class="library-intelligence-toggle" id="libraryIntelligenceToggle" aria-expanded="false" aria-controls="libraryIntelligencePanel">Open insights</button></div>
 <div class="library-intelligence-panel" id="libraryIntelligencePanel" hidden><div class="library-intelligence-metrics" id="libraryIntelligenceMetrics"></div><div class="library-intelligence-lower"><section class="library-intelligence-genre-panel"><h4>Your genre mix</h4><div class="library-intelligence-genres" id="libraryIntelligenceGenres"></div></section><section class="library-intelligence-focus-panel"><h4>Personal focus lanes</h4><div class="library-intelligence-picks" id="libraryIntelligencePicks"></div><div class="library-intelligence-actions"><button type="button" data-library-focus="resume">Continue stories</button><button type="button" data-library-focus="fresh">Find a fresh start</button><button type="button" data-library-focus="finished">Finished titles</button><button type="button" data-library-focus="rated">Highest scored</button><button type="button" id="libraryIntelligenceExport">Export library CSV</button></div></section></div><p class="library-intelligence-status" id="libraryIntelligenceStatus" role="status" aria-live="polite">Private local library intelligence.</p></div></section>
+          <section class="universe-smart-view-panel" id="universeSmartViews" aria-labelledby="universeSmartViewsTitle">
+            <header class="universe-smart-view-heading">
+              <div><span class="section-kicker">YOUR FILTERS, SAVED</span><h3 id="universeSmartViewsTitle">Smart views</h3><p>Save a complete My Universe filter setup and bring it back in one tap.</p></div>
+              <span class="universe-smart-view-count" id="universeSmartViewCount">0 / 20</span>
+            </header>
+            <div class="universe-smart-view-tools">
+              <label for="universeSmartViewName">Name this view<input id="universeSmartViewName" type="text" maxlength="40" placeholder="e.g. Weekend sci-fi" autocomplete="off"></label>
+              <button class="secondary-button" id="universeSmartViewSave" type="button">Save current view</button>
+              <label for="universeSmartViewSelect">Saved views<select id="universeSmartViewSelect"><option value="">Choose a saved view…</option></select></label>
+              <button class="secondary-button" id="universeSmartViewApply" type="button" disabled>Apply</button>
+              <button class="secondary-button" id="universeSmartViewDelete" type="button" disabled>Delete</button>
+            </div>
+            <div class="universe-smart-view-chips" id="universeSmartViewChips" aria-label="Quick access to saved views"></div>
+            <footer class="universe-smart-view-footer">
+              <div class="universe-smart-view-backup"><button class="secondary-button" id="universeSmartViewExport" type="button">Export views</button><button class="secondary-button" id="universeSmartViewImport" type="button">Import views</button><input id="universeSmartViewFile" type="file" accept="application/json,.json" hidden></div>
+              <p id="universeSmartViewStatus" role="status" aria-live="polite">Saved views stay private to this browser profile.</p>
+            </footer>
+          </section>
           <section class="universe-timeline" id="universeTimeline" aria-label="Saved timeline" hidden>
             <div class="universe-timeline-heading">
               <div><span class="section-kicker">SAVED TIMELINE</span><strong>Explore your library by save date</strong></div>
@@ -415,7 +433,7 @@
   <script src="discovery-personalization.js"></script>
   <script src="viewing-insights.js"></script>
   <script src="watch-goals.js"></script>
-  <script src="story-companion.js"></script>
+  <script src="story-companion.js"></script>\n  <script src="universe-smart-views.js"></script>
   <script src="library-intelligence.js"></script>
   <script src="details-modal-focus.js"></script>
   <script src="recommendation-explainer.js"></script>
