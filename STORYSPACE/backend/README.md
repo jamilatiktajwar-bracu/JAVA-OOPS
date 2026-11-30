@@ -18,8 +18,9 @@ Set \`BOOTSTRAP_ADMIN_EMAIL\` and \`BOOTSTRAP_ADMIN_PASSWORD\` before startup to
 - Catalog: \`GET /api/catalog\`, \`/featured\`, \`/for-you\`, \`/search?q=\`
 - Personal library: \`GET /api/library\`, \`PUT/DELETE /api/library/{titleId}\`, progress and rating PATCH; progress accepts \`progressPercent\` plus optional \`currentTime\`/\`duration\` seconds for cross-device resume. Visibility PATCH is opt-in per saved title.
 - Social: \`GET /api/social/profiles?q=\`, \`GET /api/social/profiles/{id}\`, \`PUT /api/social/profile\`, follow/unfollow and following routes. Profiles and individual saved titles are private until explicitly shared.
-- Reviews: \`GET /api/reviews/title/{titleId}\`, \`POST /api/reviews/title/{titleId}\`, helpful toggle and author delete. Submitted reviews are pending until approved by an administrator.
-- Admin: catalog create/delete, \`GET /api/admin/reviews\`, \`PATCH /api/admin/reviews/{id}\`, metrics (role protected)
+- Reviews: `GET /api/reviews/title/{titleId}`, `POST /api/reviews/title/{titleId}`, helpful toggle, author delete, and `POST /api/reviews/{reviewId}/reports`. Members can report a published review once; reports are private to moderators.
+- Notifications: `GET /api/notifications`, `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`. The inbox is private to the signed-in account and covers new followers and review/report moderation outcomes.
+- Admin: catalog create/delete, review moderation at `GET/PATCH /api/admin/reviews`, report moderation at `GET/PATCH /api/admin/reports`, metrics (role protected). Dismissing a report keeps a review published; actioning it rejects the review so it leaves the public feed.
 - Membership: plans, current, activate and cancel (demo only)
 - Media: preview sample, playback entitlement placeholder
 
