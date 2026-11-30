@@ -696,6 +696,7 @@ const detailsTabsCss = read("title-details-tabs.css");
 const detailsTabsRuntime = read("title-details-tabs-smoke.js");
 for (const id of ["detailsOverviewTab", "detailsReviewsTab", "detailsSimilarTab", "detailsOverviewPanel", "detailsReviewsPanel", "detailsSimilarPanel", "ssRatingPanel", "ssCommunityReviews", "similarStoriesRow", "modalShare", "modalCompare", "modalQueueAdd", "modalCollectionsToggle"]) if (!h.includes('id="' + id + '"')) throw Error("Missing details tab interface/action: " + id);
 if (!h.includes("title-details-tabs.css") || !h.includes("title-details-tabs.js") || !sw.includes("./title-details-tabs.css") || !sw.includes("./title-details-tabs.js")) throw Error("Tabbed details assets are not wired into the PWA shell");
+if (!h.includes('aria-labelledby="modalArtTitle"') || !h.includes('id="modalArtTitle"')) throw Error("Story details dialog must expose the current story title to assistive technology");
 for (const token of ["aria-selected", "ArrowRight", "ArrowLeft", "Home", "End", "StoryspaceDetailsTabs", "reset", "moveFocus"]) if (!detailsTabs.includes(token)) throw Error("Details tab accessibility or keyboard behavior missing: " + token);
 for (const token of [".details-tabs", ".details-tab.active", ".details-review-grid", "max-height", "prefers-reduced-motion"]) if (!detailsTabsCss.includes(token)) throw Error("Details tab responsive styling missing: " + token);
 if (activeShellVersion < 154) throw Error("Tabbed details UI must bump the PWA shell cache to v154");
