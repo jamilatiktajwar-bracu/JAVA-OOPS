@@ -208,6 +208,51 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
    .andExpect(jsonPath("$.reportsFiled.length()").value(1)).andExpect(jsonPath("$.reportsOnMyReviews.length()").value(0));
  }
 
+ @Test void accountDeletionRequiresPasswordAndPreservesAnonymizedModerationHistory()throws Exception{
+  String ownerEmail="delete-owner-"+System.nanoTime()+"@example.test";
+  String reporterEmail="delete-reporter-"+System.nanoTime()+"@example.test";
+  String auditorEmail="delete-auditor-"+System.nanoTime()+"@example.test";
+  String password="strong-password-123";
+  MvcResult ownerRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("email",ownerEmail,"password",password,"displayName","Account To Delete"))))
+   .andExpect(status().isOk()).andReturn();
+  MvcResult reporterRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("email",reporterEmail,"password","strong-password-456","displayName","Report Member"))))
+   .andExpect(status().isOk()).andReturn();
+  MvcResult auditorRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("email",auditorEmail,"password","strong-password-789","displayName","Audit Reader"))))
+   .andExpect(status().isOk()).andReturn();
+  String ownerBearer="Bearer "+mapper.readTree(ownerRegistration.getResponse().getContentAsString()).path("token").asText();
+  String reporterBearer="Bearer "+mapper.readTree(reporterRegistration.getResponse().getContentAsString()).path("token").asText();
+  String auditorBearer="Bearer "+mapper.readTree(auditorRegistration.getResponse().getContentAsString()).path("token").asText();
+  var owner=accounts.findByEmailIgnoreCase(ownerEmail).orElseThrow();owner.setRole("ADMIN");accounts.save(owner);
+  var auditor=accounts.findByEmailIgnoreCase(auditorEmail).orElseThrow();auditor.setRole("ADMIN");accounts.save(auditor);
+  var title=titles.findByPublishedTrueOrderByNameAsc().get(0);
+  mvc.perform(put("/api/library/"+title.getId()).header("Authorization",ownerBearer)).andExpect(status().isOk());
+  mvc.perform(post("/api/reviews/title/"+title.getId()).header("Authorization",ownerBearer)
+   .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("rating",4,"body","A review that will be removed with its owner."))))
+   .andExpect(status().isOk());
+  var ownReview=reviews.findByAuthorIdAndTitleId(owner.getId(),title.getId()).orElseThrow();
+  ownReview.moderate("APPROVED");reviews.save(ownReview);
+  var reviewId=ownReview.getId();
+  MvcResult report=mvc.perform(post("/api/reviews/"+reviewId+"/reports").header("Authorization",reporterBearer)
+   .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("reason","Please review this deletion test content"))))
+   .andExpect(status().isOk()).andReturn();
+  String reportId=mapper.readTree(report.getResponse().getContentAsString()).path("id").asText();
+  mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",ownerBearer)
+   .contentType(MediaType.APPLICATION_JSON).content("{\\"status\\":\\"ACTIONED\\"}")).andExpect(status().isOk());
+  mvc.perform(delete("/api/profile").header("Authorization",ownerBearer).contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("password","incorrect-password")))).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/profile").header("Authorization",ownerBearer)).andExpect(status().isOk());
+  mvc.perform(delete("/api/profile").header("Authorization",ownerBearer).contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("password",password)))).andExpect(status().isNoContent());
+  if(accounts.findById(owner.getId()).isPresent())throw new AssertionError("Deleted account must no longer exist.");
+  if(reviews.findById(reviewId).isPresent())throw new AssertionError("Reviews authored by a deleted account must be removed.");
+  mvc.perform(get("/api/profile/export").header("Authorization",ownerBearer)).andExpect(status().is4xxClientError());
+  mvc.perform(get("/api/admin/moderation/events").header("Authorization",auditorBearer))
+   .andExpect(status().isOk()).andExpect(jsonPath("$[0].moderatorName").value("Former member"));
+ }
+
  @Test void reviewReportLimitAppliesAcrossDifferentReviewsInRollingDay()throws Exception{
   String authorEmail="limit-author-"+System.nanoTime()+"@example.test";
   String reporterEmail="limit-reporter-"+System.nanoTime()+"@example.test";
