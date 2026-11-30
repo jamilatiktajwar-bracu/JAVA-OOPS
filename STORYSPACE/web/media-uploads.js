@@ -228,15 +228,27 @@
   const staleQueueItemMs=150000;
   async function recoverStuckQueueStates(items){
     if(active)return false;
-    let changed=false;const now=Date.now();
-    for(const item of items){
-      if(await hasActiveQueueLease(item.id))continue;
-      const status=String(item.status||""),lastUpdate=Number(item.updatedAt||item.createdAt||0);
-      const stale=now-lastUpdate>staleQueueItemMs;
-      if(stale&&(status==="uploading"||status==="Cancelling upload"||status.startsWith("Uploading"))){
-        item.status=status.startsWith("Cancelling")?"Paused · cancellation interrupted; verify server on Resume":"Paused · recovered after browser restart";
-        item.updatedAt=now;await storeItem(item);changed=true;
-      }
+    let changed=false;
+    for(const snapshot of items){
+      const snapshotStatus=String(snapshot.status||"");
+      if(snapshotStatus!=="uploading"&&snapshotStatus!=="Cancelling upload"&&!snapshotStatus.startsWith("Uploading"))continue;
+      const snapshotAt=Number(snapshot.updatedAt||snapshot.createdAt||0);
+      if(Date.now()-snapshotAt<=staleQueueItemMs)continue;
+      try{
+        const result=await withQueueItemLock(snapshot.id,async()=>{
+          // Re-read after acquiring the lock so a stale snapshot can never
+          // overwrite a newer upload state written by another tab.
+          const current=(await getItems()).find(item=>item.id===snapshot.id);
+          if(!current)return;
+          const status=String(current.status||""),lastUpdate=Number(current.updatedAt||current.createdAt||0);
+          if(status!=="uploading"&&status!=="Cancelling upload"&&!status.startsWith("Uploading"))return;
+          if(Date.now()-lastUpdate<=staleQueueItemMs)return;
+          current.status=status.startsWith("Cancelling")?"Paused · cancellation interrupted; verify server on Resume":"Paused · recovered after browser restart";
+          current.updatedAt=Date.now();await storeItem(current);changed=true;
+        });
+        // A lock held by another tab means this item is not stuck.
+        if(!result.acquired)continue;
+      }catch(error){console.warn("Could not safely recover stale upload queue state",snapshot.id,error)}
     }
     return changed;
   }
