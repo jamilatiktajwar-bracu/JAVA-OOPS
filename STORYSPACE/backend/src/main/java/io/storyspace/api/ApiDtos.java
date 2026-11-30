@@ -17,4 +17,8 @@ public final class ApiDtos {private ApiDtos(){}
  public record ReviewDto(UUID id,UUID titleId,String titleName,String authorName,int rating,String body,int helpfulCount,boolean helpfulByMe,Instant createdAt,Instant updatedAt){}
  public record ReviewModerationRequest(@Pattern(regexp="APPROVED|REJECTED") String status){}
  public record ReviewModerationDto(UUID id,UUID titleId,String titleName,String authorName,int rating,String body,String status,Instant createdAt){}
+ public record ReviewReportRequest(@NotBlank @Size(min=5,max=400) String reason){}
+ public record ReviewReportReceiptDto(UUID id,String status,Instant createdAt){}
+ public record ReviewReportModerationRequest(@Pattern(regexp="DISMISSED|ACTIONED") String status){}
+ public record ReviewReportModerationDto(UUID id,UUID reviewId,String titleName,String reviewAuthor,String reviewBody,String reason,String status,Instant createdAt){}
 }
