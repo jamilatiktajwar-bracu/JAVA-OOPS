@@ -56,6 +56,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   String targetId=targetAuth.path("profile").path("id").asText();
   mvc.perform(put("/api/social/profile").header("Authorization",targetBearer).contentType(MediaType.APPLICATION_JSON).content("{\"publicProfile\":true,\"bio\":\"Stories and stargazing\"}")).andExpect(status().isOk());
   mvc.perform(post("/api/social/profiles/"+targetId+"/follow").header("Authorization",followerBearer)).andExpect(status().isOk());
+  mvc.perform(post("/api/social/profiles/"+targetId+"/follow").header("Authorization",followerBearer)).andExpect(status().isOk());
   MvcResult inboxResult=mvc.perform(get("/api/notifications").header("Authorization",targetBearer))
    .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(1))
    .andExpect(jsonPath("$.items[0].type").value("NEW_FOLLOWER")).andExpect(jsonPath("$.items[0].read").value(false)).andReturn();
@@ -82,6 +83,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   var review=reviews.save(new io.storyspace.reviews.CommunityReview(author,title,5,"A positive review awaiting approval."));
   mvc.perform(patch("/api/admin/reviews/"+review.getId()).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"APPROVED\"}"))
    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+  mvc.perform(patch("/api/admin/reviews/"+review.getId()).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{}"))
+   .andExpect(status().isBadRequest());
   mvc.perform(get("/api/notifications").header("Authorization",authorBearer))
    .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(1))
    .andExpect(jsonPath("$.items[0].type").value("REVIEW_APPROVED"))
@@ -116,6 +119,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   String adminBearer="Bearer "+mapper.readTree(adminRegistration.getResponse().getContentAsString()).get("token").asText();
   mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ACTIONED\"}"))
    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIONED"));
+  mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DISMISSED\"}"))
+   .andExpect(status().isConflict());
+  mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON).content("{}"))
+   .andExpect(status().isBadRequest());
   mvc.perform(get("/api/notifications").header("Authorization",reviewerBearer))
    .andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(1)).andExpect(jsonPath("$.items[0].type").value("REVIEW_REMOVED"));
   MvcResult reporterInbox=mvc.perform(get("/api/notifications").header("Authorization",reporterBearer))
