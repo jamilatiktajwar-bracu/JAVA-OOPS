@@ -899,7 +899,7 @@ if(!h.includes('id="viewingInsights"')||!h.includes('id="viewingInsightsMetrics"
 for(const asset of ["viewing-insights.js","viewing-insights.css"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Viewing Insights assets are missing from the online/offline shell: "+asset);
 for(const token of ["function summarize","interactions","topGenres","activity","resumePoints","storyspace:profile-data-updated","storyspace:profile-updated","storyspace:universe-rendered","This is not watch-time tracking"])if(!viewingInsightsSource.includes(token))throw Error("Viewing Insights behavior missing: "+token);
 for(const token of ["seven-day event count","thirty-day event count","genre momentum compares current and previous windows","completed previews remain countable after resume progress is cleared","seconds timestamps normalize","negative timestamps are discarded"])if(!viewingInsightsRuntime.includes(token))throw Error("Viewing Insights regression coverage missing: "+token);
-for(const token of [".viewing-insights-metrics","viewing-insight-metric",".viewing-insights-lower",".viewing-insights-activity","max-width:760px","prefers-reduced-motion"])if(!viewingInsightsStyles.includes(token))throw Error("Viewing Insights responsive/accessibility styling missing: "+token);
+for(const token of [".viewing-insights-metrics","viewing-insight-metric",".viewing-insights-lower",".viewing-insights-activity","max-width:640px","prefers-reduced-motion"])if(!viewingInsightsStyles.includes(token))throw Error("Viewing Insights responsive/accessibility styling missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<169)throw Error("Viewing Insights must invalidate the PWA shell cache");
 
 
