@@ -1,0 +1,11 @@
+.collection-pinned-filter[aria-pressed="true"]{border-color:#c6a4ff;background:#30264c;color:#fff}
+.collection-pinned-summary{color:#9eb2c9;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.collection-pinned-empty{margin:14px 0;padding:22px;border:1px dashed #a99aff55;border-radius:14px;color:#afbad0;text-align:center;font-size:13px}
+.collection-shelf-card.is-pinned{border-color:#bba1ff55;box-shadow:0 0 0 1px #a88cff18,0 12px 30px #0003}
+.collection-shelf-card.is-pinned .collection-tile{background:linear-gradient(135deg,#292447,#121c31)}
+.collection-shelf-pin{display:grid;place-items:center;width:30px;height:27px;border-radius:8px;border:1px solid #c1a2ff44;background:#211d37;color:#aebbd1;font-size:17px;line-height:1;cursor:pointer}
+.collection-shelf-pin[aria-pressed="true"]{border-color:#d2b7ff80;background:#443267;color:#f0ddff}
+.collection-shelf-pin:focus-visible,.collection-pinned-filter:focus-visible{outline:2px solid #c2a7ff;outline-offset:3px}
+.collection-shelf-card.is-pinned .collection-shelf-hint{color:#d0bdff}
+@media(max-width:760px){.collection-pinned-summary{flex-basis:100%}.collection-pinned-filter{min-height:38px}}
+@media(prefers-reduced-motion:reduce){.collection-shelf-card.is-pinned{transition:none}}

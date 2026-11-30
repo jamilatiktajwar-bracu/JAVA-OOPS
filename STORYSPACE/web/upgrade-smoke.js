@@ -840,3 +840,17 @@ for(const token of ["normalizeTimestamp","FUTURE_TOLERANCE","storyspace.universe
 for(const token of ["7-day boundary","30-day boundary","seconds timestamps","future timestamp","undated records","invalid window"])if(!universeTimelineRuntime.includes(token))throw Error("Saved Timeline regression coverage missing: "+token);
 for(const token of [".universe-timeline",".universe-timeline-filter","focus-visible","prefers-reduced-motion","max-width:640px"])if(!universeTimelineStyles.includes(token))throw Error("Saved Timeline responsive/accessibility styling missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<164)throw Error("Saved Timeline must invalidate the PWA shell cache");
+
+
+// Collection pinning, pinned-first presentation and profile-local backup persistence.
+const collectionPinsSource=read("collection-pins.js");
+const collectionPinsStyles=read("collection-pins.css");
+const collectionPinsRuntime=read("collection-pins-smoke.js");
+if(!h.includes('id="collectionPinnedFilter"')||!h.includes('id="collectionPinnedSummary"')||!h.includes('id="collectionPinnedEmpty"'))throw Error("Pinned collection controls and empty state are missing");
+for(const asset of ["collection-pins.js","collection-pins.css"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Collection pin assets are missing from the online/offline shell: "+asset);
+if(!h.includes('<script src="collection-pins.js"></script>')||h.indexOf('collection-pins.js')>h.indexOf('collections.js'))throw Error("Collection pin helper must load before the collection controller");
+for(const token of ["pinned: item.pinned === true","pinned: item.pinned === true","existing.pinned = existing.pinned === true || item.pinned === true","item.pinned===true","pinTools.reorder","pinTools.toggle","pinnedOnly"])if(!collections.includes(token))throw Error("Collection pin persistence or controls missing: "+token);
+for(const token of ["pinned","summarize","stable","toggle","reorder","cross-group"])if(!collectionPinsSource.includes(token))throw Error("Collection pin helper behavior missing: "+token);
+for(const token of ["legacy backups","stable pinned-first order","toggle pin","cross-group reorder","pinned-only view","pin counts"])if(!collectionPinsRuntime.includes(token))throw Error("Collection pin regression coverage missing: "+token);
+for(const token of [".collection-shelf-pin","[aria-pressed=\"true\"]",".collection-pinned-empty","focus-visible","prefers-reduced-motion"])if(!collectionPinsStyles.includes(token))throw Error("Collection pin responsive/accessibility styles missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<165)throw Error("Collection pins must invalidate the PWA shell cache");

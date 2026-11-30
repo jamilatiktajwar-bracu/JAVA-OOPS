@@ -261,3 +261,8 @@ The My Universe header now includes live counts for all saved stories, not start
 ### My Universe saved timeline
 
 My Universe can now be narrowed by save date: all time, the last 7 days, the last 30 days, older saves, or entries without a reliable save timestamp. Counts stay visible for each window, the chosen window is remembered on the device, and an **Oldest saved** sort complements the existing newest-first order. Timestamp parsing tolerates legacy second-based and ISO timestamps while treating invalid or implausibly future values as undated. PWA shell cache v164 includes the timeline controller and responsive styles.
+
+
+### Pinned collections
+
+Collections can be pinned and filtered into a dedicated pinned-only view. Pinned shelves appear first while preserving their manual order, and arrow/drag reordering remains scoped to the same pin group. Pin state is saved in the active local profile and preserved by collection backup exports/imports; older backups default safely to unpinned. The pin filter exposes live pinned/total counts, an empty state, keyboard focus restoration and reduced-motion-aware styling. PWA shell cache v165 includes the helper and stylesheet.

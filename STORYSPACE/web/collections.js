@@ -15,6 +15,8 @@
   let collections = [];
   let activeCollectionId = null;
   let collectionSearchQuery = "";
+  let pinnedOnly = false;
+  const pinTools = window.StoryspaceCollectionPins;
 
   function readCollections() {
     try {
@@ -33,6 +35,7 @@
           description: cleanDescription(item.description),
           theme: themes.includes(item.theme) ? item.theme : themes[index % themes.length],
           icon: validIcon(item.icon),
+          pinned: item.pinned === true,
           sort: ["custom","title","recent","rating","year"].includes(item.sort) ? item.sort : "custom",
           createdAt: Math.max(0, Number(item.createdAt) || Date.now()),
           items
@@ -70,6 +73,7 @@
         description: cleanDescription(item.description),
         theme: item.theme,
         icon: validIcon(item.icon),
+        pinned: item.pinned === true,
         sort: item.sort || "custom",
         items: [...item.items]
       }))
@@ -109,6 +113,7 @@
         description: cleanDescription(item.description),
         theme: themes.includes(item.theme) ? item.theme : themes[index % themes.length],
         icon: validIcon(item.icon),
+        pinned: item.pinned === true,
         sort: ["custom","title","recent","rating","year"].includes(item.sort) ? item.sort : "custom",
         items
       }];
@@ -124,12 +129,13 @@
       if (existing) {
         const combined = [...new Set([...existing.items, ...item.items])];
         existing.items = combined.slice(0, MAX_ITEMS);
+        existing.pinned = existing.pinned === true || item.pinned === true;
         skipped += combined.length - existing.items.length;
         merged++;
         return;
       }
       if (collections.length >= MAX_COLLECTIONS) { skipped++; return; }
-      collections.push({id:newCollectionId(),name:item.name,description:item.description,theme:item.theme,icon:item.icon,sort:item.sort,createdAt:Date.now(),items:item.items});
+      collections.push({id:newCollectionId(),name:item.name,description:item.description,theme:item.theme,icon:item.icon,pinned:item.pinned===true,sort:item.sort,createdAt:Date.now(),items:item.items});
       added++;
     });
     if (!added && !merged) return {ok:false,reason:"All collections were skipped because your shelves are full"};
@@ -160,46 +166,149 @@
     if (!grid) return;
     grid.replaceChildren();
     const empty = $("collectionsEmpty");
+    const filter = $("collectionPinnedFilter");
+    const summary = $("collectionPinnedSummary");
+    const pinnedEmpty = $("collectionPinnedEmpty");
+    const stats = pinTools.summarize(collections);
     if (empty) empty.hidden = collections.length !== 0;
-    if (!collections.length) {
-      grid.hidden = true;
-      return;
+    if (filter) {
+      filter.disabled = stats.pinned === 0 && !pinnedOnly;
+      filter.setAttribute("aria-pressed", String(pinnedOnly));
+      filter.textContent = pinnedOnly ? "★ Showing pinned" : "☆ Pinned only";
     }
-    grid.hidden = false;
-    collections.forEach((collection, index) => {
+    if (summary) summary.textContent = stats.pinned + " pinned · " + stats.total + " total";
+    if (pinnedEmpty) pinnedEmpty.hidden = !(pinnedOnly && stats.pinned === 0);
+    const visible = pinTools.order(collections, pinnedOnly);
+    grid.hidden = visible.length === 0;
+    if (!visible.length) return;
+    visible.forEach(collection => {
+      const sourceIndex = collections.indexOf(collection);
       const shelf = document.createElement("article");
-      shelf.className = "collection-shelf-card"; shelf.draggable = true; shelf.dataset.collectionId = collection.id;
-      shelf.addEventListener("dragstart", event => { event.dataTransfer?.setData("text/plain", collection.id); if(event.dataTransfer)event.dataTransfer.effectAllowed="move"; shelf.classList.add("collection-shelf-dragging"); });
+      shelf.className = "collection-shelf-card" + (collection.pinned ? " is-pinned" : "");
+      shelf.draggable = true;
+      shelf.dataset.collectionId = collection.id;
+      shelf.addEventListener("dragstart", event => {
+        event.dataTransfer?.setData("text/plain", collection.id);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+        shelf.classList.add("collection-shelf-dragging");
+      });
       shelf.addEventListener("dragend", () => shelf.classList.remove("collection-shelf-dragging"));
-      shelf.addEventListener("dragover", event => { event.preventDefault(); if(event.dataTransfer)event.dataTransfer.dropEffect="move"; shelf.classList.add("collection-shelf-over"); });
+      shelf.addEventListener("dragover", event => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+        shelf.classList.add("collection-shelf-over");
+      });
       shelf.addEventListener("dragleave", () => shelf.classList.remove("collection-shelf-over"));
-      shelf.addEventListener("drop", event => { event.preventDefault(); shelf.classList.remove("collection-shelf-over"); const id=event.dataTransfer?.getData("text/plain"); const from=collections.findIndex(item=>item.id===id); if(from>=0&&from!==index)reorderCollections(from,index); });
-      const button=document.createElement("button"); button.type="button"; button.className="collection-tile"; button.dataset.theme=collection.theme;
-      button.setAttribute("aria-label","Open collection "+collection.name+", "+collection.items.length+" stories");
-      const mosaic=document.createElement("span"); mosaic.className="collection-mosaic";
-      const samples=collection.items.slice(0,4).map(movieFor).filter(Boolean);
-      if(!samples.length){const mark=document.createElement("span");mark.className="collection-mosaic-empty";mark.textContent=validIcon(collection.icon);mosaic.append(mark);}
-      else samples.forEach(movie=>{const image=document.createElement("img");image.alt="";image.loading="lazy";image.decoding="async";image.src=typeof art==="function"?art(movie):String(movie.poster||"");image.onerror=()=>image.remove();mosaic.append(image);});
-      const badge=document.createElement("span");badge.className="collection-cover-icon";badge.textContent=validIcon(collection.icon);mosaic.append(badge);
-      const copy=document.createElement("span");copy.className="collection-tile-copy";
-      const title=document.createElement("strong");title.textContent=collection.name;
-      const meta=document.createElement("small");meta.textContent=collection.items.length+(collection.items.length===1?" story":" stories")+" · "+themeLabel(collection.theme);
-      const description=document.createElement("small");description.className="collection-tile-description";description.textContent=collection.description||"A personal shelf of stories";
-      copy.append(title,meta,description);const arrow=document.createElement("span");arrow.className="collection-tile-arrow";arrow.textContent="↗";button.append(mosaic,copy,arrow);
-      button.addEventListener("click",()=>openCollection(collection.id));
-      const controls=document.createElement("div");controls.className="collection-shelf-controls";controls.setAttribute("aria-label","Arrange "+collection.name);
-      const hint=document.createElement("span");hint.className="collection-shelf-hint";hint.textContent="Reorder shelf";
-      const up=document.createElement("button");up.type="button";up.className="collection-shelf-move";up.textContent="↑";up.setAttribute("aria-label","Move "+collection.name+" earlier");up.disabled=index===0;up.addEventListener("click",()=>reorderCollections(index,index-1));
-      const down=document.createElement("button");down.type="button";down.className="collection-shelf-move";down.textContent="↓";down.setAttribute("aria-label","Move "+collection.name+" later");down.disabled=index===collections.length-1;down.addEventListener("click",()=>reorderCollections(index,index+1));
-      controls.append(hint,up,down);shelf.append(button,controls);grid.append(shelf);
+      shelf.addEventListener("drop", event => {
+        event.preventDefault();
+        shelf.classList.remove("collection-shelf-over");
+        const id = event.dataTransfer?.getData("text/plain");
+        const from = collections.findIndex(item => item.id === id);
+        if (from >= 0 && from !== sourceIndex) reorderCollections(from, sourceIndex);
+      });
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "collection-tile";
+      button.dataset.theme = collection.theme;
+      button.setAttribute("aria-label", "Open collection " + collection.name + ", " + collection.items.length + " stories");
+      const mosaic = document.createElement("span");
+      mosaic.className = "collection-mosaic";
+      const samples = collection.items.slice(0, 4).map(movieFor).filter(Boolean);
+      if (!samples.length) {
+        const mark = document.createElement("span");
+        mark.className = "collection-mosaic-empty";
+        mark.textContent = validIcon(collection.icon);
+        mosaic.append(mark);
+      } else samples.forEach(movie => {
+        const image = document.createElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.src = typeof art === "function" ? art(movie) : String(movie.poster || "");
+        image.onerror = () => image.remove();
+        mosaic.append(image);
+      });
+      const badge = document.createElement("span");
+      badge.className = "collection-cover-icon";
+      badge.textContent = validIcon(collection.icon);
+      mosaic.append(badge);
+      const copy = document.createElement("span");
+      copy.className = "collection-tile-copy";
+      const title = document.createElement("strong");
+      title.textContent = collection.name;
+      const meta = document.createElement("small");
+      meta.textContent = collection.items.length + (collection.items.length === 1 ? " story" : " stories") + " · " + themeLabel(collection.theme);
+      const description = document.createElement("small");
+      description.className = "collection-tile-description";
+      description.textContent = collection.description || "A personal shelf of stories";
+      copy.append(title, meta, description);
+      const arrow = document.createElement("span");
+      arrow.className = "collection-tile-arrow";
+      arrow.textContent = "↗";
+      button.append(mosaic, copy, arrow);
+      button.addEventListener("click", () => openCollection(collection.id));
+
+      const controls = document.createElement("div");
+      controls.className = "collection-shelf-controls";
+      controls.setAttribute("aria-label", "Controls for " + collection.name);
+      const pin = document.createElement("button");
+      pin.type = "button";
+      pin.className = "collection-shelf-pin";
+      pin.dataset.collectionPin = collection.id;
+      pin.textContent = collection.pinned ? "★" : "☆";
+      pin.setAttribute("aria-pressed", String(collection.pinned === true));
+      pin.setAttribute("aria-label", (collection.pinned ? "Unpin " : "Pin ") + collection.name);
+      pin.title = collection.pinned ? "Unpin collection" : "Pin collection";
+      pin.addEventListener("click", () => {
+        const previous = collection.pinned === true;
+        const result = pinTools.toggle(collections, collection.id);
+        if (!result) return;
+        if (!saveCollections()) {
+          collection.pinned = previous;
+          renderCollectionGrid();
+          return;
+        }
+        renderCollectionGrid();
+        Array.from(grid.querySelectorAll("[data-collection-pin]"))
+          .find(item => item.dataset.collectionPin === collection.id)?.focus({preventScroll:true});
+      });
+
+      const hint = document.createElement("span");
+      hint.className = "collection-shelf-hint";
+      hint.textContent = collection.pinned ? "Pinned shelf · reorder within group" : "Reorder shelf";
+      const group = pinTools.order(collections, false).filter(item => item.pinned === (collection.pinned === true));
+      const groupIndex = group.indexOf(collection);
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "collection-shelf-move";
+      up.textContent = "↑";
+      up.setAttribute("aria-label", "Move " + collection.name + " earlier");
+      up.disabled = groupIndex <= 0;
+      up.addEventListener("click", () => {
+        if (groupIndex > 0) reorderCollections(collections.indexOf(collection), collections.indexOf(group[groupIndex - 1]));
+      });
+      const down = document.createElement("button");
+      down.type = "button";
+      down.className = "collection-shelf-move";
+      down.textContent = "↓";
+      down.setAttribute("aria-label", "Move " + collection.name + " later");
+      down.disabled = groupIndex < 0 || groupIndex >= group.length - 1;
+      down.addEventListener("click", () => {
+        if (groupIndex >= 0 && groupIndex < group.length - 1) reorderCollections(collections.indexOf(collection), collections.indexOf(group[groupIndex + 1]));
+      });
+      controls.append(pin, hint, up, down);
+      shelf.append(button, controls);
+      grid.append(shelf);
     });
   }
 
   function reorderCollections(from, to) {
     if (from < 0 || to < 0 || from >= collections.length || to >= collections.length || from === to) return false;
     const activeLabel = document.activeElement?.getAttribute("aria-label");
-    const [item] = collections.splice(from, 1);
-    collections.splice(to, 0, item);
+    const next = pinTools.reorder(collections, collections[from]?.id, collections[to]?.id);
+    if (!next) return false;
+    collections = next;
     saveCollections();
     renderCollectionGrid();
     if (activeLabel) {
@@ -345,7 +454,7 @@
     const id = typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
       : "collection-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-    const created={id,name:clean,description:cleanDescription(description),theme:themes.includes(theme)?theme:"violet",icon:validIcon(icon),sort:"custom",createdAt:Date.now(),items:[]};
+    const created={id,name:clean,description:cleanDescription(description),theme:themes.includes(theme)?theme:"violet",icon:validIcon(icon),sort:"custom",pinned:false,createdAt:Date.now(),items:[]};
     collections.unshift(created);
     if(!saveCollections()){collections=collections.filter(item=>item.id!==id);render();return {ok:false,reason:"Could not save this collection on your device"}}
     render();
@@ -559,6 +668,10 @@
     saveCollections();
     render();
     if (typeof showToast === "function") showToast("Removed " + ids.length + " from " + collection.name);
+  });
+  $("collectionPinnedFilter")?.addEventListener("click", () => {
+    pinnedOnly = !pinnedOnly;
+    renderCollectionGrid();
   });
   $("collectionSort")?.addEventListener("change", event => {
     const collection = collections.find(item => item.id === activeCollectionId);
