@@ -1,0 +1,8 @@
+package io.storyspace.api;
+import io.storyspace.api.ApiDtos.*;import io.storyspace.reviews.*;import jakarta.validation.Valid;import org.springframework.http.HttpStatus;import org.springframework.security.access.prepost.PreAuthorize;import org.springframework.web.bind.annotation.*;import org.springframework.web.server.ResponseStatusException;import java.util.*;
+@RestController @RequestMapping("/api/admin/reviews") @PreAuthorize("hasRole('ADMIN')")
+public class AdminReviewController {
+ private final CommunityReviewRepository reviews;public AdminReviewController(CommunityReviewRepository r){reviews=r;}
+ @GetMapping public List<ReviewModerationDto> pending(){return reviews.findTop100ByStatusOrderByCreatedAtAsc("PENDING").stream().map(r->new ReviewModerationDto(r.getId(),r.getTitle().getId(),r.getTitle().getName(),r.getAuthor().getDisplayName(),r.getRating(),r.getBody(),r.getStatus(),r.getCreatedAt())).toList();}
+ @PatchMapping("/{id}") public ReviewModerationDto moderate(@PathVariable UUID id,@Valid @RequestBody ReviewModerationRequest request){CommunityReview review=reviews.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Review not found."));review.moderate(request.status());review=reviews.save(review);return new ReviewModerationDto(review.getId(),review.getTitle().getId(),review.getTitle().getName(),review.getAuthor().getDisplayName(),review.getRating(),review.getBody(),review.getStatus(),review.getCreatedAt());}
+}
