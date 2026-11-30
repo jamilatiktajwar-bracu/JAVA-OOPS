@@ -15,17 +15,30 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
         }
-        for (String column : new String[]{"resume_position_seconds", "duration_seconds", "last_played_at"}) {
+        for (String column : new String[]{"resume_position_seconds", "duration_seconds", "last_played_at", "public_visible"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
                 Integer.class, "user_library", column)).isEqualTo(1);
         }
+    }
+
+    @Test
+    void socialVisibilityColumnsDefaultToPrivate() {
+        assertThat(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+            Integer.class, "accounts", "public_profile")).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+            Integer.class, "accounts", "public_bio")).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            Integer.class, "community_reviews")).isEqualTo(1);
     }
 
     @Test
