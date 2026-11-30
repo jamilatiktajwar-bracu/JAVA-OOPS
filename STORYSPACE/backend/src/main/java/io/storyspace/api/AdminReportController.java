@@ -3,6 +3,8 @@ package io.storyspace.api;
 import io.storyspace.api.ApiDtos.*;
 import io.storyspace.reviews.*;
 import io.storyspace.notifications.NotificationService;
+import io.storyspace.service.CurrentAccount;
+import io.storyspace.accounts.Account;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,10 +20,11 @@ import java.util.UUID;
 public class AdminReportController {
     private final CommunityReviewReportRepository reports;
     private final NotificationService notifications;
+    private final CurrentAccount current;
+    private final ModerationEventRepository events;
 
-    public AdminReportController(CommunityReviewReportRepository reports, NotificationService notifications) {
-        this.reports = reports;
-        this.notifications = notifications;
+    public AdminReportController(CommunityReviewReportRepository reports, NotificationService notifications, CurrentAccount current, ModerationEventRepository events) {
+        this.reports = reports; this.notifications = notifications; this.current = current; this.events = events;
     }
 
     @GetMapping
@@ -39,11 +42,15 @@ public class AdminReportController {
         if (!"OPEN".equals(report.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This report has already been resolved.");
         }
+        Account moderator = current.require();
         if ("ACTIONED".equals(request.status())) {
             report.getReview().moderate("REJECTED");
         }
+        String previousReportStatus = report.getStatus();
         report.moderate(request.status());
         reports.save(report);
+        events.save(new ModerationEvent(moderator, "REVIEW_REPORT", report.getId(), request.status(), previousReportStatus, request.status(), null));
+        if ("ACTIONED".equals(request.status())) events.save(new ModerationEvent(moderator, "REVIEW", report.getReview().getId(), "REMOVED_AFTER_REPORT", "APPROVED", "REJECTED", report.getReason()));
         boolean actioned = "ACTIONED".equals(request.status());
         String notice = actioned
             ? "A moderator removed your review of " + report.getReview().getTitle().getName() + " from the public feed."
