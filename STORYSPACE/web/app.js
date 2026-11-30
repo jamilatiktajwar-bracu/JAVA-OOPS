@@ -1000,7 +1000,6 @@ function persistPlayerProgress(force=false){
       lastProgressSyncAt=Date.now();lastRemoteProgress=100;
       api("/library/"+encodeURIComponent(title.apiId)+"/progress",{method:"PATCH",body:{progressPercent:100,currentTime:video.duration,duration:video.duration}}).catch(()=>{});
     }
-    recordActivityEvent(title,"complete");persistLocalProfiles();
     return;
   }
   if(currentTime<2)return;

@@ -57,7 +57,7 @@
     const catalog=Array.isArray(options.catalog)?options.catalog:[];
     const history=Array.isArray(options.history)?options.history:[];
     const events=normalizeActivityLog(options.activityLog,history,now);
-    const legacy=!Array.isArray(options.activityLog);
+    const legacy=!Array.isArray(options.activityLog)||events.some(event=>event.legacy);
     const resumePoints=options.resumePoints&&typeof options.resumePoints==="object"?options.resumePoints:{};
     const byId=new Map();
     catalog.forEach(movie=>{
@@ -109,10 +109,14 @@
     };
     const currentGenres=mapGenres(inRange),previousGenres=mapGenres(previous);
     const topGenres=[...currentGenres.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name)).slice(0,4);
-    const genreMomentum=[...currentGenres.entries()].map(([key,current])=>{
-      const old=previousGenres.get(key)?.count||0,change=old===0?100:Math.round((current.count-old)/old*100);
-      return {name:current.name,current:current.count,previous:old,change,direction:old===0?"new":change>=20?"up":change<=-20?"down":"steady"};
-    }).sort((a,b)=>(b.current-b.previous)-(a.current-a.previous)||b.current-a.current).slice(0,3);
+    const genreKeys=new Set([...currentGenres.keys(),...previousGenres.keys()]);
+    const genreMomentum=[...genreKeys].map(key=>{
+      const current=currentGenres.get(key)||{name:previousGenres.get(key)?.name||key,count:0};
+      const old=previousGenres.get(key)?.count||0;
+      const change=old===0?100:Math.round((current.count-old)/old*100);
+      const direction=current.count===0?"down":old===0?"new":change>=20?"up":change<=-20?"down":"steady";
+      return {name:current.name,current:current.count,previous:old,change,direction};
+    }).sort((a,b)=>Math.abs(b.current-b.previous)-Math.abs(a.current-a.previous)||b.current-a.current).slice(0,3);
 
     const titleCounts=new Map();
     inRange.forEach(event=>{
@@ -213,7 +217,7 @@
           activity:records,privacy:"This file is generated from this device's local profile activity."},null,2);
         type="application/json;charset=utf-8";name="storyspace-viewing-insights.json";
       }
-      const blob=new Blob(["\ufeff",body],{type}),url=URL.createObjectURL(blob),link=doc.createElement("a");
+      const blob=new Blob([format==="csv"?"\ufeff":"",body],{type}),url=URL.createObjectURL(blob),link=doc.createElement("a");
       link.href=url;link.download=name;doc.body.append(link);link.click();link.remove();
       target.setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
@@ -335,7 +339,7 @@
     if(chartSwipe){
       let pointer=null;
       chartSwipe.addEventListener("pointerdown",event=>{
-        if(event.pointerType==="mouse"||event.target.closest("button"))return;
+        if(event.pointerType==="mouse")return;
         pointer={x:event.clientX,y:event.clientY};
       },{passive:true});
       chartSwipe.addEventListener("pointerup",event=>{
@@ -357,5 +361,5 @@
     render();
   }
 
-  return {summarize,normalizeActivityLog,timestamp,dayStamp,mount};
+  return {summarize,normalizeActivityLog,timestamp,dayStamp,csvCell,mount};
 });
