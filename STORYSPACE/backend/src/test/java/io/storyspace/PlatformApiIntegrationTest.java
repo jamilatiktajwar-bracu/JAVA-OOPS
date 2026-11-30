@@ -38,4 +38,32 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   mvc.perform(get("/api/subscriptions/me").header("Authorization",bearer)).andExpect(status().isOk()).andExpect(jsonPath("$.plan").value("PLUS"));
   mvc.perform(get("/api/admin/metrics").header("Authorization",bearer)).andExpect(status().isForbidden());
  }
+ @Autowired io.storyspace.accounts.AccountRepository accounts;
+ @Autowired io.storyspace.catalog.TitleRepository titles;
+ @Autowired io.storyspace.reviews.CommunityReviewRepository reviews;
+
+ @Test void reviewReportsAreAuthenticatedPrivateAndLimitedToOnePerMember()throws Exception{
+  String reviewerEmail="reviewer-"+System.nanoTime()+"@example.test";
+  String reporterEmail="reporter-"+System.nanoTime()+"@example.test";
+  MvcResult reviewerRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",reviewerEmail,"password","strong-password-123","displayName","Review Author")))).andExpect(status().isOk()).andReturn();
+  MvcResult reporterRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",reporterEmail,"password","strong-password-456","displayName","Concerned Member")))).andExpect(status().isOk()).andReturn();
+  String reviewerBearer="Bearer "+mapper.readTree(reviewerRegistration.getResponse().getContentAsString()).get("token").asText();
+  String reporterBearer="Bearer "+mapper.readTree(reporterRegistration.getResponse().getContentAsString()).get("token").asText();
+  var author=accounts.findByEmailIgnoreCase(reviewerEmail).orElseThrow();
+  var title=titles.findByPublishedTrueOrderByNameAsc().get(0);
+  var review=new io.storyspace.reviews.CommunityReview(author,title,4,"A thoughtful review worth checking.");
+  review.moderate("APPROVED");
+  review=reviews.save(review);
+  String reviewId=review.getId().toString();
+  String reportBody=mapper.writeValueAsString(java.util.Map.of("reason","Spam or misleading content"));
+  mvc.perform(post("/api/reviews/"+reviewId+"/reports").header("Authorization",reporterBearer).contentType(MediaType.APPLICATION_JSON).content(reportBody))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN"));
+  mvc.perform(post("/api/reviews/"+reviewId+"/reports").header("Authorization",reporterBearer).contentType(MediaType.APPLICATION_JSON).content(reportBody))
+   .andExpect(status().isConflict());
+  mvc.perform(post("/api/reviews/"+reviewId+"/reports").header("Authorization",reviewerBearer).contentType(MediaType.APPLICATION_JSON).content(reportBody))
+   .andExpect(status().isForbidden());
+  mvc.perform(get("/api/admin/reports").header("Authorization",reporterBearer))
+   .andExpect(status().isForbidden());
+ }
+
 }
