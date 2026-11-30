@@ -26,6 +26,7 @@ public class NETFLIX_SMOKE_TEST {
         testGenreRecommendationHistory();
         testRecommendationEngineNullUserPaths();
         testColdStartRecommendationLimit();
+        testColdStartWeightedRanking();
         testRecommendationHistoryEviction();
         testPlaylistCursorAndDurationSafety();
         testWatchPartyParticipationAndBoundaries();
@@ -685,6 +686,46 @@ public class NETFLIX_SMOKE_TEST {
             for (String title : titles) {
                 Movies.removeMovie(title);
             }
+        }
+    }
+
+    private static void testColdStartWeightedRanking() {
+        String suffix = Long.toString(System.nanoTime());
+        String preferredTitle = "Cold Start Preferred Language " + suffix;
+        String otherTitle = "Cold Start Other Language " + suffix;
+        try {
+            require(Movies.addMovie(preferredTitle, "ColdStartRanking", 90),
+                    "preferred-language cold-start title should be added");
+            require(Movies.addMovie(otherTitle, "ColdStartRanking", 90),
+                    "other-language cold-start title should be added");
+            Movies preferred = Movies.searchByTitle(preferredTitle)[0];
+            Movies other = Movies.searchByTitle(otherTitle)[0];
+            require(preferred.setRating(8.0) && other.setRating(8.0),
+                    "cold-start ranking test titles should receive equal ratings");
+            require(preferred.setReleaseYear(2026) && other.setReleaseYear(2026),
+                    "cold-start ranking test titles should receive valid release years");
+            preferred.setLanguage("Bangla");
+            other.setLanguage("English");
+
+            NETFLIX_USER user = new NETFLIX_USER("cold-start-weighted-" + suffix);
+            user.setPreferredLanguage("Bangla");
+            RecommendationEngine engine = new RecommendationEngine(user);
+            engine.setMinimumYear(2026);
+            require(engine.setRatingWeight(0.0)
+                    && engine.setPopularityWeight(0.0)
+                    && engine.setGenreWeight(0.0)
+                    && engine.setRecencyWeight(0.0),
+                    "cold-start ranking weights should be set to isolate language preference");
+
+            Movies[] direct = engine.getColdStartRecommendations(1);
+            require(direct.length == 1 && direct[0] == preferred,
+                    "cold-start helper should apply preferred-language scoring");
+            Movies[] primary = engine.recommend(1);
+            require(primary.length == 1 && primary[0] == preferred,
+                    "primary cold-start recommendation should use the shared weighted scorer");
+        } finally {
+            Movies.removeMovie(preferredTitle);
+            Movies.removeMovie(otherTitle);
         }
     }
 
