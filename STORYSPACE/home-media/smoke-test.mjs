@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { createConnection, createServer } from "node:net";
-import { access, mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -258,6 +258,39 @@ try{
  assert.equal(new Set(directResults.map(item=>item.id)).size,2,"parallel admin uploads receive distinct media IDs");
  const pendingAfterParallel=await (await fetch(base+"/admin/pending",{headers:adminHeaders})).json();
  assert.equal(pendingAfterParallel.length,2,"catalog lock preserves both parallel admin uploads");
+ // A long-running owner upload must keep its destination protected from orphan cleanup.
+ const mediaBeforeDirectStall=new Set(await readdir(media));
+ const directStallSocket=createConnection(port,"127.0.0.1");
+ let directStallFile="";
+ const directStallResponse=new Promise((resolve,reject)=>{
+  let responseText="";directStallSocket.on("data",chunk=>{responseText+=chunk.toString("utf8")});
+  directStallSocket.once("error",reject);directStallSocket.once("close",()=>resolve(responseText));
+ });
+ await new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{directStallSocket.destroy();reject(new Error("Timed out opening the stalled owner upload"))},5000);
+  directStallSocket.once("connect",()=>{
+   directStallSocket.write("POST /admin/upload?title=Stalled%20Owner&filename=stalled.mp4 HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\nContent-Type: application/octet-stream\\r\\nContent-Length: 8\\r\\nX-Storyspace-Admin-Token: "+admin+"\\r\\n\\r\\nabcd");
+   clearTimeout(timeout);resolve();
+  });
+  directStallSocket.once("error",error=>{clearTimeout(timeout);reject(error)});
+ });
+ for(let attempt=0;attempt<50;attempt++){
+  const names=await readdir(media);directStallFile=names.find(name=>/^([a-f0-9-]{36})\\.mp4$/i.test(name)&&!mediaBeforeDirectStall.has(name))||"";
+  if(directStallFile)break;
+  await new Promise(resolve=>setTimeout(resolve,20));
+ }
+ assert.ok(directStallFile,"direct owner upload has created its destination before the request body completes");
+ await utimes(path.join(media,directStallFile),expiredTime,expiredTime);
+ const directStallCleanup=await fetch(base+"/admin/maintenance/cleanup",{method:"POST",headers:adminHeaders});
+ assert.equal(directStallCleanup.status,200);
+ assert.equal((await directStallCleanup.json()).orphanedMedia,0,"orphan cleanup skips a direct upload protected by its session lock");
+ await access(path.join(media,directStallFile),"active owner upload destination survives cleanup despite an old timestamp");
+ directStallSocket.end("efgh");
+ const directStallHttp=await directStallResponse;
+ assert.match(directStallHttp,/HTTP\\/1\\.1 201/,"stalled owner upload completes after cleanup");
+ const directStallBody=directStallHttp.slice(directStallHttp.indexOf("\\r\\n\\r\\n")+4);
+ const directStallItem=JSON.parse(directStallBody);
+ assert.ok((await (await fetch(base+"/admin/pending",{headers:adminHeaders})).json()).some(item=>item.id===directStallItem.id),"completed direct upload is committed to the catalog");
  // Corrupt catalog entries must never become filesystem paths or public media.
  const catalogFile=path.join(temp,"catalog.json");
  const trustedCatalog=JSON.parse(await readFile(catalogFile,"utf8"));
