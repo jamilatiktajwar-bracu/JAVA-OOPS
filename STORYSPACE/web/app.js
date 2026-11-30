@@ -638,18 +638,19 @@ function renderProfilePrivacy(){
  const summary=$("profileActivitySummary"),clearHistory=$("clearWatchHistory"),clearList=$("clearMyUniverse");
  if(!summary||!activeLocalProfile)return;
  const history=Array.isArray(activeLocalProfile.history)?activeLocalProfile.history.length:0;
+ const activityCount=Array.isArray(activeLocalProfile.activityLog)?activeLocalProfile.activityLog.length:0;
  const watchlist=Array.isArray(activeLocalProfile.watchlist)?activeLocalProfile.watchlist.length:0;
  const resume=Object.keys(activeLocalProfile.resumePoints||{}).length;
  const snapshot=JSON.stringify({watchlist:activeLocalProfile.watchlist||[],history:activeLocalProfile.history||[],activityLog:activeLocalProfile.activityLog||[],resumePoints:activeLocalProfile.resumePoints||{},preferences:activeLocalProfile.preferences||{}});
  const bytes=new TextEncoder().encode(snapshot).length;
  const size=bytes<1024?bytes+" B":(bytes/1024).toFixed(1)+" KB";
- summary.textContent=history+" history · "+watchlist+" saved · "+resume+" resume · "+size+" local data";
- if(clearHistory)clearHistory.disabled=history===0;
+ summary.textContent=history+" history · "+activityCount+" events · "+watchlist+" saved · "+resume+" resume · "+size+" local data";
+ if(clearHistory)clearHistory.disabled=history===0&&activityCount===0;
  if(clearList)clearList.disabled=watchlist===0;
 }
 async function clearProfileWatchHistory(){
  if(!activeLocalProfile)return;
- if(!personalized.history.length){showToast("This profile has no watch history");renderProfilePrivacy();return}
+ if(!personalized.history.length&&!personalized.activityLog.length){showToast("This profile has no watch history");renderProfilePrivacy();return}
  if(activeLocalProfile.parentPin&&!(await verifyParentPin()))return;
  if(!window.confirm("Clear watch history for "+activeLocalProfile.name+"? This cannot be undone."))return;
  personalized.history=[];personalized.activityLog=[];activeLocalProfile.history=[];activeLocalProfile.activityLog=[];
