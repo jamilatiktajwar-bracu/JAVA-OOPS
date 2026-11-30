@@ -4,4 +4,5 @@ public interface ReviewHelpfulVoteRepository extends JpaRepository<ReviewHelpful
  boolean existsByReviewIdAndAccountId(UUID reviewId,UUID accountId);
  Optional<ReviewHelpfulVote> findByReviewIdAndAccountId(UUID reviewId,UUID accountId);
  long countByReviewId(UUID reviewId);
+ java.util.List<ReviewHelpfulVote> findByAccountIdOrderByCreatedAtDesc(UUID accountId);
 }

@@ -11,6 +11,7 @@ import java.util.UUID;
 
 public interface NotificationRepository extends JpaRepository<StoryspaceNotification, UUID> {
     List<StoryspaceNotification> findTop50ByRecipientIdOrderByCreatedAtDesc(UUID recipientId);
+    List<StoryspaceNotification> findByRecipientIdOrderByCreatedAtDesc(UUID recipientId);
     long countByRecipientIdAndReadAtIsNull(UUID recipientId);
     Optional<StoryspaceNotification> findByIdAndRecipientId(UUID id, UUID recipientId);
 
