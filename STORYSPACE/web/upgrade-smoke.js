@@ -632,3 +632,10 @@ const pagesDeploy=pagesWorkflow.match(/\n  deploy:\n([\s\S]*)$/);
 if(!pagesBuild||!pagesDeploy)throw Error("GitHub Pages workflow must separate artifact packaging and deployment jobs");
 if(!pagesBuild[1].includes("actions/upload-pages-artifact@"))throw Error("GitHub Pages build job must upload the deployable artifact");
 if(!/\n    needs: build\n/.test(pagesDeploy[0])||!pagesDeploy[1].includes("actions/deploy-pages@"))throw Error("GitHub Pages deploy job must wait for the artifact-producing build job");
+
+// Offline downloads can be managed as a local library without touching server originals.
+if(!h.includes('id="playerOfflineClearAll"')||!h.includes('id="playerOfflineLibraryStatus"'))throw Error("Offline player must expose local library status and clear-all controls");
+if(!offlinePlayer.includes("async function refreshOfflineLibrary()")||!offlinePlayer.includes('libraryClear?.addEventListener("click"'))throw Error("Offline library must report saved copies and expose clear-all behavior");
+if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includes("original media on the server will not be deleted"))throw Error("Clearing offline copies must only remove local cached media");
+if(!settingsCss.includes(".player-offline-library-status")||!settingsCss.includes(".player-offline-clear"))throw Error("Offline library controls need responsive player settings styles");
+if(!sw.includes("storyspace-shell-v137"))throw Error("Offline library UI update must invalidate the previous PWA shell cache");

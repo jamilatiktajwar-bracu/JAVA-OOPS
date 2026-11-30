@@ -120,3 +120,9 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 
 - Caption language preferences normalize underscore and hyphen locale tags and match regional variants (for example, `en` and `en-US`) when tracks are refreshed.
 - Explicitly choosing captions Off remains respected; unavailable saved languages safely fall back to Off rather than selecting an unrelated track.
+
+## Offline video library management
+
+- The preview player shows how many videos are saved for offline playback and their known combined size on this device.
+- **Clear all offline videos** removes only the local Cache Storage copies; it never deletes the server's original media.
+- Offline copies remain limited to 250 MB per video and are evicted by least-recent use when device storage needs recovery.

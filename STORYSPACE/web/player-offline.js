@@ -3,19 +3,41 @@
   const video=document.getElementById("previewVideo");
   const button=document.getElementById("playerOfflineToggle");
   const status=document.getElementById("playerOfflineStatus");
+  const libraryClear=document.getElementById("playerOfflineClearAll");
+  const libraryStatus=document.getElementById("playerOfflineLibraryStatus");
   if(!video||!button||!status||!("caches" in window))return;
   const CACHE="storyspace-offline-media-v1",MAX_BYTES=250*1024*1024;
   let sourceUrl="",objectUrl="",busy=false,switching=false;
   const currentUrl=()=>{try{const value=sourceUrl||video.currentSrc||video.src;const url=new URL(value,location.href);return /^https:$/.test(url.protocol)||url.origin===location.origin?url.href:""}catch{return ""}};
   const announce=value=>{status.textContent=value};
+  const formatBytes=bytes=>{let value=Math.max(0,Number(bytes)||0),unit=0;const units=["B","KB","MB","GB"];while(value>=1024&&unit<units.length-1){value/=1024;unit++}return value.toFixed(unit===0?0:1)+" "+units[unit]};
   async function cacheFor(url){const cache=await caches.open(CACHE);return{cache,response:await cache.match(url)}}
+  async function refreshOfflineLibrary(){
+    if(!libraryClear||!libraryStatus)return;
+    try{
+      const cache=await caches.open(CACHE),requests=await cache.keys();
+      let bytes=0,knownSizes=0;
+      for(const request of requests){
+        const response=await cache.match(request),size=Number(response?.headers.get("content-length"));
+        if(Number.isSafeInteger(size)&&size>0){bytes+=size;knownSizes++}
+      }
+      libraryClear.hidden=requests.length===0;
+      libraryClear.disabled=busy||requests.length===0;
+      if(!requests.length)libraryStatus.textContent="No offline videos saved on this device.";
+      else libraryStatus.textContent=requests.length+" saved offline video"+(requests.length===1?"":"s")+" · "+formatBytes(bytes)+(knownSizes===requests.length?"":" known size")+" on this device.";
+    }catch{
+      libraryClear.hidden=true;
+      libraryStatus.textContent="Offline storage details are unavailable in this browser.";
+    }
+  }
   async function sync(){
-    if(busy)return;
     const url=currentUrl();
-    button.disabled=!url;
-    if(!url){button.textContent="Save offline";announce("Offline copies require a secure media URL.");return}
+    button.disabled=busy||!url;
+    if(busy){await refreshOfflineLibrary();return}
+    if(!url){button.textContent="Save offline";announce("Offline copies require a secure media URL.");await refreshOfflineLibrary();return}
     try{const {response}=await cacheFor(url);button.textContent=response?"Remove offline copy":"Save for offline";announce(response?"Saved on this device · available without a connection":"Save this video on this device for offline playback.");}
     catch{button.disabled=true;announce("Offline storage is unavailable in this browser.")}
+    await refreshOfflineLibrary();
   }
   async function touchCached(cache,url,response){
     const headers=new Headers(response.headers);headers.set("x-storyspace-cached-at",String(Date.now()));
@@ -87,6 +109,19 @@
     if(busy)return;busy=true;button.disabled=true;
     try{const url=currentUrl();const {cache,response}=await cacheFor(url);if(response){await cache.delete(url);announce("Offline copy removed from this device");}else await saveOffline();}
     catch(error){announce(error.message||"Could not update the offline copy");}
+    finally{busy=false;await sync()}
+  });
+  libraryClear?.addEventListener("click",async()=>{
+    if(busy)return;
+    try{
+      const cache=await caches.open(CACHE),requests=await cache.keys();
+      if(!requests.length){await refreshOfflineLibrary();return}
+      if(!window.confirm("Remove all "+requests.length+" saved offline videos from this device? The original media on the server will not be deleted."))return;
+      busy=true;button.disabled=true;libraryClear.disabled=true;
+      let removed=0;
+      for(const request of requests)if(await cache.delete(request))removed++;
+      announce("Removed "+removed+" offline video"+(removed===1?"":"s")+" from this device.");
+    }catch(error){announce(error.message||"Could not clear saved offline videos.")}
     finally{busy=false;await sync()}
   });
   video.addEventListener("play",()=>{if(!navigator.onLine)return;const url=currentUrl();if(url)cacheFor(url).then(({cache,response})=>response?touchCached(cache,url,response):null).catch(()=>{})});
