@@ -648,3 +648,6 @@ if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includ
 if(!offlinePlayer.includes('x-storyspace-cached-bytes'))throw Error("Offline cache must retain reliable local byte-size metadata");
 if(!settingsCss.includes(".player-offline-entry")||!settingsCss.includes(".player-offline-library{grid-column:1/-1}"))throw Error("Offline video list needs a responsive, scrollable layout");
 if(!sw.includes("storyspace-shell-v138"))throw Error("Offline library update must invalidate the previous PWA shell cache");
+
+const offlineRuntimeSmoke=read("player-offline-smoke.js");
+for(const token of ["OfflineCacheMock","FakeElement","individual offline removal","clear all is cancellation-safe","URLs and query strings are not rendered"])if(!offlineRuntimeSmoke.includes(token))throw Error("Offline player runtime regression coverage missing: "+token);

@@ -34,6 +34,7 @@ jobs:
           node --check STORYSPACE/web/player-shortcuts.js
           node --check STORYSPACE/web/player-settings.js
           node --check STORYSPACE/web/player-offline.js
+          node --check STORYSPACE/web/player-offline-smoke.js
           node --check STORYSPACE/web/native-bridge.js
           node --check STORYSPACE/web/sw.js
           node --check STORYSPACE/web/player-next.js
@@ -52,6 +53,7 @@ jobs:
           node --check STORYSPACE/home-media/server.mjs
           node --check STORYSPACE/home-media/smoke-test.mjs
           node STORYSPACE/home-media/smoke-test.mjs
+          node STORYSPACE/web/player-offline-smoke.js
           node STORYSPACE/web/upgrade-smoke.js
       - name: Platform configuration smoke checks
         run: node STORYSPACE/platforms/check-platform-config.js
