@@ -982,8 +982,8 @@ if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<175||!sw.includes("./
 // Personal Journal Hub and Creator Studio Quality Gate.
 const journalHubSource=read("journal-hub.js"),journalHubStyles=read("journal-hub.css"),journalSource=read("story-journal.js"),creatorStudioSource=read("creator-studio.js");
 if(!h.includes('id="storyJournalHub"')||!h.includes('id="storyJournalHubSearch"')||!h.includes('id="storyJournalHubMood"')||!h.includes('src="journal-hub.js"')||!h.includes('href="journal-hub.css"'))throw Error("Journal Hub is not wired into the homepage");
-for(const token of ["filterJournalEntries","summarizeJournal","storyspace:journal-updated","Open story","show more"])if(!journalHubSource.includes(token)&&!journalSource.includes(token))throw Error("Journal Hub workflow missing: "+token);
+for(const token of ["filterJournalEntries","summarizeJournal","storyspace:journal-updated","Open story","storyJournalHubMore"])if(!journalHubSource.includes(token)&&!journalSource.includes(token))throw Error("Journal Hub workflow missing: "+token);
 for(const token of [".journal-hub-stats",".journal-hub-tools",".journal-hub-entry","max-width:680px","prefers-reduced-motion"])if(!journalHubStyles.includes(token))throw Error("Journal Hub responsive styles missing: "+token);
 if(!h.includes('id="creatorStudioValidate"')||!h.includes('id="creatorStudioPreviewContent"')||!h.includes('id="creatorStudioValidation"'))throw Error("Creator Studio quality gate markup is missing");
 for(const token of ["validateFields","safeHttpUrl","options.ready","creatorStudioValidate","storyspace:profile-updated"])if(!creatorStudioSource.includes(token))throw Error("Creator Studio validation/profile workflow missing: "+token);
-if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<178||!sw.includes("./journal-hub.js")||!sw.includes("./journal-hub.css"))throw Error("Journal Hub must invalidate the PWA shell at v178");
+if(!sw.includes("storyspace-shell-v178")||!sw.includes("./journal-hub.js")||!sw.includes("./journal-hub.css"))throw Error("Journal Hub must invalidate the PWA shell at v178");
