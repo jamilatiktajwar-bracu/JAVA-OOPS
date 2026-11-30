@@ -798,3 +798,18 @@ for (const token of ["genre mix", "runtime estimate", "reset"]) if (!collectionI
 for (const token of [".collection-insights", ".collection-insight", "max-width:440px"]) if (!collectionInsightsCss.includes(token)) throw Error("Collection insight responsive styling missing: " + token);
 if (!universeStatusCss.includes(".universe-status-filter")) throw Error("Universe status filter styling missing");
 if (activeShellVersion < 160) throw Error("Universe status and collection insights upgrades must invalidate the PWA shell");
+
+
+// My Universe pulse quick filters, live counts and average watch progress.
+const universePulseSource = read("universe-pulse.js");
+const universePulseRuntime = read("universe-pulse-smoke.js");
+const universePulseStyles = read("universe-pulse.css");
+if (!h.includes('id="universePulse"') || !h.includes('id="universePulseProgressTrack"')) throw Error("My Universe pulse summary UI is missing");
+if (!h.includes('<script src="universe-pulse.js"></script>') || !sw.includes('"./universe-pulse.js"')) throw Error("My Universe pulse controller is not in the online/offline shell");
+if (!h.includes('href="universe-pulse.css"') || !sw.includes('"./universe-pulse.css"')) throw Error("My Universe pulse stylesheet is not in the online/offline shell");
+if (!a.includes('storyspace:universe-rendered') || !a.includes('saved:savedMovies,visible:universeItems,status')) throw Error("My Universe pulse render event is missing");
+for (const token of ['data-universe-status="all"', 'data-universe-status="continue"', 'data-universe-status="unstarted"', 'data-universe-status="finished"', 'aria-pressed="true"']) if (!h.includes(token)) throw Error("Quick watch-status filter UI is missing: " + token);
+for (const token of ["averageProgress", "watched", "aria-valuetext", "storyspace:universe-rendered", "select.dispatchEvent"]) if (!universePulseSource.includes(token)) throw Error("Universe pulse behavior missing: " + token);
+for (const token of ["status counts", "average progress", "quick filter", "dropdown sync", "empty state"]) if (!universePulseRuntime.includes(token)) throw Error("Universe pulse runtime coverage missing: " + token);
+for (const token of [".universe-pulse", ".universe-pulse-filter", ".universe-pulse-track", "max-width:460px", "prefers-reduced-motion"]) if (!universePulseStyles.includes(token)) throw Error("Universe pulse responsive/accessibility styles missing: " + token);
+if (activeShellVersion < 161) throw Error("Universe pulse UI must invalidate the PWA shell cache");

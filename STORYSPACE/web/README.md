@@ -243,3 +243,8 @@ My Universe now supports All progress, Continue watching, Not started and Finish
 ### Collection insights
 
 Each collection detail view now summarizes saved stories, distinct genres, titles in progress, completed titles and estimated total runtime when runtime metadata is available. The insight strip updates with the collection and clears when the detail view closes. PWA shell cache v160 includes both upgrades and their responsive styles.
+
+
+### My Universe pulse and quick filters
+
+The My Universe header now includes live counts for all saved stories, not started, in progress and finished. Each count is a one-tap filter and stays synchronized with the existing watch-status dropdown. An accessible progress bar shows average watch progress across the saved library and the number of titles with viewing activity. The compact pulse layout adapts to phones and respects reduced-motion preferences. PWA shell cache v161 includes the new controller and stylesheet.
