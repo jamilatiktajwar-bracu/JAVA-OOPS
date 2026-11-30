@@ -150,7 +150,6 @@ try{
  const afterDisconnect=await fetch(base+"/api/uploads/"+session.uploadId,{headers});
  assert.equal(afterDisconnect.status,200,"server completes rollback after a disconnected chunk");
  assert.equal((await afterDisconnect.json()).offset,8,"aborted short body does not advance the resumable offset");
- assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");;
  assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");
  assert.equal((await (await fetch(base+"/api/uploads/"+session.uploadId,{headers})).json()).offset,8,"aborted short body does not advance the resumable offset");
  // Cleanup must skip a stale-looking upload while a chunk request owns its session lock.
