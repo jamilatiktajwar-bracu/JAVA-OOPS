@@ -170,6 +170,44 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   if(isReviewVisible(title.getId().toString(),reviewId))throw new AssertionError("Actioned review must no longer be public.");
  }
 
+ @Test void accountDataExportIncludesCloudDataAndNeverLeaksAnotherAccount()throws Exception{
+  mvc.perform(get("/api/profile/export")).andExpect(status().is4xxClientError());
+  String ownerEmail="export-owner-"+System.nanoTime()+"@example.test";
+  String reporterEmail="export-reporter-"+System.nanoTime()+"@example.test";
+  MvcResult ownerRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("email",ownerEmail,"password","strong-password-123","displayName","Data Owner"))))
+   .andExpect(status().isOk()).andReturn();
+  MvcResult reporterRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("email",reporterEmail,"password","strong-password-456","displayName","Data Reporter"))))
+   .andExpect(status().isOk()).andReturn();
+  String ownerBearer="Bearer "+mapper.readTree(ownerRegistration.getResponse().getContentAsString()).path("token").asText();
+  String reporterBearer="Bearer "+mapper.readTree(reporterRegistration.getResponse().getContentAsString()).path("token").asText();
+  var title=titles.findByPublishedTrueOrderByNameAsc().get(0);
+  mvc.perform(put("/api/library/"+title.getId()).header("Authorization",ownerBearer)).andExpect(status().isOk());
+  mvc.perform(patch("/api/library/"+title.getId()+"/rating").header("Authorization",ownerBearer)
+   .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("rating",5)))).andExpect(status().isOk());
+  mvc.perform(post("/api/reviews/title/"+title.getId()).header("Authorization",ownerBearer)
+   .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("rating",5,"body","An export test review.")))).andExpect(status().isOk());
+  var owner=accounts.findByEmailIgnoreCase(ownerEmail).orElseThrow();
+  var ownReview=reviews.findByAuthorIdAndTitleId(owner.getId(),title.getId()).orElseThrow();
+  ownReview.moderate("APPROVED");reviews.save(ownReview);
+  mvc.perform(post("/api/reviews/"+ownReview.getId()+"/reports").header("Authorization",reporterBearer)
+   .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("reason","Please review this export test content"))))
+   .andExpect(status().isOk());
+  var ownerExport=mvc.perform(get("/api/profile/export").header("Authorization",ownerBearer))
+   .andExpect(status().isOk()).andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")))
+   .andExpect(jsonPath("$.account.email").value(ownerEmail))
+   .andExpect(jsonPath("$.library.length()").value(1)).andExpect(jsonPath("$.library[0].userRating").value(5))
+   .andExpect(jsonPath("$.reviews.length()").value(1)).andExpect(jsonPath("$.reviews[0].body").value("An export test review."))
+   .andExpect(jsonPath("$.reportsOnMyReviews.length()").value(1)).andReturn();
+  JsonNode exported=mapper.readTree(ownerExport.getResponse().getContentAsString());
+  if(exported.path("account").has("passwordHash")||exported.path("account").has("password"))throw new AssertionError("Account export must never include credential material.");
+  mvc.perform(get("/api/profile/export").header("Authorization",reporterBearer))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.account.email").value(reporterEmail))
+   .andExpect(jsonPath("$.library.length()").value(0)).andExpect(jsonPath("$.reviews.length()").value(0))
+   .andExpect(jsonPath("$.reportsFiled.length()").value(1)).andExpect(jsonPath("$.reportsOnMyReviews.length()").value(0));
+ }
+
  @Test void reviewReportLimitAppliesAcrossDifferentReviewsInRollingDay()throws Exception{
   String authorEmail="limit-author-"+System.nanoTime()+"@example.test";
   String reporterEmail="limit-reporter-"+System.nanoTime()+"@example.test";
