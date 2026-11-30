@@ -149,8 +149,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   String adminEmail="moderator-"+System.nanoTime()+"@example.test";
   MvcResult adminRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",adminEmail,"password","strong-password-987","displayName","Community Moderator")))).andExpect(status().isOk()).andReturn();
   var admin=accounts.findByEmailIgnoreCase(adminEmail).orElseThrow();admin.setRole("ADMIN");accounts.save(admin);
-  String adminBearer="Bearer "+mapper.readTree(adminRegistration.getResponse().getContentAsString()).get("token").asText();
-    .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("status","ACTIONED")))).andExpect(status().isOk());
+  mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",adminBearer).contentType(MediaType.APPLICATION_JSON)
+   .content(mapper.writeValueAsString(java.util.Map.of("status","ACTIONED"))))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIONED"));
    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIONED"));
   mvc.perform(get("/api/admin/moderation/events").header("Authorization",adminBearer))
    .andExpect(status().isOk()).andExpect(jsonPath("$[0].moderatorName").value("Community Moderator"))
@@ -240,7 +241,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
    .andExpect(status().isOk()).andReturn();
   String reportId=mapper.readTree(report.getResponse().getContentAsString()).path("id").asText();
   mvc.perform(patch("/api/admin/reports/"+reportId).header("Authorization",ownerBearer)
-   .contentType(MediaType.APPLICATION_JSON).content("{\\"status\\":\\"ACTIONED\\"}")).andExpect(status().isOk());
+   .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("status","ACTIONED")))).andExpect(status().isOk());
   mvc.perform(delete("/api/profile").header("Authorization",ownerBearer).contentType(MediaType.APPLICATION_JSON)
    .content(mapper.writeValueAsString(java.util.Map.of("password","incorrect-password")))).andExpect(status().isUnauthorized());
   mvc.perform(get("/api/profile").header("Authorization",ownerBearer)).andExpect(status().isOk());
