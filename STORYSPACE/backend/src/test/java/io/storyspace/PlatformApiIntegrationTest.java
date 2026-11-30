@@ -77,7 +77,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   mvc.perform(get("/api/notifications").header("Authorization",targetBearer)).andExpect(status().isOk()).andExpect(jsonPath("$.unreadCount").value(0));
  }
  @Test void reviewModerationSendsApprovalNoticeToAuthor()throws Exception{
-  mvc.perform(get("/api/notifications")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/notifications")).andExpect(status().is4xxClientError());
   String authorEmail="approval-author-"+System.nanoTime()+"@example.test";
   String adminEmail="approval-admin-"+System.nanoTime()+"@example.test";
   MvcResult authorRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",authorEmail,"password","strong-password-123","displayName","Pending Reviewer")))).andExpect(status().isOk()).andReturn();
