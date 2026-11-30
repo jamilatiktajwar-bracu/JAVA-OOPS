@@ -18,9 +18,9 @@ Set \`BOOTSTRAP_ADMIN_EMAIL\` and \`BOOTSTRAP_ADMIN_PASSWORD\` before startup to
 - Catalog: \`GET /api/catalog\`, \`/featured\`, \`/for-you\`, \`/search?q=\`
 - Personal library: \`GET /api/library\`, \`PUT/DELETE /api/library/{titleId}\`, progress and rating PATCH; progress accepts \`progressPercent\` plus optional \`currentTime\`/\`duration\` seconds for cross-device resume. Visibility PATCH is opt-in per saved title.
 - Social: \`GET /api/social/profiles?q=\`, \`GET /api/social/profiles/{id}\`, \`PUT /api/social/profile\`, follow/unfollow and following routes. Profiles and individual saved titles are private until explicitly shared.
-- Reviews: `GET /api/reviews/title/{titleId}`, `POST /api/reviews/title/{titleId}`, helpful toggle, author delete, and `POST /api/reviews/{reviewId}/reports`. Members can report a published review once; reports are private to moderators.
+- Reviews: `GET /api/reviews/title/{titleId}`, `POST /api/reviews/title/{titleId}`, helpful toggle, author delete, and `POST /api/reviews/{reviewId}/reports`. Members can report a published review once, with a limit of five reports per rolling 24 hours; reports are private to moderators.
 - Notifications: `GET /api/notifications`, `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`. The inbox is private to the signed-in account and covers new followers and review/report moderation outcomes.
-- Admin: catalog create/delete, review moderation at `GET/PATCH /api/admin/reviews`, report moderation at `GET/PATCH /api/admin/reports`, metrics (role protected). Dismissing a report keeps a review published; actioning it rejects the review so it leaves the public feed.
+- Admin: catalog create/delete, review moderation at `GET/PATCH /api/admin/reviews`, report moderation at `GET/PATCH /api/admin/reports`, metrics and the read-only moderation history at `GET /api/admin/moderation/events` (role protected). Dismissing a report keeps a review published; actioning it rejects the review so it leaves the public feed. Moderator actions are recorded with the moderator, target, status change and timestamp.
 - Membership: plans, current, activate and cancel (demo only)
 - Media: preview sample, playback entitlement placeholder
 
@@ -32,7 +32,7 @@ H2 file storage remains the zero-setup local default. PostgreSQL is also support
 - \`JPA_DDL_AUTO=validate\` after a reviewed schema migration has been applied
 - Optional pool tuning: \`DB_POOL_SIZE\`, \`DB_POOL_MIN_IDLE\`, \`DB_CONNECTION_TIMEOUT_MS\`, and \`DB_VALIDATION_TIMEOUT_MS\`
 
-For local development, leave \`DATABASE_DRIVER\` unset and H2 is selected automatically. H2 console remains disabled. Flyway applies versioned migrations from \`src/main/resources/db/migration\` on startup for H2 and PostgreSQL; Hibernate validates the resulting schema by default. Migration V3 adds private-by-default social profile visibility, per-title public visibility, follows, moderated reviews and helpful votes. Migration V4 adds one-report-per-member review flags and the admin report queue. Migration V5 adds private per-account notifications and unread/read state. Review and back up production data before deploying migrations.
+For local development, leave \`DATABASE_DRIVER\` unset and H2 is selected automatically. H2 console remains disabled. Flyway applies versioned migrations from \`src/main/resources/db/migration\` on startup for H2 and PostgreSQL; Hibernate validates the resulting schema by default. Migration V3 adds private-by-default social profile visibility, per-title public visibility, follows, moderated reviews and helpful votes. Migration V4 adds one-report-per-member review flags and the admin report queue. Migration V5 adds private per-account notifications and unread/read state. Migration V6 adds the append-only moderation event log and a report-rate query index. Review and back up production data before deploying migrations.
 
 ## Recommendation ranking
 The account recommendation endpoint blends preferred genres, moods and languages with saved-title ratings. Repeated positive/negative genre signals are bounded so a single rating cannot dominate the feed.
