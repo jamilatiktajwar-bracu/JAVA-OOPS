@@ -144,3 +144,12 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - Shared links open the matching catalog title directly in its details view. API-backed IDs and built-in demo IDs use distinct link tokens to avoid collisions.
 - Deep links respect Kids Mode visibility; a title hidden by the active age guide will not be opened.
 - The share control works without an account and preserves unrelated URL query settings, including TV mode.
+
+
+## Story comparison
+
+- Add up to three movies or series to a temporary comparison tray from the story details view.
+- Compare format, release year, genres, audience rating, score, runtime, language, watch progress and Storyspace original status side by side.
+- Built-in catalog IDs and backend catalog IDs use separate keys so they cannot collide.
+- Comparison is device-session only; it does not modify account data or send anything to the backend.
+- The comparison view rechecks the active profile's Kids Mode rules before showing selected titles.
