@@ -986,7 +986,7 @@ for(const token of ["filterJournalEntries","summarizeJournal","storyspace:journa
 for(const token of [".journal-hub-stats",".journal-hub-tools",".journal-hub-entry","max-width:680px","prefers-reduced-motion"])if(!journalHubStyles.includes(token))throw Error("Journal Hub responsive styles missing: "+token);
 if(!h.includes('id="creatorStudioValidate"')||!h.includes('id="creatorStudioPreviewContent"')||!h.includes('id="creatorStudioValidation"'))throw Error("Creator Studio quality gate markup is missing");
 for(const token of ["validateFields","safeHttpUrl","options.ready","creatorStudioValidate","storyspace:profile-updated"])if(!creatorStudioSource.includes(token))throw Error("Creator Studio validation/profile workflow missing: "+token);
-if(!sw.includes("storyspace-shell-v179")||!sw.includes("./journal-hub.js")||!sw.includes("./journal-hub.css"))throw Error("Journal Hub must invalidate the PWA shell at v178");
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<179||!sw.includes("./journal-hub.js")||!sw.includes("./journal-hub.css"))throw Error("Journal Hub must invalidate the PWA shell at v179 or later");
 
 
 // Journal curation, creator readiness scoring and transparent sync status.
@@ -1002,7 +1002,7 @@ if(!h.includes('id="ssNetworkSyncMeta"')||!a.includes("lastSuccessfulSyncAt.")||
 
 // Public profile cards, local identity palettes and mobile page-swipe affordances.
 const mobileSwipeSource=read("mobile-swipe-tools.js"),mobileSwipeTests=read("mobile-swipe-tools-smoke.js"),profileDiscovery=read("social-discovery-tools.js");
-if(!h.includes("mobile-swipe-tools.js")||!sw.includes("./mobile-swipe-tools.js")||!h.includes("storyspace-shell-v180"))throw Error("Mobile swipe helper must load online/offline in shell v180");
+if(!h.includes("mobile-swipe-tools.js")||!sw.includes("./mobile-swipe-tools.js")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<180)throw Error("Mobile swipe helper must load online/offline in shell v180 or later");
 for(const token of ["shouldTrack","function direction","function nextView"])if(!mobileSwipeSource.includes(token))throw Error("Mobile swipe gesture rules missing: "+token);
 for(const token of ["route bounds","interactive-target exclusions"])if(!mobileSwipeTests.includes(token))throw Error("Mobile swipe regression coverage missing: "+token);
 for(const token of ["profileSummary","sort===","joined"])if(!profileDiscovery.includes(token))throw Error("Public profile metadata and recent sort missing: "+token);
