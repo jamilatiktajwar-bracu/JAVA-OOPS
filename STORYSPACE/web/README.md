@@ -128,6 +128,7 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - Cache writes, individual removals, quota eviction, and clear-all use one exclusive browser lock so concurrent tabs cannot recreate or evict entries mid-operation.
 - Safe cache management requires a browser with the Web Locks API; saved videos remain readable when write coordination is unavailable.
 - Offline copies remain limited to 250 MB per video and are evicted by least-recent use when device storage needs recovery. A new video that cannot fit by itself is rejected before any existing saved copy is removed.
+- Service-worker activation preserves the dedicated offline-media cache, so installing a new PWA shell does not delete saved offline videos.
 
 
 ## Display and accessibility upgrades

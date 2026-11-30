@@ -1,0 +1,34 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+
+(async()=>{
+  const listeners=new Map(),deleted=[];
+  let claimed=false,skippedWaiting=false;
+  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v142","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
+  const caches={keys:async()=>[...names],delete:async name=>{deleted.push(name);return true}};
+  const self={
+    addEventListener:(type,listener)=>listeners.set(type,listener),
+    skipWaiting:async()=>{skippedWaiting=true},
+    clients:{claim:async()=>{claimed=true}}
+  };
+  const source=fs.readFileSync(path.join(__dirname,"sw.js"),"utf8");
+  vm.runInNewContext(source,{self,caches,Promise,URL,Response,fetch:async()=>new Response("")},{filename:"sw.js"});
+  const activate=listeners.get("activate");
+  assert.equal(typeof activate,"function","service worker must register an activate handler");
+  let activation;
+  activate({waitUntil(promise){activation=promise}});
+  await activation;
+  assert.equal(claimed,true,"new service worker should claim existing clients after activation");
+  assert.equal(skippedWaiting,false,"activation must not unexpectedly trigger install-time skipWaiting");
+  assert.equal(deleted.includes("storyspace-shell-v140"),true,"previous shell caches should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v141"),true,"previous shell caches should be removed");
+  assert.equal(deleted.includes("storyspace-runtime-v2"),true,"obsolete runtime caches should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v142"),false,"active shell cache must survive activation");
+  assert.equal(deleted.includes("storyspace-runtime-v3"),false,"active runtime cache must survive activation");
+  assert.equal(deleted.includes("storyspace-offline-media-v1"),false,"offline media must survive a service-worker update");
+  assert.equal(deleted.includes("another-app-cache"),false,"unrelated application caches must not be touched");
+  process.stdout.write("Storyspace service-worker runtime tests passed: old shell/runtime cleanup, current cache preservation, offline media retention and client claiming.\n");
+})().catch(error=>{console.error(error);process.exitCode=1});

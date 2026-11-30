@@ -1,6 +1,7 @@
 const CACHE_PREFIX = "storyspace-";
-const SHELL_CACHE = "storyspace-shell-v141";
+const SHELL_CACHE = "storyspace-shell-v142";
 const RUNTIME_CACHE = "storyspace-runtime-v3";
+const OFFLINE_MEDIA_CACHE = "storyspace-offline-media-v1";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./enhancements.css", "./enhancements.js", "./cinematic.css", "./cinematic.js",
   "./player-gestures.css", "./player-gestures.js", "./player-shortcuts.css", "./player-shortcuts.js", "./player-settings.css", "./player-settings.js", "./player-offline.js", "./tv-navigation.js", "./player-next.js", "./player-mini.js", "./player-queue.js", "./player-ux.js", "./player-controls.js", "./player-resilience.js", "./player-media-info.js", "./player-playback-diagnostics.js", "./player-resilience.css", "./player-controls.css", "./interaction-polish.css", "./watch-later.css", "./watch-later.js", "./resume-hub.css", "./resume-hub.js", "./command-palette.css", "./command-palette.js", "./quick-discovery.css", "./quick-discovery.js", "./media-uploads.js", "./collections.css", "./collections.js", "./native-bridge.js",
@@ -27,7 +28,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys
-        .filter(key => key.startsWith(CACHE_PREFIX) && ![SHELL_CACHE, RUNTIME_CACHE].includes(key))
+        .filter(key => key.startsWith(CACHE_PREFIX) && ![SHELL_CACHE, RUNTIME_CACHE, OFFLINE_MEDIA_CACHE].includes(key))
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );

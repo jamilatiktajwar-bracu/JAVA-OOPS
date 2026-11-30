@@ -659,3 +659,6 @@ const tvRuntimeSmoke=read("tv-navigation-smoke.js");
 for(const token of ["D-pad arrows should move to the nearest spatial neighbor","navigation should wrap at the directional edge","text inputs must retain arrow-key editing","hidden, inert and disconnected controls must be skipped","reduced-motion focus scrolling must be immediate"])if(!tvRuntimeSmoke.includes(token))throw Error("TV navigation runtime coverage missing: "+token);
 
 for(const token of ["#subscriptionBackdrop:not([hidden])","#adminBackdrop:not([hidden])","#authBackdrop:not([hidden])","#preferencesBackdrop:not([hidden])","el.getAttribute(\"aria-disabled\")!==\"true\"","const wrap=list.filter(el=>el!==current)"])if(!a.includes(token))throw Error("Native Android TV navigation improvement missing: "+token);
+if(!sw.includes('const OFFLINE_MEDIA_CACHE = "storyspace-offline-media-v1"')||!sw.includes("![SHELL_CACHE, RUNTIME_CACHE, OFFLINE_MEDIA_CACHE].includes(key)"))throw Error("Service-worker activation must preserve offline media downloads");
+if(!read("sw-smoke.js").includes("offline media must survive a service-worker update"))throw Error("Offline media cache activation regression test missing");
+if(!sw.includes("storyspace-shell-v142"))throw Error("Offline cache preservation change must update the PWA shell");
