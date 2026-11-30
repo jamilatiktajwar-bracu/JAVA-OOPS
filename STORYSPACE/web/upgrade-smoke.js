@@ -568,7 +568,7 @@ if(!offlinePlayer.includes('x-storyspace-cached-at'))throw Error("Offline cache 
 if(!offlinePlayer.includes('error?.name!=="QuotaExceededError"'))throw Error("Quota errors must trigger a single safe eviction retry");
 if(!offlinePlayer.includes('Math.min(500*1024*1024,quota*.35)'))throw Error("Offline cache must enforce a bounded per-origin storage budget");
 
-if(!offlinePlayer.includes("await cache.delete(url)"))throw Error("Offline copies must be removable from device storage");
+if(!offlinePlayer.includes("async function removeOfflineEntry(url)")||!offlinePlayer.includes("return cache.delete(url)"))throw Error("Offline copies must be removable from device storage");
 if(!offlinePlayer.includes('window.addEventListener("offline",()=>switchToCached()'))throw Error("Player must recover from a network loss using a saved copy");
 if(!offlinePlayer.includes('window.addEventListener("online",restoreNetwork)'))throw Error("Player must restore the network stream after connectivity returns");
 if(!offlinePlayer.includes("if(switching)return;if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=\"\"}"))throw Error("Offline blob URLs must be released when the player closes or changes source");
