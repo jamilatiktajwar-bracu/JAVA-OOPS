@@ -256,3 +256,8 @@ The My Universe header now includes live counts for all saved stories, not start
 - It ranks feature films that have a known runtime and fit within the selected window; series season labels and unknown runtimes are excluded rather than guessed.
 - Demo/sample streams stay opt-in and are visibly labelled so they are not confused with feature films.
 - Picks re-check the active profile’s Kids Mode visibility before rendering and open the existing story-details view. The planner uses the local catalog and remains available offline. PWA shell cache v162 includes the controller and responsive styles.
+
+
+### My Universe saved timeline
+
+My Universe can now be narrowed by save date: all time, the last 7 days, the last 30 days, older saves, or entries without a reliable save timestamp. Counts stay visible for each window, the chosen window is remembered on the device, and an **Oldest saved** sort complements the existing newest-first order. Timestamp parsing tolerates legacy second-based and ISO timestamps while treating invalid or implausibly future values as undated. PWA shell cache v164 includes the timeline controller and responsive styles.

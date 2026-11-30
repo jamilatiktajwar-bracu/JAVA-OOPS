@@ -827,3 +827,16 @@ for(const token of ["runtimeMinutes","function rank","storyspace:session-planner
 for(const token of ["2h 08m","2 Seasons","Demo clip","time-budget fit","opt-in sample streams"])if(!sessionPlannerRuntime.includes(token))throw Error("Session planner regression coverage missing: "+token);
 for(const token of [".session-planner",".session-planner-budget",".session-planner-card","focus-visible","prefers-reduced-motion","@media(max-width:560px)"])if(!sessionPlannerStyles.includes(token))throw Error("Session planner responsive/accessibility styling missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<163)throw Error("Session planner must invalidate the PWA shell cache");
+
+
+// My Universe saved-date timeline, defensive date parsing and oldest-first ordering.
+const universeTimelineSource=read("universe-timeline.js");
+const universeTimelineStyles=read("universe-timeline.css");
+const universeTimelineRuntime=read("universe-timeline-smoke.js");
+if(!h.includes('id="universeTimeline"')||!h.includes('data-saved-window="week"')||!h.includes('data-saved-window="undated"'))throw Error("Saved Timeline controls are missing");
+for(const asset of ["universe-timeline.js","universe-timeline.css"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Saved Timeline asset is missing from the online/offline shell: "+asset);
+if(!a.includes("StoryspaceUniverseTimeline?.matches(m)")||!a.includes('sort==="oldest"')||!a.includes('order==="oldest"'))throw Error("Saved Timeline filtering or oldest-first sorting is not wired into My Universe");
+for(const token of ["normalizeTimestamp","FUTURE_TOLERANCE","storyspace.universeSavedWindow.v1","storyspace:universe-rendered","aria-pressed","undated"])if(!universeTimelineSource.includes(token))throw Error("Saved Timeline controller behavior missing: "+token);
+for(const token of ["7-day boundary","30-day boundary","seconds timestamps","future timestamp","undated records","invalid window"])if(!universeTimelineRuntime.includes(token))throw Error("Saved Timeline regression coverage missing: "+token);
+for(const token of [".universe-timeline",".universe-timeline-filter","focus-visible","prefers-reduced-motion","max-width:640px"])if(!universeTimelineStyles.includes(token))throw Error("Saved Timeline responsive/accessibility styling missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<164)throw Error("Saved Timeline must invalidate the PWA shell cache");
