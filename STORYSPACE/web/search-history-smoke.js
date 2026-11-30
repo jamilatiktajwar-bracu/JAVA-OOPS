@@ -1,0 +1,111 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+class Element {
+  constructor(tag) {
+    this.tagName = String(tag).toUpperCase();
+    this.children = [];
+    this.listeners = new Map();
+    this.attributes = {};
+    this.dataset = {};
+    this.hidden = false;
+    this.value = "";
+    this.textContent = "";
+    this.parent = null;
+    this.className = "";
+    const classes = new Set();
+    this.classList = {
+      add: (...names) => names.forEach(name => classes.add(name)),
+      remove: (...names) => names.forEach(name => classes.delete(name)),
+      contains: name => classes.has(name),
+      toggle: (name, force) => {
+        const next = force === undefined ? !classes.has(name) : Boolean(force);
+        if (next) classes.add(name); else classes.delete(name);
+        return next;
+      }
+    };
+  }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  addEventListener(name, listener) {
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(listener);
+  }
+  append(...nodes) {
+    nodes.forEach(node => { node.parent = this; this.children.push(node); });
+  }
+  replaceChildren(...nodes) {
+    this.children = [];
+    this.append(...nodes);
+  }
+  contains(target) {
+    return target === this || this.children.some(child => child.contains ? child.contains(target) : child === target);
+  }
+  focus() { document.activeElement = this; }
+  dispatchEvent(event) {
+    event.target = this;
+    (this.listeners.get(event.type) || []).forEach(listener => listener(event));
+    return true;
+  }
+}
+
+const local = new Map();
+const storage = {
+  getItem(key) { return local.has(key) ? local.get(key) : null; },
+  setItem(key, value) { local.set(key, String(value)); },
+  removeItem(key) { local.delete(key); }
+};
+const input = new Element("input");
+const searchBox = new Element("div");
+const document = {
+  activeElement: null,
+  listeners: new Map(),
+  getElementById(id) { return id === "searchInput" ? input : id === "searchBox" ? searchBox : null; },
+  createElement(tag) { return new Element(tag); },
+  addEventListener(name, listener) {
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(listener);
+  }
+};
+const window = {
+  localStorage: storage,
+  setTimeout,
+  clearTimeout,
+  addEventListener() {}
+};
+class MockEvent {
+  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); }
+  stopPropagation() {}
+}
+const source = fs.readFileSync(path.join(__dirname, "search-history.js"), "utf8");
+vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set, String, Number, JSON, encodeURIComponent }, { filename: "search-history.js" });
+
+(async () => {
+  const history = window.StoryspaceSearchHistory;
+  assert.ok(history, "search history module should initialize");
+  assert.equal(history.record(" "), false, "blank searches should not be saved");
+  assert.equal(history.record("a"), false, "single-character searches should not be saved");
+  history.record("  Dune   Part Two ");
+  history.record("dune part two");
+  assert.equal(history.list().length, 1, "duplicate searches should be de-duplicated case-insensitively");
+  assert.equal(history.list()[0].query, "dune part two", "the latest spelling should be retained");
+  for (let i = 0; i < 10; i++) history.record("search " + i);
+  assert.equal(history.list().length, 8, "history should be capped at eight entries");
+  assert.equal(history.list()[0].query, "search 9", "the newest search should be first");
+  assert.equal(history.list().some(item => item.query === "dune part two"), false, "old entries should be evicted");
+  history.remove("search 8");
+  assert.equal(history.list().some(item => item.query === "search 8"), false, "individual entries should be removable");
+  history.clear();
+  assert.equal(history.list().length, 0, "clear should remove all recent searches");
+
+  storage.setItem("storyspace.activeProfile", "profile-kids");
+  history.record("Family adventure");
+  assert.equal(history.list().length, 1, "active profile should have its own recent searches");
+  storage.setItem("storyspace.activeProfile", "guest");
+  assert.equal(history.list().length, 0, "switching profiles should not expose another profile's searches");
+  storage.setItem("storyspace.activeProfile", "profile-kids");
+  assert.equal(history.list()[0].query, "Family adventure", "profile history should remain available to its owner");
+  process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear and profile isolation.\\n");
+})().catch(error => { console.error(error); process.exitCode = 1; });

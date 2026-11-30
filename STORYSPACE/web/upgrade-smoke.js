@@ -676,3 +676,15 @@ for(const token of ['api("/profile",{method:"DELETE",body:{password}})',"library
 if(!read("index.html").includes("Delete cloud account"))throw Error("Missing account deletion action label");
 for(const token of [".account-delete-dialog","::backdrop",".danger-menu-action"])if(!read("styles.css").includes(token))throw Error("Missing account deletion styling: "+token);
 for(const token of ["![1,2].includes(data.version)","data.version===2?data.deviceData:data","deviceData.personalFeedback","await api(\"/profile/export\")"])if(!read("app.js").includes(token))throw Error("Missing versioned private export/import support: "+token);
+
+
+// Recent-search history: private to each local profile and bounded on-device.
+const searchHistory = read("search-history.js");
+const searchHistoryCss = read("search-history.css");
+if (!h.includes("search-history.css") || !h.includes("search-history.js")) throw Error("Recent-search assets are not wired into the frontend");
+if (!sw.includes("./search-history.css") || !sw.includes("./search-history.js")) throw Error("Recent-search assets are missing from the offline app shell");
+for (const token of ["storyspace.searchHistory.v1:", "storyspace.activeProfile", "MAX_ENTRIES = 8", "function readEntries()", "function record(query)", "function remove(query)", "function clear()", "searchHistoryPanel", "aria-controls", "aria-expanded", "setTimeout"]) if (!searchHistory.includes(token)) throw Error("Recent-search behavior missing: " + token);
+for (const token of [".search-history-panel", ".search-history-query", ".search-history-remove", "focus-visible", "prefers-reduced-motion"]) if (!searchHistoryCss.includes(token)) throw Error("Recent-search responsive/accessibility styles missing: " + token);
+if (activeShellVersion < 153) throw Error("Recent-search feature must bump the PWA shell cache to v153");
+const searchHistoryRuntime = read("search-history-smoke.js");
+for (const token of ["duplicate searches", "eight entries", "individual entries", "profile-kids", "clear should remove"]) if (!searchHistoryRuntime.includes(token)) throw Error("Recent-search runtime regression coverage missing: " + token);

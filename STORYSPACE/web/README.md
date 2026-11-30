@@ -183,3 +183,8 @@ Use **Export my data** in the account menu. While signed in, Storyspace combines
 ### Account deletion
 
 Signed-in members can choose **Delete cloud account** in the account menu. The flow requires the current password and typing `DELETE` before the API removes cloud account data. Moderation audit history is retained with the former moderator anonymized. Device-only profiles, local playback history and private notes remain on the device and are not deleted by this cloud-account action.
+
+
+### Recent search history
+
+The header search field keeps the eight most recent non-empty searches on the current device. History is scoped to the active local profile, de-duplicates case-insensitively, and is never sent to the API. Focus the search field to reopen a query, remove one entry, or clear the full history. Searches can also be saved after a short typing pause or with Enter. Browsers with storage disabled continue to support search without saving history.

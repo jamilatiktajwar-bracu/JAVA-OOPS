@@ -27,6 +27,8 @@ jobs:
       - name: Frontend and native bridge syntax
         run: |
           node --check STORYSPACE/web/app.js
+          node --check STORYSPACE/web/search-history.js
+          node --check STORYSPACE/web/search-history-smoke.js
           node --check STORYSPACE/web/media-uploads.js
           node --check STORYSPACE/web/enhancements.js
           node --check STORYSPACE/web/cinematic.js
@@ -63,6 +65,7 @@ jobs:
           node STORYSPACE/web/player-offline-smoke.js
           node STORYSPACE/web/sw-smoke.js
           node STORYSPACE/web/tv-navigation-smoke.js
+          node STORYSPACE/web/search-history-smoke.js
           node STORYSPACE/web/upgrade-smoke.js
       - name: Platform configuration smoke checks
         run: node STORYSPACE/platforms/check-platform-config.js
