@@ -763,7 +763,7 @@ if (activeShellVersion < 158) throw Error("Poster and browse layout improvements
 // Search suggestions and explainable profile-aware recommendations.
 const searchSuggestions = read("search-suggestions.js");
 const recommendationExplainer = read("recommendation-explainer.js");
-const speedPresets = read("player-speed-presets.js");
+const profileSpeedPresets = read("player-speed-presets.js");
 const speedPresetsSmoke = read("player-speed-presets-smoke.js");
 if (!h.includes('id="recommendationWhy"') || !h.includes('id="recommendationWhyReasons"')) throw Error("Recommendation explanation panel is missing");
 for (const token of ["preferredGenres", "preferredMoods", "savedGenres", "currentDaypart", "StoryspaceRecommendationBridge", "A balanced pick"]) if (!a.includes(token)) throw Error("Recommendation explanation signal missing: " + token);
@@ -771,7 +771,7 @@ if (!h.includes('<script src="search-suggestions.js"></script>') || !sw.includes
 if (!h.includes('href="search-suggestions.css"') || !sw.includes('"./search-suggestions.css"') || !h.includes('href="recommendation-explainer.css"') || !sw.includes('"./recommendation-explainer.css"')) throw Error("Search/recommendation styles are not included in the offline shell");
 for (const token of ["aria-autocomplete", "aria-activedescendant", "ArrowDown", "ArrowUp", "Escape", "role", "searchSuggestionOption"]) if (!searchSuggestions.includes(token)) throw Error("Search suggestions keyboard/ARIA behavior missing: " + token);
 for (const token of ["storyspace:details-opened", "storyspace:interest-updated", "recommendation-reason"]) if (!recommendationExplainer.includes(token)) throw Error("Recommendation explanation render/accessibility missing: " + token);
-for (const token of ["storyspace.playbackSpeed.v1:", "loadedmetadata", "ratechange", "storyspace:profile-changed", "aria-pressed"]) if (!speedPresets.includes(token)) throw Error("Profile-aware playback-speed persistence missing: " + token);
+for (const token of ["storyspace.playbackSpeed.v1:", "loadedmetadata", "ratechange", "storyspace:profile-changed", "aria-pressed"]) if (!profileSpeedPresets.includes(token)) throw Error("Profile-aware playback-speed persistence missing: " + token);
 for (const token of ["persist per profile", "loadedmetadata", "native selector changes"]) if (!speedPresetsSmoke.includes(token)) throw Error("Playback speed persistence runtime test missing: " + token);
 for (const token of [".search-suggestions", "[aria-selected=\"true\"]", "focus-visible"]) if (!read("search-suggestions.css").includes(token)) throw Error("Search suggestion styling missing: " + token);
 for (const token of [".recommendation-why", ".recommendation-reason", "prefers-reduced-motion"]) if (!read("recommendation-explainer.css").includes(token)) throw Error("Recommendation explanation styling missing: " + token);
