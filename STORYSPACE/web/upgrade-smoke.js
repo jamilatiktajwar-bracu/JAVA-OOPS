@@ -929,3 +929,7 @@ for(const token of ["serializeSelection","storyspace-universe-selection","storys
 for(const token of ["taste weighting","fresh lanes","continue ranking","demo exclusion","visibility filters","safe bulk export"])if(!discoveryPlusRuntime.includes(token))throw Error("Discovery/bulk regression coverage missing: "+token);
 for(const token of [".discovery-studio-plus",".discovery-plus-feature",".discovery-plus-modes","universe-bulk-plus-status","position:sticky","max-width:760px","prefers-reduced-motion"])if(!discoveryPlusStyles.includes(token))throw Error("Discovery/mobile bulk styling missing: "+token);
 if(!sw.includes("./discovery-studio-plus.js")||!sw.includes("./universe-bulk-plus.js")||!sw.includes("./discovery-studio-plus.css")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<171)throw Error("Discovery Studio Plus assets are missing from the v171 offline shell");
+
+
+// The active modern home renderer must keep the bulk toolbar and collection assignment in sync.
+if(!a.includes('syncUniverseBulkControls(universeItems);syncUniverseCollectionAssignment()'))throw Error("Modern My Universe render must refresh selection and collection bulk controls");
