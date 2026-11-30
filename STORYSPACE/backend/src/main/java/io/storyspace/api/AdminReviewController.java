@@ -2,6 +2,8 @@ package io.storyspace.api;
 
 import io.storyspace.api.ApiDtos.*;
 import io.storyspace.notifications.NotificationService;
+import io.storyspace.service.CurrentAccount;
+import io.storyspace.accounts.Account;
 import io.storyspace.reviews.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,10 +19,11 @@ import java.util.*;
 public class AdminReviewController {
     private final CommunityReviewRepository reviews;
     private final NotificationService notifications;
+    private final CurrentAccount current;
+    private final ModerationEventRepository events;
 
-    public AdminReviewController(CommunityReviewRepository reviews, NotificationService notifications) {
-        this.reviews = reviews;
-        this.notifications = notifications;
+    public AdminReviewController(CommunityReviewRepository reviews, NotificationService notifications, CurrentAccount current, ModerationEventRepository events) {
+        this.reviews = reviews; this.notifications = notifications; this.current = current; this.events = events;
     }
 
     @GetMapping
@@ -36,8 +39,10 @@ public class AdminReviewController {
         CommunityReview review = reviews.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found."));
         String previous = review.getStatus();
+        Account moderator = current.require();
         review.moderate(request.status());
         review = reviews.save(review);
+        if (!previous.equals(review.getStatus())) events.save(new ModerationEvent(moderator, "REVIEW", review.getId(), "STATUS_CHANGED", previous, review.getStatus(), null));
         if (!previous.equals(review.getStatus())) {
             boolean approved = "APPROVED".equals(review.getStatus());
             notifications.create(
