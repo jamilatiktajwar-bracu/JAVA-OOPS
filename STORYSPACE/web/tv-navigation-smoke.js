@@ -70,7 +70,9 @@ function keyEvent(key,target) {
   const ancestorHidden=new FakeElement(doc,"ancestorHidden");ancestorHidden.parentElement=new FakeElement(doc,"hiddenParent",{hidden:true,candidate:false});
   const inertChild=new FakeElement(doc,"inertChild");inertChild.parentElement=new FakeElement(doc,"inertParent",{inert:true,candidate:false});
   env.items.push(good,disabled,ariaDisabled,hidden,detached,noBox,ancestorHidden,inertChild);
-  assert.deepEqual(env.nav.candidates().map(item=>item.name),["good"],"hidden, inert and disconnected controls must be skipped");
+  const visibleCandidates=env.nav.candidates();
+  assert.equal(visibleCandidates.length,1,"hidden, inert and disconnected controls must be skipped");
+  assert.equal(visibleCandidates[0].name,"good");
 }
 
 // Spatial movement picks the nearest candidate in the requested half-plane.
@@ -144,6 +146,8 @@ function keyEvent(key,target) {
   env.overlays.playerBackdrop.hidden=true;
   env.doc.dispatch("focusin",{target:next});
   assert.equal(next.scrollCalls.length,1);
-  assert.deepEqual(next.scrollCalls[0],{block:"nearest",inline:"nearest",behavior:"auto"},"reduced-motion focus scrolling must be immediate");
+  assert.equal(next.scrollCalls[0].block,"nearest");
+  assert.equal(next.scrollCalls[0].inline,"nearest");
+  assert.equal(next.scrollCalls[0].behavior,"auto","reduced-motion focus scrolling must be immediate");
 }
 process.stdout.write("Storyspace TV navigation runtime tests passed: spatial focus, directional wrap, disabled/hidden filtering, text input safety, Select/Back behavior, dialog guards and reduced-motion scrolling.\n");
