@@ -850,7 +850,7 @@ if(!h.includes('id="collectionPinnedFilter"')||!h.includes('id="collectionPinned
 for(const asset of ["collection-pins.js","collection-pins.css"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Collection pin assets are missing from the online/offline shell: "+asset);
 if(!h.includes('<script src="collection-pins.js"></script>')||h.indexOf('collection-pins.js')>h.indexOf('collections.js'))throw Error("Collection pin helper must load before the collection controller");
 for(const token of ["pinned: item.pinned === true","pinned: item.pinned === true","existing.pinned = existing.pinned === true || item.pinned === true","item.pinned===true","pinTools.reorder","pinTools.toggle","pinnedOnly"])if(!collections.includes(token))throw Error("Collection pin persistence or controls missing: "+token);
-for(const token of ["pinned","summarize","stable","toggle","reorder","cross-group"])if(!collectionPinsSource.includes(token))throw Error("Collection pin helper behavior missing: "+token);
+for(const token of ["pinned","summarize","Stable","toggle","reorder","cross-group"])if(!collectionPinsSource.includes(token))throw Error("Collection pin helper behavior missing: "+token);
 for(const token of ["legacy backups","stable pinned-first order","toggle pin","cross-group reorder","pinned-only view","pin counts"])if(!collectionPinsRuntime.includes(token))throw Error("Collection pin regression coverage missing: "+token);
 for(const token of [".collection-shelf-pin","[aria-pressed=\"true\"]",".collection-pinned-empty","focus-visible","prefers-reduced-motion"])if(!collectionPinsStyles.includes(token))throw Error("Collection pin responsive/accessibility styles missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<165)throw Error("Collection pins must invalidate the PWA shell cache");
@@ -866,4 +866,4 @@ for(const token of ["coverStyle: coverTools.normalize(item.coverStyle)","coverTo
 for(const token of ["mosaic","spotlight","triptych","minimal","imageLimit","normalize"])if(!collectionCoversSource.includes(token))throw Error("Collection cover helper missing layout behavior: "+token);
 for(const token of ["legacy backup fallback","spotlight poster limit","triptych poster limit","minimal icon-only layout","invalid layout fallback"])if(!collectionCoversRuntime.includes(token))throw Error("Collection cover regression test missing: "+token);
 for(const token of [".collection-mosaic--spotlight",".collection-mosaic--triptych",".collection-mosaic--minimal",".collection-cover-customizer","focus-visible","prefers-reduced-motion"])if(!collectionCoverStyles.includes(token))throw Error("Collection cover styling/accessibility missing: "+token);
-if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<166)throw Error("Collection cover layouts must invalidate PWA shell cache");
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<167)throw Error("Collection cover layouts must invalidate PWA shell cache");

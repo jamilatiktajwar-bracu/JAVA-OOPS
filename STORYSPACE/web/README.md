@@ -270,4 +270,4 @@ Collections can be pinned and filtered into a dedicated pinned-only view. Pinned
 
 ### Collection Cover Studio
 
-Each personal shelf can choose its own **Mosaic** (up to four posters), **Spotlight** (one featured poster), **Triptych** (three side-by-side posters), or **Minimal** (icon-only) cover. The layout can be selected while creating a collection or changed later from its detail view. Cover preferences are stored per local profile, preserved in collection backup exports/imports, and older backups safely default to Mosaic. PWA shell cache v166 includes the helper and cover layouts.
+Each personal shelf can choose its own **Mosaic** (up to four posters), **Spotlight** (one featured poster), **Triptych** (three side-by-side posters), or **Minimal** (icon-only) cover. The layout can be selected while creating a collection or changed later from its detail view. Cover preferences are stored per local profile, preserved in collection backup exports/imports, and older backups safely default to Mosaic. PWA shell cache v167 includes the helper and cover layouts.
