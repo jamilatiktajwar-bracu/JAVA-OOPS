@@ -1,7 +1,7 @@
 (function attach(factory){"use strict";const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(typeof window!=="undefined"){window.StoryspaceLibraryIntelligence=api;api.mount(window);}})(function createLibraryIntelligence(){"use strict";
 function genreList(title){const raw=Array.isArray(title?.genres)?title.genres:[title?.genre||title?.category||""];return[...new Set(raw.flatMap(v=>String(v||"").split(/[,|]/)).map(v=>v.trim()).filter(Boolean))];}
 function progressOf(title){const n=Number(title?.progress);return Number.isFinite(n)?Math.max(0,Math.min(100,n)):0;}
-function scoreOf(title,ratings={}){const key=title?.apiId!==undefined&&title?.apiId!==null?"api:"+title.apiId:"local:"+title?.id;const f=ratings[key]||{},personal=Number(f.rating);return Number.isInteger(personal)&&personal>=1&&personal<=5?personal:Number(title?.score||title?.communityScore)||0;}
+function scoreOf(title,ratings={}){const key=title?.apiId!==undefined&&title?.apiId!==null?"api:"+title.apiId:"local:"+title?.id;const f=ratings[key]||{},personal=Number(f.rating);return Number.isInteger(personal)&&personal>=1&&personal<=5?personal*2:Number(title?.score||title?.communityScore)||0;}
 function summarizeLibrary(titles,ratings={},now=Date.now()){
  const rows=Array.isArray(titles)?titles.filter(Boolean):[],genreCounts=new Map(),states={inProgress:0,unstarted:0,finished:0};let ratingTotal=0,ratingCount=0,runtimeTotal=0,runtimeCount=0;
  rows.forEach(title=>{const progress=progressOf(title);if(progress>=95)states.finished++;else if(progress>0)states.inProgress++;else states.unstarted++;
