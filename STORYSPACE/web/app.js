@@ -851,6 +851,7 @@ function updateAccountUI(){
   }
   if(profile)document.documentElement.dataset.profileTheme=PROFILE_THEMES.includes(profile.theme)?profile.theme:"nebula";
   const action=$("accountAction");if(action)action.textContent=acc?"Sign out":"Sign in / create account";
+  const deleteAction=$("deleteAccountAction");if(deleteAction)deleteAction.hidden=!acc;
   refreshProfileWelcome();
   document.dispatchEvent(new CustomEvent("storyspace:account-updated",{detail:{signedIn:!!acc}}));
 }
@@ -1283,6 +1284,40 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
   $el("exportDataAction")?.addEventListener("click",()=>{$el("profileMenu")?.classList.remove("open");exportData()});
   $el("importDataAction")?.addEventListener("click",()=>{$el("profileMenu")?.classList.remove("open");$el("importDataFile")?.click()});
   $el("importDataFile")?.addEventListener("change",event=>{importData(event.target.files?.[0]);event.target.value=""});
+
+  const accountDeleteDialog=$el("accountDeleteDialog");
+  $el("deleteAccountAction")?.addEventListener("click",()=>{
+    $el("profileMenu")?.classList.remove("open");
+    $el("accountDeleteStatus").textContent="";
+    $el("accountDeleteForm")?.reset();
+    if(!personalized.account){showToast("Sign in before deleting a cloud account");return}
+    accountDeleteDialog?.showModal();
+    $el("accountDeletePassword")?.focus();
+  });
+  $el("accountDeleteCancel")?.addEventListener("click",()=>accountDeleteDialog?.close());
+  $el("accountDeleteForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,submit=form.querySelector('[type="submit"]');
+    const password=$el("accountDeletePassword").value;
+    if($el("accountDeleteConfirmation").value!=="DELETE"){
+      $el("accountDeleteStatus").textContent='Type DELETE exactly to confirm account removal.';
+      $el("accountDeleteConfirmation").focus();return;
+    }
+    if(!password){$el("accountDeleteStatus").textContent="Enter your current password.";return}
+    submit.disabled=true;$el("accountDeleteStatus").textContent="Verifying password and removing cloud account…";
+    const accountOpsKey=libraryOpsKey();
+    try{
+      await api("/profile",{method:"DELETE",body:{password}});
+      storage.remove(accountOpsKey);
+      storage.remove("storyspace.token");storage.remove("storyspace.account");storage.remove("storyspace.myUniverse");
+      personalized.token="";personalized.account=null;personalized.serverLibrary=[];state.list=new Set();
+      accountDeleteDialog?.close();form.reset();
+      updateAccountUI();renderHome();
+      showToast("Cloud account deleted. Device-only profiles and notes remain on this device.");
+    }catch(error){
+      $el("accountDeleteStatus").textContent=error.message||"Account deletion failed. Your account was not changed.";
+    }finally{submit.disabled=false}
+  });
 
   const genre=$el("browseGenre"),sort=$el("browseSort"),type=$el("browseType"),rating=$el("browseRating"),year=$el("browseYear"),language=$el("browseLanguage");
   [genre,sort,type,rating,year,language].forEach(control=>control?.addEventListener("change",()=>renderGrid(browseSourceItems)));

@@ -43,3 +43,7 @@ Passwords are BCrypt-hashed; private routes use signed bearer tokens; admin endp
 ## Account data export
 
 Authenticated members can download a JSON export from `GET /api/profile/export`. The export contains the caller's account profile (excluding credentials), library and playback progress, authored reviews, reports filed and received, helpful votes, social connections, notifications and subscription history. Responses are private and marked `Cache-Control: no-store`.
+
+## Account deletion
+
+Authenticated members can permanently delete their account with `DELETE /api/profile` and a current-password confirmation. The deletion service removes authored reviews, reports filed or received, helpful votes, follows, library entries and subscriptions; account notifications are removed by the account foreign-key cascade. Moderation events are retained with the moderator reference anonymized. The V7 migration makes that reference nullable with `ON DELETE SET NULL`.

@@ -179,3 +179,7 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 ### Account data export
 
 Use **Export my data** in the account menu. While signed in, Storyspace combines the current device's local preferences, saved titles, history, resume points and private feedback notes with cloud account data from `GET /api/profile/export`. When signed out, the downloaded file is clearly marked as device-only. Failed account exports do not silently fall back to a partial download. Version-1 device backups remain importable; version-2 combined exports restore only device-local fields and never overwrite cloud account records.
+
+### Account deletion
+
+Signed-in members can choose **Delete cloud account** in the account menu. The flow requires the current password and typing `DELETE` before the API removes cloud account data. Moderation audit history is retained with the former moderator anonymized. Device-only profiles, local playback history and private notes remain on the device and are not deleted by this cloud-account action.

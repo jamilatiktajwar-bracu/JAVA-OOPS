@@ -388,3 +388,17 @@ html[data-profile-theme="forest"]{--bg:#07150f;--bg2:#0d2017;--surface:#142b20;-
   .browse-count{grid-column:auto}
 }
 .browse-controls :is(select,button):focus-visible,.player-settings-row :is(select,button,input):focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* Destructive account action: high-contrast, explicit and keyboard-dismissible confirmation. */
+.danger-menu-action{color:#ffb0b0!important}
+.account-delete-dialog{width:min(92vw,480px);max-width:480px;border:1px solid #ff8b8b55;border-radius:20px;padding:0;background:#10182a;color:#eef4ff;box-shadow:0 24px 80px #0009}
+.account-delete-dialog::backdrop{background:#030711c9;backdrop-filter:blur(5px)}
+.account-delete-dialog form{display:grid;gap:14px;padding:24px}
+.account-delete-dialog h2{margin:0;font:700 22px/1.2 "Space Grotesk",sans-serif}
+.account-delete-dialog p{margin:0;color:#b8c6da;font-size:13px;line-height:1.6}
+.account-delete-dialog label{display:grid;gap:7px;color:#e4edf9;font-size:12px;font-weight:700}
+.account-delete-dialog input{width:100%;min-height:44px;border:1px solid #60718c77;border-radius:10px;background:#091222;color:#fff;padding:10px 12px;font:inherit}
+.account-delete-dialog input:focus-visible{outline:2px solid var(--cyan,#7eece1);outline-offset:2px}
+.account-delete-status{min-height:18px;color:#ffc4c4!important}
+.account-delete-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.account-delete-dialog .danger-confirm{background:#a6343e;border-color:#d65b65}

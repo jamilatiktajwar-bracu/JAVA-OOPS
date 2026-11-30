@@ -671,4 +671,7 @@ for(const token of ["/admin/moderation/events","renderAudit"])if(!read("creator-
 if(!read("index.html").includes("Moderation history"))throw Error("Missing moderation audit heading");
 for(const token of ["/profile/export","accountData","deviceData"])if(!read("app.js").includes(token))throw Error("Missing private account data export wiring: "+token);
 if(!read("index.html").includes("signed-in cloud data"))throw Error("Missing privacy export explanation");
+for(const id of ["deleteAccountAction","accountDeleteDialog","accountDeletePassword","accountDeleteConfirmation","accountDeleteStatus"])if(!read("index.html").includes('id="'+id+'"'))throw Error("Missing account deletion control: "+id);
+for(const token of ['api("/profile",{method:"DELETE",body:{password}})',"libraryOpsKey()","accountDeleteConfirmation","Delete cloud account"])if(!read("app.js").includes(token))throw Error("Missing guarded account deletion behavior: "+token);
+for(const token of [".account-delete-dialog","::backdrop",".danger-menu-action"])if(!read("styles.css").includes(token))throw Error("Missing account deletion styling: "+token);
 for(const token of ["![1,2].includes(data.version)","data.version===2?data.deviceData:data","deviceData.personalFeedback","await api(\"/profile/export\")"])if(!read("app.js").includes(token))throw Error("Missing versioned private export/import support: "+token);
