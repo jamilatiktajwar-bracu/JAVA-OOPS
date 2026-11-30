@@ -790,9 +790,9 @@ for (const token of ['id="universeStatusFilter"', 'id="collectionInsights"']) if
 for (const asset of ["universe-status-filter.js", "collection-insights.js"]) if (!h.includes('<script src="' + asset + '"></script>') || !sw.includes('"./' + asset + '"')) throw Error("New frontend controller is not wired into the online/offline shell: " + asset);
 for (const asset of ["universe-status-filter.css", "collection-insights.css"]) if (!h.includes('href="' + asset + '"') || !sw.includes('"./' + asset + '"')) throw Error("New frontend styles are not wired into the online/offline shell: " + asset);
 for (const token of ["universeStatusFilter", "continue", "unstarted", "finished", "StoryspaceUniverseBridge"]) if (!a.includes(token) && !universeStatusFilter.includes(token)) throw Error("My Universe watch-status filtering missing: " + token);
-if (!collectionInsights.includes("storyspace:collection-detail-rendered") || !c.includes("storyspace:collection-detail-rendered")) throw Error("Collection insight render event is missing");
+if (!collectionInsights.includes("storyspace:collection-detail-rendered") || !collections.includes("storyspace:collection-detail-rendered")) throw Error("Collection insight render event is missing");
 for (const token of ["savedCount", "genreCount", "inProgress", "finished", "runtimeMinutes"]) if (!collectionInsights.includes(token)) throw Error("Collection insight calculation missing: " + token);
-for (const token of ["collection-detail-rendered", "collection:null"]) if (!c.includes(token)) throw Error("Collection insight cleanup event missing: " + token);
+for (const token of ["collection-detail-rendered", "collection:null"]) if (!collections.includes(token)) throw Error("Collection insight cleanup event missing: " + token);
 for (const token of ["progress classification", "boundaries", "refresh"]) if (!universeStatusRuntime.includes(token)) throw Error("Universe status runtime coverage missing: " + token);
 for (const token of ["genre mix", "runtime estimate", "reset"]) if (!collectionInsightsRuntime.includes(token)) throw Error("Collection insights runtime coverage missing: " + token);
 for (const token of [".collection-insights", ".collection-insight", "max-width:440px"]) if (!collectionInsightsCss.includes(token)) throw Error("Collection insight responsive styling missing: " + token);
