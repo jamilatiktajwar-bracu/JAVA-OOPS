@@ -203,3 +203,16 @@ Quick actions are now visible on touch-first devices, with larger tap targets an
 ### Story-details keyboard focus
 
 The story-details dialog now returns keyboard focus to the exact card or action that opened it. Opening a second story from inside the dialog keeps the original external trigger; if that element was removed or hidden while the dialog was open, focus safely returns to the main content. Tab and Shift+Tab also recover focus into the dialog when it starts outside, and the close control has a visible focus ring and a 44px touch target. The dialog exposes its story description to assistive technology. Service-worker shell cache v156 includes the focus controller for offline use.
+
+
+### Mobile bottom navigation
+
+Small screens now have a persistent five-action navigation bar for Discover, Search, My Universe, Continue and Profile. It reuses existing navigation/search/profile actions, exposes current-page state to assistive technology, respects safe-area insets, and hides while the search keyboard is open. TV mode keeps spatial navigation instead of showing the mobile bar.
+
+### Search refinement controls
+
+Active genre, format, age, language, year and sort selections appear as removable chips. Query-style filters such as `genre:Adventure` can also be removed individually without clearing the remaining query. The empty state offers genre shortcuts and a one-tap filter reset.
+
+### Quick playback speed
+
+The preview player adds one-tap 0.75×, 1×, 1.25×, 1.5× and 2× playback presets. The active preset stays synchronized with the existing speed selector and native video playback rate. Existing selector and keyboard controls remain available. Service-worker shell cache v157 includes the new interface scripts and styles.

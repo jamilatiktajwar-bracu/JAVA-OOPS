@@ -1,0 +1,8 @@
+/* Quick playback-rate controls */
+.player-speed-presets{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px 0 12px;padding:9px 10px;border:1px solid #ffffff12;border-radius:12px;background:#081321;color:#9eb1c8}
+.player-speed-presets>span{margin-right:4px;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.player-speed-presets button{min-width:48px;min-height:36px;padding:7px 10px;border:1px solid #ffffff19;border-radius:9px;background:#ffffff08;color:#c5d3e5;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.player-speed-presets button[aria-pressed="true"]{border-color:#8af4e58a;background:#8af4e51b;color:#c4fff1;box-shadow:inset 0 0 0 1px #8af4e51c}
+.player-speed-presets button:focus-visible{outline:2px solid #8af4e5;outline-offset:3px}
+@media(max-width:620px){.player-speed-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:8px}.player-speed-presets>span{grid-column:1/-1}.player-speed-presets button{min-width:0;min-height:42px;padding:6px 3px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.player-speed-presets button{transition:none}}

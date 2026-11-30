@@ -33,6 +33,9 @@ jobs:
           node --check STORYSPACE/web/title-details-tabs-smoke.js
           node --check STORYSPACE/web/details-modal-focus.js
           node --check STORYSPACE/web/details-modal-focus-smoke.js
+          node --check STORYSPACE/web/mobile-bottom-nav.js
+          node --check STORYSPACE/web/discovery-refinements.js
+          node --check STORYSPACE/web/player-speed-presets.js
           node --check STORYSPACE/web/media-uploads.js
           node --check STORYSPACE/web/enhancements.js
           node --check STORYSPACE/web/cinematic.js

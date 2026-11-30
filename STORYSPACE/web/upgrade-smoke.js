@@ -724,3 +724,22 @@ for (const token of ["storyspace:details-before-open", "storyspace:details-close
 for (const token of ["!overlay.contains(document.activeElement)", "(event.shiftKey?last:first).focus()", "document.activeElement===last"]) if (!a.includes(token)) throw Error("Dialog focus trap must recover focus from outside in both Tab directions: " + token);
 for (const token of [".details-modal .modal-close:focus-visible", "min-width:44px", "min-height:44px"]) if (!detailsTabsCss.includes(token)) throw Error("Story-details close control focus/touch styling missing: " + token);
 if (activeShellVersion < 156) throw Error("Story-details focus improvements must invalidate the PWA shell");
+
+
+// Mobile bottom navigation, active filter chips and playback speed presets.
+const mobileNav = read("mobile-bottom-nav.js");
+const mobileNavCss = read("mobile-bottom-nav.css");
+const discoveryRefinements = read("discovery-refinements.js");
+const discoveryRefinementsCss = read("discovery-refinements.css");
+const speedPresets = read("player-speed-presets.js");
+const speedPresetsCss = read("player-speed-presets.css");
+for (const id of ["mobileBottomNav", "activeBrowseFilters", "playerSpeedPresets"]) if (!h.includes('id="' + id + '"')) throw Error("Missing frontend refinement UI: " + id);
+for (const asset of ["mobile-bottom-nav.js", "discovery-refinements.js", "player-speed-presets.js"]) if (!h.includes('<script src="' + asset + '"></script>') || !sw.includes('"./' + asset + '"')) throw Error("Frontend refinement script is not in the page and offline shell: " + asset);
+for (const asset of ["mobile-bottom-nav.css", "discovery-refinements.css", "player-speed-presets.css"]) if (!h.includes('href="' + asset + '"') || !sw.includes('"./' + asset + '"')) throw Error("Frontend refinement stylesheet is not in the page and offline shell: " + asset);
+for (const token of ["data-mobile-view", "data-mobile-action", "storyspace:view-changed", "mobile-search-focused", "aria-current"]) if (!mobileNav.includes(token)) throw Error("Mobile navigation behavior missing: " + token);
+for (const token of [".mobile-bottom-nav", "safe-area-inset-bottom", "html.tv-mode", "focus-visible", "prefers-reduced-motion"]) if (!mobileNavCss.includes(token)) throw Error("Mobile navigation responsive/accessibility styling missing: " + token);
+for (const token of ["activeBrowseFilters", "browseGenre", "browseType", "browseRating", "browseLanguage", "browseYear", "browseSort", "Remove ", "genre|mood|language|type|year", "emptySearchReset"]) if (!discoveryRefinements.includes(token)) throw Error("Search refinement behavior missing: " + token);
+for (const token of [".active-filter-chip", ".empty-search-actions", "focus-visible", "prefers-reduced-motion"]) if (!discoveryRefinementsCss.includes(token)) throw Error("Search refinement styling missing: " + token);
+for (const token of ["playerSpeedPresets", "playbackRate", "ratechange", "aria-pressed", "0.25", "2"]) if (!speedPresets.includes(token)) throw Error("Playback speed preset behavior missing: " + token);
+for (const token of [".player-speed-presets", '[aria-pressed="true"]', "min-height:42px", "prefers-reduced-motion"]) if (!speedPresetsCss.includes(token)) throw Error("Playback speed preset styling missing: " + token);
+if (activeShellVersion < 157) throw Error("Mobile navigation, discovery and playback improvements must invalidate the PWA shell");
