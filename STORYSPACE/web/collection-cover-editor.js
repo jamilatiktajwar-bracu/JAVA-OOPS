@@ -47,7 +47,7 @@
       note.textContent=select.value==="custom"?"Your poster order is saved for this collection.":"Artwork is selected dynamically. Reorder a poster to create a custom cover.";
       items.forEach((movie,index)=>{
         const id=identify(movie),card=document.createElement("article");card.className="cover-editor-card";card.draggable=true;card.dataset.coverOrderId=id;card.setAttribute("role","listitem");
-        const poster=document.createElement("img");poster.alt="";poster.loading="lazy";poster.decoding="async";poster.src=safePoster(movie);poster.hidden=!poster.src;
+        const poster=document.createElement("img");poster.alt="";poster.loading="lazy";poster.decoding="async";const posterUrl=safePoster(movie);if(posterUrl)poster.src=posterUrl;else poster.hidden=true;
         const copy=document.createElement("div");copy.className="cover-editor-card-copy";
         const name=document.createElement("strong");name.textContent=String(movie.title||movie.name||"Untitled story");
         const meta=document.createElement("small");meta.textContent="Poster "+(index+1);copy.append(name,meta);

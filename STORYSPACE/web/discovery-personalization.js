@@ -59,6 +59,10 @@
       doc.dispatchEvent(new CustomEvent("storyspace:discovery-balance-changed",{detail:{balance}}));render();
     }));
     ["storyspace:profile-updated","storyspace:interest-updated","storyspace:catalog-updated"].forEach(name=>doc.addEventListener(name,render));
+    doc.addEventListener("storyspace:view-changed",event=>{
+      panel.hidden=Boolean(event?.detail?.view&&event.detail.view!=="home");
+      if(!panel.hidden)render();
+    });
     win.StoryspaceDiscoveryPersonalization=Object.freeze({refresh:render,normalizeBalance,summarizeTaste});
     render();return true;
   }

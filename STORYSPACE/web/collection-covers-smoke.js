@@ -11,7 +11,7 @@ assert.equal(covers.imageLimit("triptych"),3);
 assert.equal(covers.imageLimit("minimal"),0);
 const catalog=[{id:1,title:"Low rating",genre:"Sci-Fi",score:5,progress:0},{id:2,title:"Top rating",genre:"Drama",score:9.5,progress:0},{id:3,title:"Continue",genre:"Adventure",score:8,progress:72},{id:4,title:"Other",genre:"Romance",score:7.5,progress:0}];
 const shelf={items:["1","2","3","4"]};
-assert.deepEqual(covers.selectArtwork(shelf,catalog,2).map(x=>x.id),[2,3],"smart mode mixes rating and active progress");
+assert.deepEqual(covers.selectArtwork(shelf,catalog,2).map(x=>x.id),[3,2],"smart mode prioritizes active progress and strong ratings");
 assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"top-rated"},catalog,2).map(x=>x.id),[2,3]);
 assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"continue"},catalog,2).map(x=>x.id),[3,2]);
 assert.deepEqual(covers.selectArtwork({...shelf,coverMode:"custom",coverOrder:["4","1","3","2"]},catalog,2).map(x=>x.id),[4,1]);
