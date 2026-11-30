@@ -853,4 +853,4 @@ for(const token of ["pinned: item.pinned === true","pinned: item.pinned === true
 for(const token of ["pinned","summarize","stable","toggle","reorder","cross-group"])if(!collectionPinsSource.includes(token))throw Error("Collection pin helper behavior missing: "+token);
 for(const token of ["legacy backups","stable pinned-first order","toggle pin","cross-group reorder","pinned-only view","pin counts"])if(!collectionPinsRuntime.includes(token))throw Error("Collection pin regression coverage missing: "+token);
 for(const token of [".collection-shelf-pin","[aria-pressed=\"true\"]",".collection-pinned-empty","focus-visible","prefers-reduced-motion"])if(!collectionPinsStyles.includes(token))throw Error("Collection pin responsive/accessibility styles missing: "+token);
-if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<165)throw Error("Collection pins must invalidate the PWA shell cache");
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<165)throw Error("Collection pins must invalidate the PWA shell cache");

@@ -5,6 +5,7 @@
   if(root)root.StoryspaceCollectionPins=api;
 })(typeof window!=="undefined"?window:null,function(){
   "use strict";
+  // Stable pinned-first ordering keeps each pin group predictable.
   const isPinned=item=>item?.pinned===true;
   function summarize(items){
     const source=Array.isArray(items)?items:[];
