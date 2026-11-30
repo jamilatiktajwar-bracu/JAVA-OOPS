@@ -629,19 +629,11 @@ for(const token of ["collection-quick-create-toggle","collection-quick-create","
 if(!read("collections.css").includes(".collection-quick-create"))throw Error("Story modal quick-create styles missing");
 // GitHub Pages uploads must complete in a prerequisite job before deployment queries run artifacts.
 const pagesWorkflow=fs.readFileSync(path.join(__dirname,"../../.github/workflows/storyspace-pages.yml"),"utf8");
-const pagesBuild=pagesWorkflow.match(/
-  build:
-([\s\S]*?)
-  deploy:
-/);
-const pagesDeploy=pagesWorkflow.match(/
-  deploy:
-([\s\S]*)$/);
+const pagesBuild=pagesWorkflow.match(/\n  build:\n([\s\S]*?)\n  deploy:\n/);
+const pagesDeploy=pagesWorkflow.match(/\n  deploy:\n([\s\S]*)$/);
 if(!pagesBuild||!pagesDeploy)throw Error("GitHub Pages workflow must separate artifact packaging and deployment jobs");
 if(!pagesBuild[1].includes("actions/upload-pages-artifact@"))throw Error("GitHub Pages build job must upload the deployable artifact");
-if(!/
-    needs: build
-/.test(pagesDeploy[0])||!pagesDeploy[1].includes("actions/deploy-pages@"))throw Error("GitHub Pages deploy job must wait for the artifact-producing build job");
+if(!/\n    needs: build\n/.test(pagesDeploy[0])||!pagesDeploy[1].includes("actions/deploy-pages@"))throw Error("GitHub Pages deploy job must wait for the artifact-producing build job");
 
 // Offline downloads can be managed as a local library without touching server originals.
 if(!h.includes('id="playerOfflineClearAll"')||!h.includes('id="playerOfflineLibraryStatus"'))throw Error("Offline player must expose local library status and clear-all controls");
