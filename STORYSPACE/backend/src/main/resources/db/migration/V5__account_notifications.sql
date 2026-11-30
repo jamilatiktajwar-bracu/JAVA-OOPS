@@ -12,4 +12,4 @@ CREATE TABLE account_notifications (
     CONSTRAINT fk_account_notification_recipient FOREIGN KEY (recipient_id) REFERENCES accounts(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_account_notifications_recipient_created ON account_notifications(recipient_id, created_at DESC);
-CREATE INDEX idx_account_notifications_unread ON account_notifications(recipient_id, read_at) WHERE read_at IS NULL;
+CREATE INDEX idx_account_notifications_unread ON account_notifications(recipient_id, read_at);
