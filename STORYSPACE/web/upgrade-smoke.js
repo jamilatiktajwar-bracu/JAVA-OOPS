@@ -629,11 +629,19 @@ for(const token of ["collection-quick-create-toggle","collection-quick-create","
 if(!read("collections.css").includes(".collection-quick-create"))throw Error("Story modal quick-create styles missing");
 // GitHub Pages uploads must complete in a prerequisite job before deployment queries run artifacts.
 const pagesWorkflow=fs.readFileSync(path.join(__dirname,"../../.github/workflows/storyspace-pages.yml"),"utf8");
-const pagesBuild=pagesWorkflow.match(/\n  build:\n([\s\S]*?)\n  deploy:\n/);
-const pagesDeploy=pagesWorkflow.match(/\n  deploy:\n([\s\S]*)$/);
+const pagesBuild=pagesWorkflow.match(/
+  build:
+([\s\S]*?)
+  deploy:
+/);
+const pagesDeploy=pagesWorkflow.match(/
+  deploy:
+([\s\S]*)$/);
 if(!pagesBuild||!pagesDeploy)throw Error("GitHub Pages workflow must separate artifact packaging and deployment jobs");
 if(!pagesBuild[1].includes("actions/upload-pages-artifact@"))throw Error("GitHub Pages build job must upload the deployable artifact");
-if(!/\n    needs: build\n/.test(pagesDeploy[0])||!pagesDeploy[1].includes("actions/deploy-pages@"))throw Error("GitHub Pages deploy job must wait for the artifact-producing build job");
+if(!/
+    needs: build
+/.test(pagesDeploy[0])||!pagesDeploy[1].includes("actions/deploy-pages@"))throw Error("GitHub Pages deploy job must wait for the artifact-producing build job");
 
 // Offline downloads can be managed as a local library without touching server originals.
 if(!h.includes('id="playerOfflineClearAll"')||!h.includes('id="playerOfflineLibraryStatus"'))throw Error("Offline player must expose local library status and clear-all controls");
@@ -1022,7 +1030,8 @@ for(const token of ["shouldShowBackToTop","motionBehavior"])if(!polishTools.incl
 if(!polishSource.includes("ssMobileBackToTop")||!h.includes('id="ssMobileBackToTop"')||!sw.includes("./mobile-polish.js")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<181)throw Error("Mobile Back to Top must be wired in PWA shell v181");
 
 
-\n// Local Creator Analytics dashboard and mobile shelf ergonomics.
+
+// Local Creator Analytics dashboard and mobile shelf ergonomics.
 const creatorAnalyticsTools=read("creator-analytics-tools.js"),creatorAnalytics=read("creator-analytics.js"),creatorAnalyticsCss=read("creator-analytics.css"),creatorAnalyticsTests=read("creator-analytics-smoke.js"),mobilePolishCss=read("mobile-cinematic-polish.css");
 for(const id of ["creatorAnalyticsMetrics","creatorAnalyticsGenres","creatorAnalyticsActivity","creatorAnalyticsStatus"])if(!h.includes('id="'+id+'"'))throw Error("Creator Analytics dashboard mount is missing: "+id);
 for(const token of ["summarizeDrafts","readyPercent","averageCompleteness","genreMix","recentUpdates","activity"])if(!creatorAnalyticsTools.includes(token))throw Error("Creator Analytics metric model missing: "+token);
@@ -1030,4 +1039,4 @@ for(const token of ["Local draft analytics","No publication history is inferred"
 for(const token of ["readyPercent","genreMix","seven-day activity","stale"])if(!creatorAnalyticsTests.includes(token))throw Error("Creator Analytics tests missing: "+token);
 if(!h.includes('src="creator-analytics-tools.js"')||!h.includes('src="creator-analytics.js"')||!h.includes('href="creator-analytics.css"'))throw Error("Creator Analytics assets are not wired");
 if(!mobilePolishCss.includes("scroll-snap-type")||!mobilePolishCss.includes("prefers-reduced-motion")||!mobilePolishCss.includes("overscroll-behavior-x"))throw Error("Mobile shelf ergonomics are incomplete");
-if(!h.includes('href="mobile-cinematic-polish.css"')||!sw.includes("./mobile-cinematic-polish.css")||Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<183)throw Error("Mobile polish assets must ship in PWA shell v183");
+if(!h.includes('href="mobile-cinematic-polish.css"')||!sw.includes("./mobile-cinematic-polish.css")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<183)throw Error("Mobile polish assets must ship in PWA shell v183");

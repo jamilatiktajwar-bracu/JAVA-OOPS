@@ -118,7 +118,10 @@ jobs:
           node --check STORYSPACE/web/journal-hub-smoke.js
           node --check STORYSPACE/web/story-journal-smoke.js
           node --check STORYSPACE/web/creator-workbench-tools.js
-          node --check STORYSPACE/web/creator-studio.js\n          node --check STORYSPACE/web/creator-analytics-tools.js\n          node --check STORYSPACE/web/creator-analytics.js\n          node --check STORYSPACE/web/creator-analytics-smoke.js
+          node --check STORYSPACE/web/creator-studio.js
+          node --check STORYSPACE/web/creator-analytics-tools.js
+          node --check STORYSPACE/web/creator-analytics.js
+          node --check STORYSPACE/web/creator-analytics-smoke.js
           node --check STORYSPACE/web/creator-studio-smoke.js
           node --check STORYSPACE/web/mobile-polish-tools.js
           node --check STORYSPACE/web/mobile-polish.js
@@ -126,7 +129,8 @@ jobs:
           node --check STORYSPACE/web/offline-status.js
           node --check STORYSPACE/web/offline-status-smoke.js
           node STORYSPACE/web/story-journal-smoke.js
-          node STORYSPACE/web/creator-studio-smoke.js\n          node STORYSPACE/web/creator-analytics-smoke.js
+          node STORYSPACE/web/creator-studio-smoke.js
+          node STORYSPACE/web/creator-analytics-smoke.js
           node STORYSPACE/web/mobile-polish-tools-smoke.js
           node STORYSPACE/web/offline-status-smoke.js
           node STORYSPACE/web/story-companion-smoke.js
