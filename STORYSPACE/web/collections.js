@@ -717,6 +717,7 @@
   });
 
   document.addEventListener("storyspace:profile-updated", () => {
+    pinnedOnly = false;
     collections = readCollections();
     activeCollectionId = null;
     render();

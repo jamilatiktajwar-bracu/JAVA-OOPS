@@ -24,6 +24,7 @@
     item.pinned=!isPinned(item);
     return {id:String(item.id),pinned:item.pinned};
   }
+  // Reject cross-group moves so pinned and unpinned shelf order stays intentional.
   function reorder(items,fromId,toId){
     if(!Array.isArray(items))return null;
     const from=items.findIndex(item=>String(item?.id)===String(fromId));
