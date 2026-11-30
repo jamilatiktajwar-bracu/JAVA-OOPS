@@ -15,6 +15,9 @@ const vm=require("node:vm");
     clients:{claim:async()=>{claimed=true}}
   };
   const source=fs.readFileSync(path.join(__dirname,"sw.js"),"utf8");
+  const activeShell=source.match(/const SHELL_CACHE = "([^"]+)"/)?.[1];
+  assert.ok(activeShell,"service worker must declare an active shell cache");
+  names.push(activeShell);
   vm.runInNewContext(source,{self,caches,Promise,URL,Response,fetch:async()=>new Response("")},{filename:"sw.js"});
   const activate=listeners.get("activate");
   assert.equal(typeof activate,"function","service worker must register an activate handler");
@@ -26,7 +29,7 @@ const vm=require("node:vm");
   assert.equal(deleted.includes("storyspace-shell-v140"),true,"previous shell caches should be removed");
   assert.equal(deleted.includes("storyspace-shell-v141"),true,"previous shell caches should be removed");
   assert.equal(deleted.includes("storyspace-runtime-v2"),true,"obsolete runtime caches should be removed");
-  assert.equal(deleted.includes("storyspace-shell-v142"),false,"active shell cache must survive activation");
+  assert.equal(deleted.includes(activeShell),false,"active shell cache must survive activation");
   assert.equal(deleted.includes("storyspace-runtime-v3"),false,"active runtime cache must survive activation");
   assert.equal(deleted.includes("storyspace-offline-media-v1"),false,"offline media must survive a service-worker update");
   assert.equal(deleted.includes("another-app-cache"),false,"unrelated application caches must not be touched");
