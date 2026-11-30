@@ -778,8 +778,9 @@ function libraryOpsKey(){return LIBRARY_OPS_PREFIX+String(personalized.account?.
 function readLibraryOps(){try{const raw=JSON.parse(storage.get(libraryOpsKey())||"{}");return raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{}}catch{return {}}}
 function writeLibraryOps(ops){if(Object.keys(ops).length)storage.set(libraryOpsKey(),JSON.stringify(ops));else storage.remove(libraryOpsKey())}
 let libraryOpSequence=0;
-function queueLibraryOp(titleId,present){const ops=readLibraryOps(),op={present:!!present,updatedAt:Date.now(),sequence:++libraryOpSequence};ops[String(titleId)]=op;writeLibraryOps(ops);return op}
-function clearLibraryOp(titleId,expected){const ops=readLibraryOps(),current=ops[String(titleId)];if(!current||current.present!==expected?.present||current.updatedAt!==expected?.updatedAt||current.sequence!==expected?.sequence)return false;delete ops[String(titleId)];writeLibraryOps(ops);return true}
+function emitLibrarySyncState(){document.dispatchEvent(new CustomEvent("storyspace:library-sync-state",{detail:{pending:Object.keys(readLibraryOps()).length}}))}
+function queueLibraryOp(titleId,present){const ops=readLibraryOps(),op={present:!!present,updatedAt:Date.now(),sequence:++libraryOpSequence};ops[String(titleId)]=op;writeLibraryOps(ops);emitLibrarySyncState();return op}
+function clearLibraryOp(titleId,expected){const ops=readLibraryOps(),current=ops[String(titleId)];if(!current||current.present!==expected?.present||current.updatedAt!==expected?.updatedAt||current.sequence!==expected?.sequence)return false;delete ops[String(titleId)];writeLibraryOps(ops);emitLibrarySyncState();return true}
 const libraryWriteQueues=new Map();
 function sendLibraryOp(titleId,op){const key=String(titleId),previous=libraryWriteQueues.get(key)||Promise.resolve();const task=previous.catch(()=>{}).then(()=>api("/library/"+encodeURIComponent(key),{method:op.present?"PUT":"DELETE"}));libraryWriteQueues.set(key,task);task.finally(()=>{if(libraryWriteQueues.get(key)===task)libraryWriteQueues.delete(key)}).catch(()=>{});return task}
 async function reconcileLibraryOps(serverItems){
@@ -792,7 +793,7 @@ async function reconcileLibraryOps(serverItems){
   try{await sendLibraryOp(id,op);if(ops[id]?.updatedAt===op.updatedAt&&ops[id]?.present===op.present&&ops[id]?.sequence===op.sequence){delete ops[id];changed=true}}
   catch{/* Keep the newest local intent queued for the next successful sync. */}
  }
- writeLibraryOps(ops);return changed;
+ writeLibraryOps(ops);emitLibrarySyncState();return changed;
 }
 function getPersonalFeedback(title){
  const record=personalFeedback[personalFeedbackKey(title)];
@@ -919,6 +920,8 @@ async function syncAccount(){
     }
   }
 }
+window.StoryspaceSyncBridge=Object.freeze({sync:()=>syncAccount(),pending:()=>Object.keys(readLibraryOps()).length,isSignedIn:()=>!!personalized.token});
+
 function refreshProfileWelcome(){const welcome=$("welcomeLine");if(!welcome)return;const name=activeLocalProfile?.name||"Explorer",hour=new Date().getHours(),greeting=hour<5?"Still exploring, ":hour<12?"Good morning, ":hour<18?"Good afternoon, ":"Good evening, ";const history=personalized.history||[],saved=state.list?.size||0,resume=Object.keys(resumePoints||{}).length,genres=(personalized.preferences?.genres||[]).slice(0,2);let subtitle=resume?resume+(resume===1?" story":" stories")+" ready to resume":saved?saved+" saved in My Universe":genres.length?"Your mix is tuned for "+genres.join(" and "):history.length?"Your discovery is learning your taste":"Choose a feeling. Find a world.";if(activeLocalProfile?.kidsMode)subtitle="A kid-safe universe is ready to explore";const span=welcome.querySelector("span"),small=welcome.querySelector("small");if(span)span.textContent=greeting+name+".";if(small)small.textContent=subtitle}
 function updateAccountUI(){
   const acc=personalized.account,profile=activeLocalProfile;

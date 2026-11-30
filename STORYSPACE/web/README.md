@@ -343,3 +343,11 @@ My Universe bulk selection now includes **Select unfinished**, **Select not star
 - Apply a saved view from the selector or its quick-access chip; changing the current filters does not silently overwrite a saved view. Saving the same name intentionally updates that view.
 - Export and import use a versioned JSON backup containing filter settings only. Imports merge without replacing same-name local views; malformed, oversized and over-limit backups are rejected safely.
 - Saved views stay in browser storage, are isolated by local profile, and refresh across open tabs. They do not upload search terms or tags to the backend. PWA shell cache v176 includes the module and responsive styles.
+
+
+### Personal Story Journal, Creator Studio drafts and offline sync status
+
+- **Personal Story Journal** lets a viewer add dated reflections and a mood to a catalog story, keep an automatically saved local draft while writing, revisit/delete individual entries, rotate reflection prompts, and import/export a versioned journal backup. It is namespaced by the active local profile and is never sent to the API. Up to 300 entries are retained per profile.
+- **Creator Studio · Draft library** extends the existing administrator-only publisher workflow with local metadata drafts, film/series/short/documentary templates, ready-to-review markers, duplicate/load/delete actions and a versioned JSON backup. Loading a draft populates the existing publisher form; it never publishes automatically. Up to 40 drafts are retained per local profile.
+- **Connection & sync status** shows when the app is offline and counts queued account-library changes without exposing title names. Once the browser reconnects it attempts to reconcile queued changes; a manual Retry sync action is also available to signed-in viewers. Authenticated API responses remain excluded from service-worker caches.
+- PWA shell cache v177 includes the journal, Creator Studio draft manager and network status modules/styles.

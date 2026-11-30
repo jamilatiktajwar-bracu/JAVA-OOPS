@@ -53,6 +53,9 @@
   <link rel="stylesheet" href="display-upgrades.css">
   <link rel="stylesheet" href="watch-goals.css">
   <link rel="stylesheet" href="story-companion.css">
+  <link rel="stylesheet" href="story-journal.css">
+  <link rel="stylesheet" href="creator-studio.css">
+  <link rel="stylesheet" href="offline-status.css">
   <link rel="stylesheet" href="universe-smart-views.css">
   <link rel="stylesheet" href="library-intelligence.css">
   <link rel="stylesheet" href="story-sharing.css">
@@ -62,6 +65,7 @@
   <link rel="stylesheet" href="notifications.css">
 </head>
 <body>
+<aside class="ss-network-status" id="ssNetworkStatus" role="status" aria-live="polite" hidden><span class="ss-network-indicator" aria-hidden="true"></span><div class="ss-network-copy"><strong id="ssNetworkTitle">Offline mode</strong><span id="ssNetworkMessage">Local browsing and your private journal remain available.</span></div><button class="secondary-button" id="ssNetworkRetry" type="button" hidden>Retry sync</button></aside>
   <a class="skip-link" href="#mainContent">Skip to content</a>
   <div class="ss-scroll-progress" id="ssScrollProgress" role="progressbar" aria-label="Page reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
   <div class="app-shell">
@@ -268,6 +272,14 @@
           <div class="modal-signals" id="modalSignals" aria-label="Story highlights"></div>
           <div class="modal-resume" id="modalResumeProgress" hidden><div class="modal-resume-track"><span id="modalResumeFill"></span></div><small id="modalResumeLabel" hidden></small></div>
           <p id="modalDescription"></p>
+<section class="story-journal" id="storyJournalPanel" aria-labelledby="storyJournalTitle">
+<header class="story-journal-heading"><div><span class="section-kicker">YOUR PRIVATE STORYSPACE</span><h3 id="storyJournalTitle">Story journal</h3><p>Keep a personal reflection, theory or memory connected to this story.</p></div><span class="story-journal-private">Private on this device</span></header>
+<div class="story-journal-prompt-row"><p id="storyJournalPrompt" aria-live="polite">What stayed with you after this story?</p><button class="secondary-button" id="storyJournalPromptNext" type="button">New prompt</button></div>
+<div class="story-journal-editor"><label for="storyJournalMood">How did it leave you feeling?<select id="storyJournalMood"><option value="reflective">Reflective</option><option value="curious">Curious</option><option value="moved">Moved</option><option value="inspired">Inspired</option><option value="joyful">Joyful</option><option value="uneasy">Uneasy</option><option value="surprised">Surprised</option><option value="disappointed">Disappointed</option></select></label>
+<label for="storyJournalNote">Your reflection<textarea id="storyJournalNote" rows="4" maxlength="1200" placeholder="A scene, a theory, a line you want to remember…"></textarea></label>
+<div class="story-journal-actions"><button class="primary-button" id="storyJournalSave" type="button">Save reflection</button><button class="secondary-button" id="storyJournalClearDraft" type="button">Clear draft</button><span id="storyJournalChars">0 / 1,200</span></div></div>
+<div class="story-journal-history-heading"><h4>Past reflections</h4><span id="storyJournalCount">0 entries</span></div><div class="story-journal-entries" id="storyJournalEntries"></div>
+<footer class="story-journal-footer"><button class="secondary-button" id="storyJournalExport" type="button">Export journal backup</button><button class="secondary-button" id="storyJournalImport" type="button">Import backup</button><input id="storyJournalFile" type="file" accept="application/json,.json" hidden><p id="storyJournalStatus" role="status" aria-live="polite">Journal entries and drafts never leave this device.</p></footer></section>
           <section class="recommendation-why" id="recommendationWhy" aria-labelledby="recommendationWhyTitle" hidden>
             <div class="recommendation-why-heading"><span>PERSONALIZED PICK</span><h3 id="recommendationWhyTitle">Why this story?</h3></div>
             <p id="recommendationWhySummary">These signals helped shape this recommendation.</p>
@@ -331,6 +343,11 @@
   <div class="auth-backdrop" id="authBackdrop" hidden><section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="modal-close" id="authClose" aria-label="Close">×</button><span class="section-kicker">YOUR PERSONAL SPACE</span><h2 id="authTitle">Welcome to Storyspace</h2><p id="authHint">Create an account to sync your taste and saved stories across devices.</p><div class="auth-tabs"><button class="auth-tab active" data-mode="register">Create account</button><button class="auth-tab" data-mode="login">Sign in</button></div><form id="authForm"><label for="authName">Display name</label><input id="authName" name="displayName" autocomplete="name" placeholder="How should we call you?"><label for="authEmail">Email</label><input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"><button class="primary-button auth-submit" type="submit">Create account</button><p id="authStatus" class="auth-status" aria-live="polite"></p></form><small class="auth-note">Backend demo mode: run the Java API locally. No real payments or streaming are enabled.</small></section></div>
   <div class="subscription-backdrop" id="subscriptionBackdrop" hidden><section class="subscription-panel" role="dialog" aria-modal="true" aria-labelledby="subscriptionTitle"><button class="modal-close" id="subscriptionClose">×</button><span class="section-kicker">A MEMBERSHIP THAT FITS</span><h2 id="subscriptionTitle">Choose your orbit</h2><p class="subscription-note">Demo plans only—no billing or payment is processed.</p><div id="subscriptionCurrent"></div><div class="plan-grid" id="planGrid"></div><button class="secondary-button" id="cancelSubscription">Cancel demo plan</button></section></div>
   <div class="admin-backdrop" id="adminBackdrop" hidden><section class="admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><button class="modal-close" id="adminClose">×</button><span class="section-kicker">ADMINISTRATOR SPACE</span><h2 id="adminTitle">Creator console</h2><div class="admin-stats" id="adminStats"></div><form id="adminTitleForm"><label>Slug<input name="slug" required placeholder="quiet-orbit"></label><label>Title<input name="name" required></label><label>Synopsis<textarea name="synopsis" required></textarea></label><label>Genres (comma-separated)<input name="genres" required></label><label>Moods<input name="moods" required></label><label>Language<input name="language" value="English" required></label><div class="admin-inline"><label>Year<input name="releaseYear" type="number" min="1900" max="2100" value="2026" required></label><label>Rating<input name="ageRating" value="13+" required></label><label>Type<select name="format"><option>FILM</option><option>SERIES</option></select></label></div><label>Score<input name="score" type="number" min="0" max="10" step=".1" value="8"></label><label>Poster URL<input name="posterUrl"></label><label>Backdrop URL<input name="backdropUrl"></label><div class="admin-inline"><label><input type="checkbox" name="featured"> Featured</label><label><input type="checkbox" name="original" checked> Original</label></div><button class="primary-button" type="submit">Publish demo title</button><p class="admin-status" id="adminStatus"></p></form>
+<section class="creator-studio-drafts" id="creatorStudioDrafts" aria-labelledby="creatorStudioTitle">
+<header class="creator-studio-heading"><div><span class="section-kicker">LOCAL CREATOR WORKSPACE</span><h3 id="creatorStudioTitle">Creator Studio · Draft library</h3><p>Prepare title metadata offline, then load a draft into the existing publisher form when ready.</p></div><span id="creatorStudioDraftCount">0 / 40</span></header>
+<div class="creator-studio-tools"><label for="creatorStudioDraftSelect">Saved drafts<select id="creatorStudioDraftSelect"><option value="">Choose a draft…</option></select></label><label for="creatorStudioTemplate">Start from template<select id="creatorStudioTemplate"><option value="film">Feature film</option><option value="series">Series</option><option value="short">Short story</option><option value="documentary">Documentary</option></select></label><button class="secondary-button" id="creatorStudioTemplateApply" type="button">Use template</button><label class="creator-studio-ready"><input id="creatorStudioReady" type="checkbox"> Mark as ready to review</label></div>
+<div class="creator-studio-actions"><button class="primary-button" id="creatorStudioSave" type="button">Save current form as draft</button><button class="secondary-button" id="creatorStudioLoad" type="button" disabled>Load into publisher</button><button class="secondary-button" id="creatorStudioDuplicate" type="button" disabled>Duplicate</button><button class="secondary-button" id="creatorStudioDelete" type="button" disabled>Delete</button><button class="secondary-button" id="creatorStudioExport" type="button">Export drafts</button><button class="secondary-button" id="creatorStudioImport" type="button">Import drafts</button><input id="creatorStudioFile" type="file" accept="application/json,.json" hidden></div>
+<div class="creator-studio-list" id="creatorStudioList"></div><p class="creator-studio-status" id="creatorStudioStatus" role="status" aria-live="polite">Drafts are local to this browser profile. Saving here does not publish a title.</p></section>
 <section class="ss-admin-review-queue" aria-labelledby="ssAdminReviewHeading">
   <div class="ss-admin-review-header"><div><span class="section-kicker">COMMUNITY SAFETY</span><h3 id="ssAdminReviewHeading">Review moderation</h3><p>Approve suitable submissions or reject content that does not meet your guidelines.</p></div><button class="secondary-button" id="ssAdminReviewRefresh" type="button">Refresh queue</button></div>
   <div class="ss-admin-queue-tools"><label for="ssAdminReviewSearch">Find review <input id="ssAdminReviewSearch" type="search" maxlength="80" placeholder="Search title, author or review…"></label><label for="ssAdminReviewOrder">Order <select id="ssAdminReviewOrder"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="rating">Highest rating</option></select></label></div>
@@ -436,6 +453,8 @@
   <script src="watch-goals.js"></script>
   <script src="story-companion.js"></script>
   <script src="universe-smart-views.js"></script>
+  <script src="story-journal.js"></script>
+  <script src="offline-status.js"></script>
   <script src="library-intelligence.js"></script>
   <script src="details-modal-focus.js"></script>
   <script src="recommendation-explainer.js"></script>
@@ -484,6 +503,7 @@
   <script src="creator-console-tools.js"></script>
   <script src="community.js"></script>
   <script src="creator-dashboard.js"></script>
+  <script src="creator-studio.js"></script>
   <script src="notifications.js"></script>
   <script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});</script>
   <dialog class="account-delete-dialog" id="accountDeleteDialog" aria-labelledby="accountDeleteTitle">

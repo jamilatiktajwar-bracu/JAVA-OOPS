@@ -111,6 +111,15 @@ jobs:
           node --check STORYSPACE/web/universe-smart-views.js
           node --check STORYSPACE/web/universe-smart-views-smoke.js
           node STORYSPACE/web/universe-smart-views-smoke.js
+          node --check STORYSPACE/web/story-journal.js
+          node --check STORYSPACE/web/story-journal-smoke.js
+          node --check STORYSPACE/web/creator-studio.js
+          node --check STORYSPACE/web/creator-studio-smoke.js
+          node --check STORYSPACE/web/offline-status.js
+          node --check STORYSPACE/web/offline-status-smoke.js
+          node STORYSPACE/web/story-journal-smoke.js
+          node STORYSPACE/web/creator-studio-smoke.js
+          node STORYSPACE/web/offline-status-smoke.js
           node STORYSPACE/web/story-companion-smoke.js
           node STORYSPACE/web/library-intelligence-smoke.js
           node STORYSPACE/web/social-discovery-smoke.js
