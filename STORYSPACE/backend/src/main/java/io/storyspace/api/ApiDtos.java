@@ -15,11 +15,11 @@ public final class ApiDtos {private ApiDtos(){}
  public record PublicProfileDto(UUID id,String displayName,String bio,Instant joinedAt,long followerCount,long followingCount,boolean following,List<TitleDto> publicTitles){}
  public record ReviewRequest(@Min(1) @Max(5) int rating,@NotBlank @Size(max=1200) String body){}
  public record ReviewDto(UUID id,UUID titleId,String titleName,String authorName,int rating,String body,int helpfulCount,boolean helpfulByMe,Instant createdAt,Instant updatedAt){}
- public record ReviewModerationRequest(@Pattern(regexp="APPROVED|REJECTED") String status){}
+ public record ReviewModerationRequest(@NotBlank @Pattern(regexp="APPROVED|REJECTED") String status){}
  public record ReviewModerationDto(UUID id,UUID titleId,String titleName,String authorName,int rating,String body,String status,Instant createdAt){}
  public record ReviewReportRequest(@NotBlank @Size(min=5,max=400) String reason){}
  public record ReviewReportReceiptDto(UUID id,String status,Instant createdAt){}
- public record ReviewReportModerationRequest(@Pattern(regexp="DISMISSED|ACTIONED") String status){}
+ public record ReviewReportModerationRequest(@NotBlank @Pattern(regexp="DISMISSED|ACTIONED") String status){}
  public record ReviewReportModerationDto(UUID id,UUID reviewId,String titleName,String reviewAuthor,String reviewBody,String reason,String status,Instant createdAt){}
  public record NotificationDto(UUID id,String type,String title,String message,String resourceType,UUID resourceId,boolean read,Instant createdAt){}
  public record NotificationInboxDto(List<NotificationDto> items,long unreadCount){}
