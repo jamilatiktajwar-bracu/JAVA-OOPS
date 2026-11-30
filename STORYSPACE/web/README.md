@@ -153,3 +153,11 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - Built-in catalog IDs and backend catalog IDs use separate keys so they cannot collide.
 - Comparison is device-session only; it does not modify account data or send anything to the backend.
 - The comparison view rechecks the active profile's Kids Mode rules before showing selected titles.
+
+
+## Personal ratings and private review notes
+
+- The title details panel supports a personal 1–5 star rating and an optional private review note (maximum 800 characters).
+- Personal ratings are stored separately for each local profile. For signed-in users, ratings sync through the existing `PATCH /api/library/{titleId}/rating` endpoint when the title is in My Universe.
+- A rating entered before saving a backend catalog title is kept locally and queued for account sync once that title is added to My Universe and the account reconnects.
+- Private review notes never leave the browser and are included in the user's versioned data export. They are not public reviews.

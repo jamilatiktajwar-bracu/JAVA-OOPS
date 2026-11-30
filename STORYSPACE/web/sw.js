@@ -1,11 +1,11 @@
 const CACHE_PREFIX = "storyspace-";
-const SHELL_CACHE = "storyspace-shell-v145";
+const SHELL_CACHE = "storyspace-shell-v146";
 const RUNTIME_CACHE = "storyspace-runtime-v3";
 const OFFLINE_MEDIA_CACHE = "storyspace-offline-media-v1";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./app.js", "./enhancements.css", "./enhancements.js", "./cinematic.css", "./cinematic.js",
   "./player-gestures.css", "./player-gestures.js", "./player-shortcuts.css", "./player-shortcuts.js", "./player-settings.css", "./player-settings.js", "./player-offline.js", "./tv-navigation.js", "./player-next.js", "./player-mini.js", "./player-queue.js", "./player-ux.js", "./player-controls.js", "./player-resilience.js", "./player-media-info.js", "./player-playback-diagnostics.js", "./player-resilience.css", "./player-controls.css", "./interaction-polish.css", "./watch-later.css", "./watch-later.js", "./resume-hub.css", "./resume-hub.js", "./command-palette.css", "./command-palette.js", "./quick-discovery.css", "./quick-discovery.js", "./media-uploads.js", "./collections.css", "./collections.js", "./native-bridge.js",
-  "./display-upgrades.css", "./display-upgrades.js", "./story-sharing.css", "./story-sharing.js", "./story-compare.css", "./story-compare.js", "./manifest.webmanifest", "./assets/storyspace-icon.svg"
+  "./display-upgrades.css", "./display-upgrades.js", "./story-sharing.css", "./story-sharing.js", "./story-compare.css", "./story-compare.js", "./story-ratings.css", "./story-ratings.js", "./manifest.webmanifest", "./assets/storyspace-icon.svg"
 ];
 const MAX_RUNTIME_ENTRIES = 80;
 

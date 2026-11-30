@@ -533,14 +533,31 @@ function importProfileBackup(file){
 }
 const PROFILE_AVATARS=["✨","🎬","🌌","🎧","🦊","🐼","🌿","🌙","⭐","🚀","🎨","🧋"];
 const PROFILE_THEMES=["nebula","ocean","ember","forest"];
-function createLocalProfile(name,id,avatar,theme){return{id:profileCleanId(id||("local-"+Date.now()+"-"+Math.floor(Math.random()*10000))),name:profileCleanName(name),avatar:PROFILE_AVATARS.includes(avatar)?avatar:"✨",theme:PROFILE_THEMES.includes(theme)?theme:"nebula",kidsMode:false,kidsAgeBand:"8-12",kidsCategory:"all",parentPin:null,profileLock:null,quietHoursStart:"",quietHoursEnd:"",breakReminderMinutes:0,watchlist:[],preferences:{genres:[],moods:[],languages:["English"],balance:"balanced"},history:[],resumePoints:{},savedAt:{}}}
-function profileSanitize(raw){const p=raw&&typeof raw==="object"?raw:{};return{id:profileCleanId(p.id),updatedAt:Math.max(0,Number(p.updatedAt)||0),name:profileCleanName(p.name),avatar:PROFILE_AVATARS.includes(p.avatar)?p.avatar:"✨",theme:PROFILE_THEMES.includes(p.theme)?p.theme:"nebula",kidsMode:!!p.kidsMode,kidsAgeBand:Object.prototype.hasOwnProperty.call(KIDS_AGE_RATINGS,p.kidsAgeBand)?p.kidsAgeBand:"8-12",kidsCategory:KIDS_CATEGORIES.includes(p.kidsCategory)?p.kidsCategory:"all",parentPin:p.parentPin&&/^[a-f0-9]{32}$/i.test(p.parentPin.salt||"")&&/^[a-f0-9]{64}$/i.test(p.parentPin.hash||"")?{salt:p.parentPin.salt.toLowerCase(),hash:p.parentPin.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.parentPin.iterations)||PARENT_PIN_ITERATIONS))}:null,profileLock:p.profileLock&&/^[a-f0-9]{32}$/i.test(p.profileLock.salt||"")&&/^[a-f0-9]{64}$/i.test(p.profileLock.hash||"")?{salt:p.profileLock.salt.toLowerCase(),hash:p.profileLock.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.profileLock.iterations)||120000))}:null,screenTime:normalizeScreenTime(p.screenTime,!!p.kidsMode),quietHoursStart:normalizeQuietTime(p.quietHoursStart),quietHoursEnd:normalizeQuietTime(p.quietHoursEnd),breakReminderMinutes:BREAK_REMINDER_INTERVALS.includes(Number(p.breakReminderMinutes))?Number(p.breakReminderMinutes):(p.kidsMode?30:0),watchlist:Array.isArray(p.watchlist)?p.watchlist.filter(v=>typeof v==="number"||typeof v==="string").slice(0,500):[],preferences:normalizePreferences(p.preferences),history:normalizeHistory(p.history),resumePoints:normalizeResumePoints(p.resumePoints),savedAt:p.savedAt&&typeof p.savedAt==="object"?p.savedAt:{}}}
+function normalizePersonalFeedback(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};
+ return Object.fromEntries(Object.entries(raw).slice(0,1000).flatMap(([key,value])=>{
+  if(!key||key.length>180||!value||typeof value!=="object"||Array.isArray(value))return [];
+  const rawRating=value.rating===null||value.rating===undefined?null:Number(value.rating);
+  const rating=Number.isInteger(rawRating)&&rawRating>=1&&rawRating<=5?rawRating:null;
+  const note=String(value.note||"").slice(0,800);
+  if(rating===null&&!note)return [];
+  return [[key,{rating,note,updatedAt:Math.max(0,Number(value.updatedAt)||0),syncedAt:Math.max(0,Number(value.syncedAt)||0),pending:!!value.pending&&rating!==null,accountEmail:String(value.accountEmail||"").slice(0,190).toLowerCase()}]];
+ }));
+}
+function personalFeedbackKey(title){
+ return title?.apiId!==undefined&&title?.apiId!==null
+  ?"api:"+String(title.apiId)
+  :"local:"+String(title?.id??"");
+}
+function createLocalProfile(name,id,avatar,theme){return{id:profileCleanId(id||("local-"+Date.now()+"-"+Math.floor(Math.random()*10000))),name:profileCleanName(name),avatar:PROFILE_AVATARS.includes(avatar)?avatar:"✨",theme:PROFILE_THEMES.includes(theme)?theme:"nebula",kidsMode:false,kidsAgeBand:"8-12",kidsCategory:"all",parentPin:null,profileLock:null,quietHoursStart:"",quietHoursEnd:"",breakReminderMinutes:0,watchlist:[],preferences:{genres:[],moods:[],languages:["English"],balance:"balanced"},history:[],resumePoints:{},savedAt:{},feedback:{}}}
+function profileSanitize(raw){const p=raw&&typeof raw==="object"?raw:{};return{id:profileCleanId(p.id),updatedAt:Math.max(0,Number(p.updatedAt)||0),name:profileCleanName(p.name),avatar:PROFILE_AVATARS.includes(p.avatar)?p.avatar:"✨",theme:PROFILE_THEMES.includes(p.theme)?p.theme:"nebula",kidsMode:!!p.kidsMode,kidsAgeBand:Object.prototype.hasOwnProperty.call(KIDS_AGE_RATINGS,p.kidsAgeBand)?p.kidsAgeBand:"8-12",kidsCategory:KIDS_CATEGORIES.includes(p.kidsCategory)?p.kidsCategory:"all",parentPin:p.parentPin&&/^[a-f0-9]{32}$/i.test(p.parentPin.salt||"")&&/^[a-f0-9]{64}$/i.test(p.parentPin.hash||"")?{salt:p.parentPin.salt.toLowerCase(),hash:p.parentPin.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.parentPin.iterations)||PARENT_PIN_ITERATIONS))}:null,profileLock:p.profileLock&&/^[a-f0-9]{32}$/i.test(p.profileLock.salt||"")&&/^[a-f0-9]{64}$/i.test(p.profileLock.hash||"")?{salt:p.profileLock.salt.toLowerCase(),hash:p.profileLock.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.profileLock.iterations)||120000))}:null,screenTime:normalizeScreenTime(p.screenTime,!!p.kidsMode),quietHoursStart:normalizeQuietTime(p.quietHoursStart),quietHoursEnd:normalizeQuietTime(p.quietHoursEnd),breakReminderMinutes:BREAK_REMINDER_INTERVALS.includes(Number(p.breakReminderMinutes))?Number(p.breakReminderMinutes):(p.kidsMode?30:0),watchlist:Array.isArray(p.watchlist)?p.watchlist.filter(v=>typeof v==="number"||typeof v==="string").slice(0,500):[],preferences:normalizePreferences(p.preferences),history:normalizeHistory(p.history),resumePoints:normalizeResumePoints(p.resumePoints),savedAt:p.savedAt&&typeof p.savedAt==="object"?p.savedAt:{},feedback:normalizePersonalFeedback(p.feedback)}}
 let localProfiles=(()=>{const stored=readJson(PROFILE_STORE,null);if(Array.isArray(stored)&&stored.length)return stored.slice(0,8).map(profileSanitize).filter(p=>p.id);return[createLocalProfile("Explorer","local-default")]})();
 let activeProfileId=storage.get(PROFILE_ACTIVE)||localProfiles[0].id;
 let activeLocalProfile=localProfiles.find(p=>p.id===activeProfileId)||localProfiles[0];
-function profileCapture(p=activeLocalProfile){if(!p)return;p.watchlist=[...state.list].slice(0,500);p.preferences=normalizePreferences(personalized.preferences);p.history=normalizeHistory(personalized.history);p.resumePoints=normalizeResumePoints(resumePoints);p.savedAt={...savedAt}}
+let personalFeedback=normalizePersonalFeedback(activeLocalProfile?.feedback);
+function profileCapture(p=activeLocalProfile){if(!p)return;p.watchlist=[...state.list].slice(0,500);p.preferences=normalizePreferences(personalized.preferences);p.history=normalizeHistory(personalized.history);p.resumePoints=normalizeResumePoints(resumePoints);p.savedAt={...savedAt};p.feedback=normalizePersonalFeedback(personalFeedback)}
 function persistLocalProfiles(){if(!activeLocalProfile||!Array.isArray(localProfiles))return;profileCapture();activeLocalProfile.updatedAt=Math.max(Date.now(),(Number(activeLocalProfile.updatedAt)||0)+1);storage.set(PROFILE_STORE,JSON.stringify(localProfiles.slice(0,8)));storage.set(PROFILE_ACTIVE,activeLocalProfile.id)}
-function applyLocalProfile(p){activeLocalProfile=p;activeProfileId=p.id;document.documentElement.dataset.profileTheme=PROFILE_THEMES.includes(p.theme)?p.theme:"nebula";profileScreenTime(p);state.list=new Set(p.watchlist);personalized.preferences=normalizePreferences(p.preferences);personalized.history=normalizeHistory(p.history);document.dispatchEvent(new CustomEvent("storyspace:profile-updated",{detail:{profileId:p.id}}));Object.keys(resumePoints).forEach(k=>delete resumePoints[k]);Object.assign(resumePoints,normalizeResumePoints(p.resumePoints));Object.keys(savedAt).forEach(k=>delete savedAt[k]);Object.assign(savedAt,p.savedAt||{});movies.forEach(m=>{m.progress=defaultProgress[String(m.id)]||0;delete m.resumePoint});movies.forEach(applyResumePoint);storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));storage.set("storyspace.preferences",JSON.stringify(personalized.preferences));storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));storage.set("storyspace.savedAt",JSON.stringify(savedAt));updateAccountUI();renderHome();setHero(chooseHero())}
+function applyLocalProfile(p){activeLocalProfile=p;activeProfileId=p.id;personalFeedback=normalizePersonalFeedback(p.feedback);document.documentElement.dataset.profileTheme=PROFILE_THEMES.includes(p.theme)?p.theme:"nebula";profileScreenTime(p);state.list=new Set(p.watchlist);personalized.preferences=normalizePreferences(p.preferences);personalized.history=normalizeHistory(p.history);document.dispatchEvent(new CustomEvent("storyspace:profile-updated",{detail:{profileId:p.id}}));Object.keys(resumePoints).forEach(k=>delete resumePoints[k]);Object.assign(resumePoints,normalizeResumePoints(p.resumePoints));Object.keys(savedAt).forEach(k=>delete savedAt[k]);Object.assign(savedAt,p.savedAt||{});movies.forEach(m=>{m.progress=defaultProgress[String(m.id)]||0;delete m.resumePoint});movies.forEach(applyResumePoint);storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));storage.set("storyspace.preferences",JSON.stringify(personalized.preferences));storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));storage.set("storyspace.savedAt",JSON.stringify(savedAt));updateAccountUI();renderHome();setHero(chooseHero())}
 window.addEventListener("storage",event=>{
  if(event.key!==PROFILE_STORE||!event.newValue)return;
  let incoming;try{incoming=JSON.parse(event.newValue)}catch{return}
@@ -689,6 +706,86 @@ async function reconcileLibraryOps(serverItems){
  }
  writeLibraryOps(ops);return changed;
 }
+function getPersonalFeedback(title){
+ const record=personalFeedback[personalFeedbackKey(title)];
+ return record?{...record}:{rating:null,note:"",updatedAt:0,syncedAt:0,pending:false,accountEmail:""};
+}
+async function savePersonalFeedback(title,changes={}){
+ if(!title)throw new Error("Open a story before saving feedback.");
+ const key=personalFeedbackKey(title),current=personalFeedback[key]||{rating:null,note:"",updatedAt:0,syncedAt:0,pending:false,accountEmail:""};
+ let rating=current.rating;
+ if(Object.prototype.hasOwnProperty.call(changes,"rating")){
+  const next=changes.rating===null?null:Number(changes.rating);
+  if(next!==null&&(!Number.isInteger(next)||next<1||next>5))throw new Error("Choose a rating from 1 to 5 stars.");
+  rating=next;
+ }
+ const note=Object.prototype.hasOwnProperty.call(changes,"note")
+  ?String(changes.note??"").replace(/\r\n?/g,"\n").slice(0,800)
+  :current.note;
+ if(rating===null&&!note){delete personalFeedback[key];persistLocalProfiles();document.dispatchEvent(new CustomEvent("storyspace:personal-feedback-updated"));return{rating:null,note:"",synced:false,needsLibrary:false,pending:false,cleared:true};}
+ const ratingChanged=rating!==current.rating;
+ const email=String(personalized.account?.email||"").trim().toLowerCase();
+ const record={...current,rating,note,updatedAt:Date.now()};
+ let synced=false,needsLibrary=false;
+ if(ratingChanged&&rating!==null&&personalized.token&&title.apiId){
+  record.accountEmail=email;
+  record.pending=true;
+  personalFeedback[key]=record;
+  persistLocalProfiles();
+  const inLibrary=state.list.has(title.id)||state.list.has(title.apiId);
+  if(inLibrary){
+   try{
+    const response=await api("/library/"+encodeURIComponent(String(title.apiId))+"/rating",{method:"PATCH",body:{rating}});
+    record.pending=false;
+    record.syncedAt=Date.parse(response?.updatedAt)||Date.now();
+    record.updatedAt=Date.now();
+    synced=true;
+    const item=personalized.serverLibrary?.find(entry=>String(entry?.title?.id)===String(title.apiId));
+    if(item){item.userRating=rating;item.updatedAt=response?.updatedAt||item.updatedAt;}
+   }catch(error){
+    record.pending=true;
+    personalFeedback[key]=record;
+    persistLocalProfiles();
+    document.dispatchEvent(new CustomEvent("storyspace:personal-feedback-updated"));
+    return{rating,note,synced:false,needsLibrary:false,pending:true,error:error?.message||"Sync unavailable"};
+   }
+  }else{
+   needsLibrary=true;
+  }
+ }else if(ratingChanged){
+  record.pending=false;
+  record.accountEmail="";
+  record.syncedAt=0;
+ }
+ personalFeedback[key]=record;
+ persistLocalProfiles();
+ document.dispatchEvent(new CustomEvent("storyspace:personal-feedback-updated"));
+ return{rating,note,synced,needsLibrary,pending:!!record.pending};
+}
+async function syncPersonalFeedback(){
+ if(!personalized.token)return;
+ const email=String(personalized.account?.email||"").trim().toLowerCase();
+ let changed=false;
+ for(const item of personalized.serverLibrary||[]){
+  const titleId=item?.title?.id;
+  if(titleId===undefined||titleId===null)continue;
+  const key="api:"+String(titleId),local=personalFeedback[key];
+  const remoteRating=Number(item?.userRating),remoteUpdatedAt=Date.parse(item?.updatedAt)||0;
+  if(local?.pending&&local.accountEmail===email&&Number.isInteger(local.rating)&&local.rating>=1&&local.rating<=5){
+   try{
+    const response=await api("/library/"+encodeURIComponent(String(titleId))+"/rating",{method:"PATCH",body:{rating:local.rating}});
+    local.pending=false;local.syncedAt=Date.parse(response?.updatedAt)||Date.now();local.updatedAt=Date.now();
+    item.userRating=local.rating;item.updatedAt=response?.updatedAt||item.updatedAt;changed=true;
+   }catch{/* Keep the pending rating for the next successful account sync. */}
+   continue;
+  }
+  if(Number.isInteger(remoteRating)&&remoteRating>=1&&remoteRating<=5&&(!local||(!local.pending&&remoteUpdatedAt>(Number(local.syncedAt)||0)))){
+   personalFeedback[key]={...(local||{}),rating:remoteRating,note:local?.note||"",updatedAt:remoteUpdatedAt||Date.now(),syncedAt:remoteUpdatedAt||Date.now(),pending:false,accountEmail:email};
+   changed=true;
+  }
+ }
+ if(changed){persistLocalProfiles();document.dispatchEvent(new CustomEvent("storyspace:personal-feedback-updated"));}
+}
 async function syncAccount(){
   if(!personalized.token)return;
   try{
@@ -716,6 +813,7 @@ async function syncAccount(){
     storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));persistLocalProfiles();
     state.list=new Set(personalized.serverLibrary.map(x=>x?.title?.id).filter(x=>x!==undefined&&x!==null));
     storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));
+    await syncPersonalFeedback();
     const feed=await api("/catalog/for-you");
     if(Array.isArray(feed)&&feed.length){
       const mapped=feed.map(apiTitle);const map=new Map(mapped.map(m=>[String(m.title||"").toLowerCase(),m]));
@@ -788,6 +886,7 @@ document.querySelectorAll(".mood-pill").forEach(old=>{const fresh=old.cloneNode(
 function toggleList(m){const id=m.apiId||m.id;if(personalized.token&&m.apiId){const present=!state.list.has(m.id);const queuedOp=queueLibraryOp(m.apiId,present);if(present)state.list.add(m.id);else state.list.delete(m.id);persistList();renderHome();sendLibraryOp(m.apiId,queuedOp).then(async()=>{clearLibraryOp(m.apiId,queuedOp);await syncAccount();showToast(present?"Added to My Universe":"Removed from My Universe")}).catch(e=>{showToast("Saved locally · will sync when you reconnect: "+e.message)});return;}if(state.list.has(m.id)){state.list.delete(m.id);showToast("Removed from My Universe")}else{state.list.add(m.id);showToast("Saved to My Universe")}persistList();recordInterest(m,"save");renderHome();if(state.view==="mylist")showView("mylist")}
 function playMovie(m){recordInterest(m,"play");closeDetails();closePreferences();showToast("Preview concept · "+m.title+" · media player not connected");renderHome()}
 function openDetails(m){if(!kidsSafe(m)){showToast("This title is hidden by the Kids Mode age guide");return}recordInterest(m,"details");$("modalCollectionsPanel").hidden=true;$("modalCollectionsToggle").setAttribute("aria-expanded","false");state.selected=m;const image=art(m);$("modalArt").style.backgroundImage=image?`url("${image}")`:"";$("modalArtTitle").textContent=String(m.title||m.name||"").toUpperCase();$("modalYear").textContent=m.year||m.releaseYear||"";$("modalMaturity").textContent=m.rating||m.ageRating||"13+";$("modalDuration").textContent=m.duration||m.format||"";$("modalDescription").textContent=m.description||m.synopsis||"";$("modalCast").textContent=m.cast||"Original story";$("modalGenres").textContent=m.genre||m.genres?.join(", ")||"";$("modalPlay").onclick=()=>playMovie(m);$("modalBackdrop").hidden=false;document.body.style.overflow="hidden";$("modalClose").focus();document.dispatchEvent(new CustomEvent("storyspace:details-opened",{detail:{id:m.id,apiId:m.apiId??null}}))}
+window.StoryspaceRatingBridge={selected:()=>state.selected,get:getPersonalFeedback,save:savePersonalFeedback,profile:()=>activeLocalProfile?.id};
 const profileFresh=$("profileButton").cloneNode(true);$("profileButton").replaceWith(profileFresh);profileFresh.onclick=()=> $("profileMenu").classList.toggle("open");
 function showView(view){legacyShowView(view);const personal=$("personalSection"),collections=$("collectionsSection");if(personal)personal.hidden=view!=="home";if(collections)collections.hidden=view!=="home";if(view==="home")renderHome()}
 function search(q){if($("personalSection"))$("personalSection").hidden=true;if($("collectionsSection"))$("collectionsSection").hidden=true;legacySearch(q)}
@@ -1143,7 +1242,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     const payload={format:"storyspace-user-data",version:1,exportedAt:new Date().toISOString(),
       preferences:normalizePreferences(personalized.preferences),
       savedTitles:[...state.list].filter(v=>typeof v==="string"||typeof v==="number"),
-      history:normalizeHistory(personalized.history),resumePoints:normalizeResumePoints(resumePoints)};
+      history:normalizeHistory(personalized.history),resumePoints:normalizeResumePoints(resumePoints),personalFeedback:normalizePersonalFeedback(personalFeedback)};
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="storyspace-my-data.json";document.body.append(link);link.click();link.remove();
@@ -1160,7 +1259,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
         personalized.preferences=normalizePreferences(data.preferences);
         state.list=new Set(Array.isArray(data.savedTitles)?data.savedTitles.filter(v=>typeof v==="string"||typeof v==="number").slice(0,500):[]);
         personalized.history=normalizeHistory(data.history);
-        Object.keys(resumePoints).forEach(key=>delete resumePoints[key]);Object.assign(resumePoints,normalizeResumePoints(data.resumePoints));
+        Object.keys(resumePoints).forEach(key=>delete resumePoints[key]);Object.assign(resumePoints,normalizeResumePoints(data.resumePoints));personalFeedback=normalizePersonalFeedback(data.personalFeedback);
         movies.forEach(applyResumePoint);
         savePrefs();persistList();storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));
         drawPreferences();renderHome();setHero(chooseHero());showToast(personalized.account?"Imported on this device; account sync may replace remote items.":"Preferences, saved stories, and activity imported");
