@@ -9,8 +9,9 @@
     if(!bridge()?.account()||bridge().account().role!=="ADMIN")return;
     $("ssAdminReviewStatus").textContent="Loading pending reviews…";
     try{
-      const [reviews,metrics]=await Promise.all([call("/admin/reviews"),call("/admin/metrics")]);
+      const [reviews,reports,metrics]=await Promise.all([call("/admin/reviews"),call("/admin/reports"),call("/admin/metrics")]);
       render(Array.isArray(reviews)?reviews:[]);
+      renderReports(Array.isArray(reports)?reports:[]);
       $("ssAdminReviewStatus").textContent=(reviews?.length||0)+" pending review"+(reviews?.length===1?"":"s")+" awaiting moderation.";
       $("adminStats").replaceChildren();
       Object.entries(metrics||{}).forEach(([key,value])=>{
@@ -41,6 +42,39 @@
       actions.append(approve,reject);card.append(actions);host.append(card);
     });
   }
+  function renderReports(reports){
+    const host=$("ssAdminReportList");
+    if(!host)return;
+    host.replaceChildren();
+    $("ssAdminReportStatus").textContent=reports.length+" open report"+(reports.length===1?"":"s")+" awaiting review.";
+    if(!reports.length){host.append(el("p","No open community reports."));return}
+    reports.forEach(report=>{
+      const card=el("article",undefined,"ss-admin-review-item ss-admin-report-item");
+      card.append(el("strong",report.titleName+" · Review by "+report.reviewAuthor));
+      card.append(el("small","Reported "+(report.createdAt?new Date(report.createdAt).toLocaleString():"recently")));
+      card.append(el("p","Reason: "+report.reason));
+      card.append(el("blockquote",report.reviewBody));
+      const actions=el("div",undefined,"ss-admin-review-actions");
+      const dismiss=el("button","Dismiss","dismiss"),remove=el("button","Remove from public feed","reject");
+      dismiss.type=remove.type="button";
+      async function resolve(status,button){
+        dismiss.disabled=remove.disabled=true;
+        button.textContent=status==="ACTIONED"?"Removing…":"Dismissing…";
+        try{
+          await call("/admin/reports/"+encodeURIComponent(report.id),{method:"PATCH",body:{status}});
+          $("ssAdminReportStatus").textContent=status==="ACTIONED"?"Report actioned; review removed from public feed.":"Report dismissed.";
+          await refresh();
+        }catch(error){
+          $("ssAdminReportStatus").textContent=error.message||"Could not resolve report.";
+          dismiss.disabled=remove.disabled=false;dismiss.textContent="Dismiss";remove.textContent="Remove from public feed";
+        }
+      }
+      dismiss.addEventListener("click",()=>resolve("DISMISSED",dismiss));
+      remove.addEventListener("click",()=>resolve("ACTIONED",remove));
+      actions.append(dismiss,remove);card.append(actions);host.append(card);
+    });
+  }
+  $("ssAdminReportRefresh")?.addEventListener("click",refresh);
   $("ssAdminReviewRefresh")?.addEventListener("click",refresh);
   window.StoryspaceCreatorDashboard={refresh};
 })();
