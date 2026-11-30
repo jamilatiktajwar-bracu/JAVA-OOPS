@@ -157,7 +157,7 @@ function cleanupOrphanedMediaFilesLocked(now=Date.now()){
   catch(error){throw new Error("Orphan cleanup skipped because the media catalog could not be read",{cause:error})}
   if(!Array.isArray(catalogSnapshot))throw new Error("Orphan cleanup skipped because the media catalog is not an array");
   const referenced=new Set(catalogSnapshot.map(item=>item&&item.fileName).filter(name=>typeof name==="string"&&path.basename(name)===name));
-  let removed=0;
+  let removed=0,reclaimedBytes=0;
   for(const entry of fs.readdirSync(mediaDir,{withFileTypes:true})){
     if(!entry.isFile())continue;
     const match=entry.name.match(/^([a-f0-9-]{36})\.(?:mp4|m4v|webm|mov)$/i);
@@ -169,10 +169,10 @@ function cleanupOrphanedMediaFilesLocked(now=Date.now()){
     // its catalog commit yet. Only files older than the upload retention window
     // can be considered abandoned.
     if(!info.isFile()||now-info.mtimeMs<uploadSessionTtlMs)continue;
-    try{fs.rmSync(file,{force:true});verifiedMedia.delete(match[1]);removed++}
+    try{fs.rmSync(file,{force:true});verifiedMedia.delete(match[1]);removed++;reclaimedBytes+=info.size}
     catch(error){console.warn("Could not remove orphaned media file",entry.name,error)}
   }
-  return removed;
+  return {removed,reclaimedBytes};
 }
 async function cleanupOrphanedMediaFiles(now=Date.now()){
   return withCatalogLock(async()=>cleanupOrphanedMediaFilesLocked(now));
@@ -519,8 +519,8 @@ async function handle(req,res) {
   if(url.pathname==="/admin/maintenance/cleanup"&&req.method==="POST"){
     if(!isAdmin(req))return json(res,401,{error:"Admin authorization required"});
     const expiredSessions=removeExpiredUploadSessions();
-    const orphanedMedia=await cleanupOrphanedMediaFiles();
-    return json(res,200,{status:"completed",expiredSessions,orphanedMedia});
+    const orphaned=await cleanupOrphanedMediaFiles();
+    return json(res,200,{status:"completed",expiredSessions,orphanedMedia:orphaned.removed,orphanedBytes:orphaned.reclaimedBytes});
   }
 
   if(url.pathname==="/admin/pending"&&req.method==="GET"){
