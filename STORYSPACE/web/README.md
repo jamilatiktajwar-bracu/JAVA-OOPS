@@ -312,3 +312,12 @@ My Universe bulk selection now includes **Select unfinished**, **Select not star
 - Five milestones recognize first discovery, five unique stories, genre variety, a three-day streak and completed previews. Progress is calculated from the profile's retained activity ledger and catalog metadata.
 - These metrics describe recorded discovery interactions, not measured watch time. No activity is uploaded for the goals panel.
 - Display & accessibility now adds 90–120% interface text scaling and Aurora, Ocean or Ember accent palettes alongside compact browsing, higher contrast and reduced motion. Preferences remain on this browser/device. PWA shell cache v172 includes the goal controller and styles.
+
+
+### Smart tags and Watch Party Planner
+
+- **Personal smart tags** add up to 20 labels per story, using quick presets (Must watch, Comfort, Date night, Family time, Mind-bending, Weekend, Rewatch and Thought-provoking) or custom tags. Assignments are namespaced by title identity and active local profile.
+- **My Universe tag filters** work alongside genre, progress, save-date and text-search filters. Assignments can be exported/imported through a versioned JSON backup; imports merge without replacing existing labels.
+- **Watch Party Planner** stores up to 30 plans per local profile, accepts up to 10 guest display names, shares a selected-story deep link, and downloads a UTC .ics calendar event.
+- Guest names and notes are included only when the viewer explicitly shares/downloads the invitation. Do not enter email addresses or sensitive details. Plans stay device-local until the invitation is manually shared.
+- The planner does not provide real-time rooms, chat, or synchronized playback. It is an invitation/calendar helper, not a live watch-party service. PWA shell cache v173 includes the companion controller and styles.

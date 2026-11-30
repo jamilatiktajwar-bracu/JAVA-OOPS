@@ -946,3 +946,13 @@ for(const id of ["ssTextSize","ssAccentTheme"])if(!h.includes('id="'+id+'"'))thr
 const displaySource=read("display-upgrades.js"),displayStyles=read("display-upgrades.css");
 for(const token of ["textScale","accentTheme","ssTextSize","ssAccentTheme"])if(!displaySource.includes(token))throw Error("Expanded display preference missing: "+token);
 if(!displayStyles.includes("data-ss-theme")||!displayStyles.includes("--ss-text-scale"))throw Error("Text scale/accent theme styles are missing");
+
+
+// Profile-local smart tags and Watch Party invitation/calendar planner.
+const companionSource=read("story-companion.js"),companionStyles=read("story-companion.css"),companionTests=read("story-companion-smoke.js");
+if(!h.includes('id="storyTagEditor"')||!h.includes('id="universeSmartTags"')||!h.includes('id="watchPartyHub"')||!h.includes('id="watchPartyPanel"')||!h.includes('src="story-companion.js"')||!h.includes('href="story-companion.css"'))throw Error("Story Companion markup/assets are missing");
+for(const token of ["storyspace.smartTags.v1.","storyspace.watchParty.v1.","toggleTag","matchesActiveTag","makePlan","calendarText","not synchronized"])if(!companionSource.includes(token))throw Error("Story Companion behavior missing: "+token);
+for(const token of ["tag CRUD/filter/backups","profile-safe IDs","future party plans","invite links","calendar export"])if(!companionTests.includes(token))throw Error("Story Companion test coverage missing: "+token);
+for(const token of [".universe-tag-filter",".story-tag-editor",".watch-party-hub-panel",".watch-party-card",".watch-party-panel","max-width:760px","prefers-reduced-motion"])if(!companionStyles.includes(token))throw Error("Story Companion responsive styling missing: "+token);
+if(!a.includes("window.StoryspaceStoryCompanion?.matchesActiveTag(m)")||!a.includes("window.StoryspaceStoryCompanion?.activeTag?.()"))throw Error("My Universe smart tag filtering is not connected");
+if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<173||!sw.includes("./story-companion.js")||!sw.includes("./story-companion.css"))throw Error("Story Companion assets must be included in PWA shell v173");
