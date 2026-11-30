@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),c=require("./creator-studio.js");
+const fields={slug:"silver-orbit",name:"Silver Orbit",synopsis:"A story about finding a path home.",genres:"Drama, Sci-Fi",moods:"Curious",language:"English",releaseYear:"2026",ageRating:"13+",format:"FILM",score:"8.2",posterUrl:"https://example.com/poster.jpg",backdropUrl:"",featured:false,original:true};
+let result=c.saveDraft({version:1,drafts:[]},fields,{now:1000,ready:true});assert.equal(result.ok,true);assert.equal(result.draft.ready,true);
+let store=result.store;result=c.saveDraft(store,{...fields,synopsis:"Updated synopsis"},{id:result.draft.id,now:2000,ready:false});assert.equal(result.updated,true);assert.equal(result.store.drafts.length,1);assert.equal(result.draft.fields.synopsis,"Updated synopsis");
+const dup=c.duplicateDraft(store,result.draft.id,3000);assert.equal(dup.ok,true);assert.equal(dup.store.drafts.length,2);
+const backup=c.exportDrafts(dup.store,4000);assert.equal(backup.format,"storyspace-creator-drafts");const imported=c.importDrafts(dup.store,backup,5000);assert.equal(imported.added,0);assert.equal(imported.skipped,2);
+assert.equal(c.importDrafts(store,{format:"wrong",version:1,drafts:[]}).ok,false);
+assert.equal(c.saveDraft(store,{...fields,name:""},{now:6000}).ok,false);
+assert.equal(c.deleteDraft(dup.store,dup.draft.id).removed,true);
+assert.equal(c.profileKey("Creator / one"),"storyspace.creatorDrafts.v1.Creator___one");
+assert.equal(c.template("series").format,"SERIES");assert.equal(c.template("documentary").ageRating,"PG");
+const full={version:1,drafts:Array.from({length:40},(_,i)=>({id:"d"+i,name:"Draft "+i,fields,updatedAt:i+1}))};assert.equal(c.saveDraft(full,fields,{now:7000}).ok,false);
+console.log("Storyspace Creator Studio tests passed: publisher fields, templates, draft update/duplicate/delete, limits and JSON backup merging.");

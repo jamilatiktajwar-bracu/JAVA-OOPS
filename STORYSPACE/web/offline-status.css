@@ -1,0 +1,6 @@
+.ss-network-status{position:fixed;z-index:1500;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:11px;width:min(420px,calc(100vw - 28px));padding:12px 13px;border:1px solid rgba(138,244,229,.25);border-radius:14px;background:rgba(9,18,31,.96);box-shadow:0 12px 36px rgba(0,0,0,.35);backdrop-filter:blur(16px)}
+.ss-network-status[hidden]{display:none}.ss-network-indicator{flex:none;width:9px;height:9px;border-radius:50%;background:#70d7b7;box-shadow:0 0 0 4px rgba(112,215,183,.12)}
+.ss-network-status[data-offline=true] .ss-network-indicator{background:#f1b86c;box-shadow:0 0 0 4px rgba(241,184,108,.12)}
+.ss-network-copy{display:grid;gap:3px;min-width:0;flex:1}.ss-network-copy strong{color:#eff8f7;font-size:.8rem}.ss-network-copy span{color:#aabacb;font-size:.7rem;line-height:1.4}
+.ss-network-status button{flex:none;min-height:36px;padding:7px 10px;font-size:.7rem}.ss-network-status button[hidden]{display:none}
+@media(max-width:620px){.ss-network-status{right:10px;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 20px);padding:10px}.ss-network-status button{max-width:104px;white-space:normal}}
