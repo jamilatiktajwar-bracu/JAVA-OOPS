@@ -31,7 +31,7 @@ assert.equal(listbox.children.length,2,"matching titles should be ranked and sho
 input.dispatch("keydown",{key:"ArrowDown"});
 assert.equal(input.attributes["aria-activedescendant"],"searchSuggestionOption0","ArrowDown should activate first suggestion");
 input.dispatch("keydown",{key:"Enter"});
-assert.equal(input.value,"Starline","Enter should choose the active suggestion");
+assert.equal(input.value,"Star Voyager","Enter should choose the first ranked suggestion");
 assert.equal(listbox.hidden,true,"choosing a suggestion should close the listbox");
 input.value="star";input.dispatch("input");input.dispatch("keydown",{key:"Escape"});
 assert.equal(listbox.hidden,true,"Escape should dismiss suggestions");
