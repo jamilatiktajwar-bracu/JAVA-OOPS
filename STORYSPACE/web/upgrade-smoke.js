@@ -740,7 +740,7 @@ for (const token of ["data-mobile-view", "data-mobile-action", "storyspace:view-
 for (const token of [".mobile-bottom-nav", "safe-area-inset-bottom", "html.tv-mode", "focus-visible", "prefers-reduced-motion"]) if (!mobileNavCss.includes(token)) throw Error("Mobile navigation responsive/accessibility styling missing: " + token);
 for (const token of ["activeBrowseFilters", "browseGenre", "browseType", "browseRating", "browseLanguage", "browseYear", "browseSort", "Remove ", "genre|mood|language|type|year", "emptySearchReset"]) if (!discoveryRefinements.includes(token)) throw Error("Search refinement behavior missing: " + token);
 for (const token of [".active-filter-chip", ".empty-search-actions", "focus-visible", "prefers-reduced-motion"]) if (!discoveryRefinementsCss.includes(token)) throw Error("Search refinement styling missing: " + token);
-for (const token of ["playerSpeedPresets", "playbackRate", "ratechange", "aria-pressed", "0.25", "2"]) if (!speedPresets.includes(token)) throw Error("Playback speed preset behavior missing: " + token);
+for (const token of ["playerSpeedPresets", "playbackRate", "ratechange", "aria-pressed", "allowed", "storageKey"]) if (!speedPresets.includes(token)) throw Error("Playback speed preset behavior missing: " + token);
 for (const token of [".player-speed-presets", '[aria-pressed="true"]', "min-height:42px", "prefers-reduced-motion"]) if (!speedPresetsCss.includes(token)) throw Error("Playback speed preset styling missing: " + token);
 if (activeShellVersion < 157) throw Error("Mobile navigation, discovery and playback improvements must invalidate the PWA shell");
 
