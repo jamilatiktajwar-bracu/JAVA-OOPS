@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.UUID;
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/reviews")
@@ -33,6 +34,9 @@ public class ReviewReportController {
         }
         if (review.getAuthor().getId().equals(reporter.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot report your own review.");
+        }
+        if (reports.countByReporterIdAndCreatedAtAfter(reporter.getId(), Instant.now().minusSeconds(86400)) >= 5) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "You have reached the daily review-report limit. Try again later.");
         }
         if (reports.existsByReviewIdAndReporterId(reviewId, reporter.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already reported this review.");
