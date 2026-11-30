@@ -15,8 +15,8 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
@@ -39,6 +39,18 @@ class DatabaseMigrationTest {
         assertThat(jdbc.queryForObject(
             "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
             Integer.class, "community_reviews")).isEqualTo(1);
+    }
+
+    @Test
+    void communityReviewReportsHaveOneReporterPerReviewAndModerationState() {
+        assertThat(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+            Integer.class, "community_review_reports", "reason")).isEqualTo(1);
+        assertThat(jdbc.queryForList(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            String.class, "community_review_reports"))
+            .extracting(String::toLowerCase)
+            .contains("uq_review_report_once", "ck_review_report_status");
     }
 
     @Test
