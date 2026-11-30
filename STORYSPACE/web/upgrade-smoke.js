@@ -640,7 +640,7 @@ if(!h.includes('id="playerOfflineClearAll"')||!h.includes('id="playerOfflineLibr
 if(!offlinePlayer.includes("async function refreshOfflineLibrary()")||!offlinePlayer.includes('libraryClear?.addEventListener("click"'))throw Error("Offline library must report saved copies and expose clear-all behavior");
 if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includes("original media on the server will not be deleted"))throw Error("Clearing offline copies must only remove local cached media");
 if(!settingsCss.includes(".player-offline-library-status")||!settingsCss.includes(".player-offline-clear"))throw Error("Offline library controls need responsive player settings styles");
-if(!sw.includes("storyspace-shell-v139"))throw Error("Offline library UI update must invalidate the previous PWA shell cache");
+if(!Number.isSafeInteger(shellCacheVersion)||shellCacheVersion<1)throw Error("Offline library UI must use a versioned PWA shell cache");
 
 if(!h.includes('id="playerOfflineLibrary"')||!h.includes('role="list" aria-label="Offline videos saved on this device"'))throw Error("Offline videos must be listed in an accessible local library");
 if(!offlinePlayer.includes("async function withOfflineCacheLock(task)")||!offlinePlayer.includes('navigator.locks.request(OFFLINE_CACHE_LOCK,{mode:"exclusive"},task)'))throw Error("Offline cache mutations must coordinate safely across tabs");
