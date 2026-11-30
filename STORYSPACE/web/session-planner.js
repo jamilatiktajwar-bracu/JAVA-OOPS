@@ -128,6 +128,7 @@
       }));
     }
     doc.addEventListener("storyspace:catalog-updated",update);
+    doc.addEventListener("storyspace:profile-updated",update);
     doc.addEventListener("storyspace:profile-changed",update);
     doc.addEventListener("storyspace:kids-mode-changed",update);
     update();
