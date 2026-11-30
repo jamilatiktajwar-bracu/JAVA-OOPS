@@ -200,7 +200,7 @@
         results.forEach((result,index)=>{if(result.status!=="fulfilled")return;const profile=result.value||{},titles=Array.isArray(profile.publicTitles)?profile.publicTitles:[];titles.forEach(title=>collected.push({profileId:profileId(batch[index]),profileName:profile.displayName||batch[index].displayName||"Storyspace member",followOrder:start+index,title}));});
       }
       if(request!==followingShelfRequest)return;followingStories=collected;followingShelfLoaded=true;
-      const genre=$("ssCommunityFollowingGenre");genre.replaceChildren(new win.Option("Every genre","all"));window.StoryspaceSocialDiscoveryTools.followingGenres(collected).forEach(value=>genre.add(new win.Option(value,value)));
+      const genre=$("ssCommunityFollowingGenre");genre.replaceChildren(new window.Option("Every genre","all"));window.StoryspaceSocialDiscoveryTools.followingGenres(collected).forEach(value=>genre.add(new window.Option(value,value)));
       renderFollowingShelf();
     }catch(error){if(request!==followingShelfRequest)return;followingShelfLoaded=false;followingStories=[];renderFollowingShelf();$("ssCommunityFollowingShelfStatus").textContent=error.message||"Could not load the following story shelf.";}
   }
