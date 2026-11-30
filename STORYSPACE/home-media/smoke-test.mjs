@@ -229,7 +229,7 @@ try{
  assert.equal((await fetch(base+"/admin/maintenance/cleanup",{method:"POST"})).status,401,"storage cleanup requires owner authorization");
  const cleanupResponse=await fetch(base+"/admin/maintenance/cleanup",{method:"POST",headers:adminHeaders});
  assert.equal(cleanupResponse.status,200,"owner can trigger safe storage cleanup");
- const cleanupResult=await cleanupResponse.json();assert.equal(cleanupResult.status,"completed");assert.equal(cleanupResult.orphanedMedia,1,"cleanup reports the exact number of stale orphaned media files removed");
+ const cleanupResult=await cleanupResponse.json();assert.equal(cleanupResult.status,"completed");assert.equal(cleanupResult.orphanedMedia,1,"cleanup reports the exact number of stale orphaned media files removed");assert.equal(cleanupResult.orphanedBytes,Buffer.byteLength("old-orphan"),"cleanup reports the exact number of bytes reclaimed");
  await assert.rejects(access(liveOrphan),"manual cleanup removes unreferenced media after the retention window");
  await access(path.join(media,catalog[0].fileName));
  await access(recentOrphan);await access(unmanagedMedia);
