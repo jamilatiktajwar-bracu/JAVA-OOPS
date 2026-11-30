@@ -170,4 +170,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   if(isReviewVisible(title.getId().toString(),reviewId))throw new AssertionError("Actioned review must no longer be public.");
  }
 
+ @Test void reviewReportLimitAppliesAcrossDifferentReviewsInRollingDay()throws Exception{
+  String authorEmail="limit-author-"+System.nanoTime()+"@example.test";
+  String reporterEmail="limit-reporter-"+System.nanoTime()+"@example.test";
+  MvcResult authorRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",authorEmail,"password","strong-password-123","displayName","Review Author")))).andExpect(status().isOk()).andReturn();
+  MvcResult reporterRegistration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("email",reporterEmail,"password","strong-password-456","displayName","Report Sender")))).andExpect(status().isOk()).andReturn();
+  String reporterBearer="Bearer "+mapper.readTree(reporterRegistration.getResponse().getContentAsString()).get("token").asText();
+  var author=accounts.findByEmailIgnoreCase(authorEmail).orElseThrow();
+  var availableTitles=titles.findByPublishedTrueOrderByNameAsc();
+  if(availableTitles.size()<6)throw new AssertionError("Report limit test needs six published catalog titles.");
+  for(int i=0;i<6;i++){
+   var review=new io.storyspace.reviews.CommunityReview(author,availableTitles.get(i),4,"A distinct review for report limit testing.");
+   review.moderate("APPROVED");review=reviews.save(review);
+   int expected=i<5?200:429;
+   mvc.perform(post("/api/reviews/"+review.getId()+"/reports").header("Authorization",reporterBearer).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Please review this content\"}"))
+    .andExpect(status().is(expected));
+  }
+ }
+
 }
