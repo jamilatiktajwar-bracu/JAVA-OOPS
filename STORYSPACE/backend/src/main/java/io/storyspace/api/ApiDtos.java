@@ -21,4 +21,7 @@ public final class ApiDtos {private ApiDtos(){}
  public record ReviewReportReceiptDto(UUID id,String status,Instant createdAt){}
  public record ReviewReportModerationRequest(@Pattern(regexp="DISMISSED|ACTIONED") String status){}
  public record ReviewReportModerationDto(UUID id,UUID reviewId,String titleName,String reviewAuthor,String reviewBody,String reason,String status,Instant createdAt){}
+ public record NotificationDto(UUID id,String type,String title,String message,String resourceType,UUID resourceId,boolean read,Instant createdAt){}
+ public record NotificationInboxDto(List<NotificationDto> items,long unreadCount){}
+ public record NotificationReadAllDto(int markedRead){}
 }
