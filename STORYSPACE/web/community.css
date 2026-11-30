@@ -70,6 +70,10 @@
 .ss-admin-review-actions button{min-height:34px;padding:0 12px;border:1px solid #ffffff20;border-radius:8px;background:#ffffff08;color:#e4ecf7;font-size:10px;font-weight:800}
 .ss-admin-review-actions button.approve{background:#b7ff45;border-color:#b7ff45;color:#11180a}
 .ss-admin-review-actions button.reject{border-color:#ff98985c;color:#ffc0c0}
+.ss-community-review-actions button:disabled{opacity:.55;cursor:not-allowed}
+.ss-admin-report-item blockquote{margin:8px 0 12px;padding:9px 11px;border-left:2px solid #ffb06b55;background:#ffffff06;color:#d7e0ed;font-size:10px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.ss-admin-report-item p{color:#ffd0a8}
+.ss-admin-review-actions button.dismiss{border-color:#b7ff4555;color:#d8f4a8}
 @media(max-width:640px){
  .ss-community-dialog{max-height:calc(100dvh - 12px);border-radius:16px}
  .ss-community-panel{padding:18px 13px}
