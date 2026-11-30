@@ -2,6 +2,7 @@ package io.storyspace.api;
 
 import io.storyspace.api.ApiDtos.*;
 import io.storyspace.reviews.*;
+import io.storyspace.notifications.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,9 +17,11 @@ import java.util.UUID;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminReportController {
     private final CommunityReviewReportRepository reports;
+    private final NotificationService notifications;
 
-    public AdminReportController(CommunityReviewReportRepository reports) {
+    public AdminReportController(CommunityReviewReportRepository reports, NotificationService notifications) {
         this.reports = reports;
+        this.notifications = notifications;
     }
 
     @GetMapping
@@ -33,11 +36,23 @@ public class AdminReportController {
     public ReviewReportModerationDto moderate(@PathVariable UUID id, @Valid @RequestBody ReviewReportModerationRequest request) {
         CommunityReviewReport report = reports.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Report not found."));
+        if (!"OPEN".equals(report.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This report has already been resolved.");
+        }
         if ("ACTIONED".equals(request.status())) {
             report.getReview().moderate("REJECTED");
         }
         report.moderate(request.status());
-        return toDto(reports.save(report));
+        reports.save(report);
+        boolean actioned = "ACTIONED".equals(request.status());
+        String notice = actioned
+            ? "A moderator removed your review of " + report.getReview().getTitle().getName() + " from the public feed."
+            : "A moderator reviewed your report about " + report.getReview().getTitle().getName() + ". The review remains published.";
+        notifications.create(report.getReporter(), "REVIEW_REPORT_RESOLVED", "Your report was reviewed", notice, "TITLE", report.getReview().getTitle().getId());
+        if (actioned) {
+            notifications.create(report.getReview().getAuthor(), "REVIEW_REMOVED", "Review removed", "Your review of " + report.getReview().getTitle().getName() + " was removed from the public feed after a report.", "TITLE", report.getReview().getTitle().getId());
+        }
+        return toDto(report);
     }
 
     private ReviewReportModerationDto toDto(CommunityReviewReport report) {
