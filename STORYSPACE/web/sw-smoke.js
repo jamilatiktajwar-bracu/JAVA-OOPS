@@ -7,7 +7,7 @@ const vm=require("node:vm");
 (async()=>{
   const listeners=new Map(),deleted=[];
   let claimed=false,skippedWaiting=false;
-  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
+  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
   const caches={keys:async()=>[...names],delete:async name=>{deleted.push(name);return true}};
   const self={
     addEventListener:(type,listener)=>listeners.set(type,listener),
@@ -31,7 +31,6 @@ const vm=require("node:vm");
   assert.equal(deleted.includes("storyspace-shell-v146"),true,"most recent previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v147"),true,"previous report shell should be removed");
   assert.equal(deleted.includes("storyspace-shell-v148"),true,"previous community shell should be removed");
-  assert.equal(deleted.includes("storyspace-shell-v147"),true,"immediately previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-runtime-v2"),true,"obsolete runtime caches should be removed");
   assert.equal(deleted.includes(activeShell),false,"active shell cache must survive activation");
   assert.equal(deleted.includes("storyspace-runtime-v3"),false,"active runtime cache must survive activation");
