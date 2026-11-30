@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {genreTokens,analyzeTaste,pickRecommendation,normalizeMode}=require("./discovery-studio-plus.js");
-const {serializeSelection}=require("./universe-bulk-plus.js");
+const {normalizeSavedAt,serializeSelection}=require("./universe-bulk-plus.js");
 const catalog=[
  {id:1,apiId:101,title:"Signal Beyond",genre:"Sci-Fi",score:9,progress:35},
  {id:2,title:"Orbit of Glass",genre:"Sci-Fi",score:8.8,progress:0},
@@ -37,5 +37,9 @@ const exported=serializeSelection(catalog.slice(0,2),{profileName:"Explorer",now
 assert.equal(exported.format,"storyspace-universe-selection","selection export has its own versioned format");
 assert.equal(exported.titles.length,2,"only selected titles are exported");
 assert.equal(exported.titles[0].savedAt,"2025-11-30T12:00:00.000Z","saved timestamps normalize to ISO");
+const legacyExport=serializeSelection([{id:9,title:"Legacy"}],{savedAt:{"9":"2024-01-02T03:04:05.000Z"}});
+assert.equal(legacyExport.titles[0].savedAt,"2024-01-02T03:04:05.000Z","legacy ISO saved timestamps remain exportable");
+assert.equal(normalizeSavedAt("not-a-date"),null,"invalid saved dates export as null rather than aborting");
+
 assert.equal(JSON.stringify(exported).includes("token"),false,"selection exports do not include authentication data");
 console.log("Storyspace Discovery Studio Plus tests passed: taste weighting, fresh lanes, continue ranking, demo exclusion, visibility filters, dismissals and safe bulk export.");

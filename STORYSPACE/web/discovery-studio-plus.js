@@ -45,12 +45,12 @@
     const catalogCounts=new Map();
     catalog.filter(movie=>movie&&!movie.demo).forEach(movie=>{
       genreTokens(movie).forEach(name=>{
-        const key=name.toLocaleLowerCase();
-        catalogCounts.set(key,(catalogCounts.get(key)||0)+1);
+        const key=name.toLocaleLowerCase(),record=catalogCounts.get(key)||{name,count:0};
+        record.count+=1;catalogCounts.set(key,record);
       });
     });
-    const lanes=[...catalogCounts.entries()].map(([key,available])=>{
-      const signal=signals.get(key)||{name:key,signal:0,events:0,saved:0};
+    const lanes=[...catalogCounts.entries()].map(([key,catalogRecord])=>{
+      const signal=signals.get(key)||{name:catalogRecord.name,signal:0,events:0,saved:0},available=catalogRecord.count;
       const unseen=catalog.filter(movie=>movie&&!movie.demo&&!genreTokens(movie).every(()=>false)&&
         genreTokens(movie).some(name=>name.toLocaleLowerCase()===key)&&
         !seenIds.has(String(movie.id))&&!seenIds.has(String(movie.apiId??"")));

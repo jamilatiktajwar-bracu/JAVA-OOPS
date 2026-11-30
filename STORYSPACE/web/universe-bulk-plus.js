@@ -5,6 +5,12 @@
   if(typeof window!=="undefined"){window.StoryspaceUniverseBulkPlus=api;api.mount(window);}
 })(function createUniverseBulkPlus(){
   "use strict";
+  function normalizeSavedAt(value){
+    if(value===undefined||value===null||value==="")return null;
+    const raw=String(value).trim(),numeric=typeof value==="number"||/^\d+$/.test(raw)?Number(value):NaN;
+    const date=Number.isFinite(numeric)&&numeric>0?new Date(numeric<1e12?numeric*1000:numeric):new Date(raw);
+    return Number.isNaN(date.getTime())?null:date.toISOString();
+  }
   function serializeSelection(titles,options={}){
     const list=Array.isArray(titles)?titles:[];
     return {
@@ -17,7 +23,7 @@
         language:String(movie.language||""),rating:String(movie.rating||movie.ageRating||""),
         score:Number(movie.score||movie.communityScore)||null,
         progress:Math.max(0,Math.min(100,Number(movie.progress)||0)),
-        savedAt:options.savedAt?.[String(movie.id)]?new Date(Number(options.savedAt[String(movie.id)])<1e12?Number(options.savedAt[String(movie.id)])*1000:Number(options.savedAt[String(movie.id)])).toISOString():null
+        savedAt:normalizeSavedAt(options.savedAt?.[String(movie.id)])
       }))
     };
   }
@@ -91,5 +97,5 @@
     doc.addEventListener("storyspace:view-changed",sync);
     sync();
   }
-  return {serializeSelection,mount};
+  return {normalizeSavedAt,serializeSelection,mount};
 });
