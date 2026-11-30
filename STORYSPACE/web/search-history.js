@@ -8,6 +8,7 @@
   if (!input || !searchBox) return;
 
   let historyOpen = false;
+  let suppressFocusOpen = false;
   let recordTimer = 0;
 
   const activeKey = () => {
@@ -132,7 +133,10 @@
         searchBox.classList.add("has-value");
         input.dispatchEvent(new Event("input", { bubbles: true }));
         hide();
-        input.focus();
+        if (document.activeElement !== input) {
+          suppressFocusOpen = true;
+          input.focus();
+        }
       });
 
       const removeButton = document.createElement("button");
@@ -162,7 +166,13 @@
     input.focus();
   });
 
-  input.addEventListener("focus", show);
+  input.addEventListener("focus", () => {
+    if (suppressFocusOpen) {
+      suppressFocusOpen = false;
+      return;
+    }
+    show();
+  });
   input.addEventListener("input", () => {
     if (recordTimer) window.clearTimeout(recordTimer);
     const query = input.value.trim();

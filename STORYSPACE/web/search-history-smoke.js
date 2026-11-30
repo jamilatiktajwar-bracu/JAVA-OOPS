@@ -4,6 +4,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
+class MockEvent {
+  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); }
+  stopPropagation() {}
+}
+
 class Element {
   constructor(tag) {
     this.tagName = String(tag).toUpperCase();
@@ -43,7 +48,11 @@ class Element {
   contains(target) {
     return target === this || this.children.some(child => child.contains ? child.contains(target) : child === target);
   }
-  focus() { document.activeElement = this; }
+  focus() {
+    if (document.activeElement === this) return;
+    document.activeElement = this;
+    this.dispatchEvent(new MockEvent("focus"));
+  }
   dispatchEvent(event) {
     event.target = this;
     (this.listeners.get(event.type) || []).forEach(listener => listener(event));
@@ -75,10 +84,6 @@ const window = {
   clearTimeout,
   addEventListener() {}
 };
-class MockEvent {
-  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); }
-  stopPropagation() {}
-}
 const source = fs.readFileSync(path.join(__dirname, "search-history.js"), "utf8");
 vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set, String, Number, JSON, encodeURIComponent }, { filename: "search-history.js" });
 
@@ -107,5 +112,13 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   assert.equal(history.list().length, 0, "switching profiles should not expose another profile's searches");
   storage.setItem("storyspace.activeProfile", "profile-kids");
   assert.equal(history.list()[0].query, "Family adventure", "profile history should remain available to its owner");
+  input.focus();
+  const panel = searchBox.children.find(child => child.id === "searchHistoryPanel");
+  assert.equal(panel.hidden, false, "focusing an empty search box should show recent searches");
+  const recentButton = panel.children[1].children[0].children[0];
+  recentButton.focus();
+  recentButton.dispatchEvent(new MockEvent("click"));
+  assert.equal(input.value, "Family adventure", "choosing a recent search should restore its query");
+  assert.equal(panel.hidden, true, "choosing a recent search should close the history panel");
   process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear and profile isolation.\\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });
