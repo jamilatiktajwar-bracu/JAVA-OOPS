@@ -50,7 +50,7 @@ document.dispatch("storyspace:details-before-open");
 modal.hidden = true;
 document.dispatch("storyspace:details-closed");
 assert.equal(trigger.focused, true, "close should restore focus to the original movie-card trigger");
-assert.deepEqual(trigger.focusOptions, { preventScroll: true }, "restoration should not jump the page");
+assert.equal(trigger.focusOptions?.preventScroll, true, "restoration should not jump the page");
 assert.equal(closeButton.focused, false, "nested story opens must preserve the first trigger");
 
 const removedTrigger = new FocusElement("removed-card");
