@@ -22,8 +22,10 @@ const seven=summarize({now,periodDays:7,catalog,savedIds:[1,2,3,"missing",1],res
 assert.equal(seven.events,6,"seven-day event count");
 assert.equal(seven.explored,5,"seven-day distinct titles");
 assert.equal(seven.activeDays,5,"multiple actions on one date count as one active day");
-assert.equal(seven.inProgress,1,"saved in-progress title count");
+assert.equal(seven.inProgress,2,"saved in-progress titles include catalog and resume-point progress");
 assert.equal(seven.completed,1,"completed title threshold");
+const justCompleted=summarize({now,catalog,savedIds:[4],activityLog:[{id:4,kind:"complete",at:at(1)}]});
+assert.equal(justCompleted.completed,1,"completed previews remain countable after resume progress is cleared");
 assert.equal(seven.activity.length,7,"seven daily bars");
 assert.equal(seven.activity.reduce((sum,item)=>sum+item.count,0),6,"daily bars total recorded events");
 assert.equal(seven.recent[0].title,"Signal Beyond","most recent event title");

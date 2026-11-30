@@ -67,10 +67,11 @@
     const savedIds=[...new Set((Array.isArray(options.savedIds)?options.savedIds:[])
       .filter(id=>typeof id==="string"||typeof id==="number").map(String).filter(Boolean))];
     const savedMovies=savedIds.map(id=>byId.get(id)).filter(Boolean);
+    const completedEvents=new Set(events.filter(event=>event.kind==="complete").map(event=>event.id));
     let inProgress=0,completed=0;
     savedMovies.forEach(movie=>{
-      const progress=progressFor(movie,resumePoints);
-      if(progress>=95)completed+=1;
+      const progress=progressFor(movie,resumePoints),ids=[movie.id,movie.apiId].filter(id=>id!==undefined&&id!==null).map(String);
+      if(progress>=95||ids.some(id=>completedEvents.has(id)))completed+=1;
       else if(progress>0)inProgress+=1;
     });
 
