@@ -563,7 +563,7 @@ const offlinePlayer=read("player-offline.js");
 if(!offlinePlayer.includes('const CACHE="storyspace-offline-media-v1",MAX_BYTES=250*1024*1024'))throw Error("Offline media cache must use a dedicated cache and bounded size");
 if(!offlinePlayer.includes("cache.put(url,cachedResponse.clone())"))throw Error("Offline media save must persist the complete response");
 if(!offlinePlayer.includes("async function evictForQuota(cache,requiredBytes,keepUrl)"))throw Error("Offline cache must evict least-recent copies before exhausting device quota");
-if(!offlinePlayer.includes("async function touchCached(cache,url,response)"))throw Error("Offline cache recency must refresh when a saved video is played");
+if(!offlinePlayer.includes("async function touchCached(url)"))throw Error("Offline cache recency must refresh when a saved video is played");
 if(!offlinePlayer.includes('x-storyspace-cached-at'))throw Error("Offline cache entries must retain recency metadata for eviction");
 if(!offlinePlayer.includes('error?.name!=="QuotaExceededError"'))throw Error("Quota errors must trigger a single safe eviction retry");
 if(!offlinePlayer.includes('Math.min(500*1024*1024,quota*.35)'))throw Error("Offline cache must enforce a bounded per-origin storage budget");
@@ -582,7 +582,7 @@ const responsiveStyles=read("styles.css"),responsivePlayer=read("player-settings
 if(!responsiveStyles.includes("@media(max-width:640px)"))throw Error("Browse filters need a compact mobile layout");
 if(!responsiveStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))"))throw Error("Browse controls must use a two-column mobile grid");
 if(!responsivePlayer.includes("@media(max-width:620px)"))throw Error("Player settings need a mobile layout");
-if(!responsivePlayer.includes(".player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status{grid-column:1/-1}"))throw Error("Offline status and library summary must span the mobile player controls");
+if(!responsivePlayer.includes(".player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status,.player-offline-library{grid-column:1/-1}"))throw Error("Offline status and library summary must span the mobile player controls");
 
 // Personalized search ranking is deterministic and responds to history, recency and completion.
 const vm=require("node:vm"),rankingStart=a.indexOf("function currentDaypart(){"),rankingEnd=a.indexOf("function recordInterest(",rankingStart);
@@ -638,7 +638,7 @@ if(!h.includes('id="playerOfflineClearAll"')||!h.includes('id="playerOfflineLibr
 if(!offlinePlayer.includes("async function refreshOfflineLibrary()")||!offlinePlayer.includes('libraryClear?.addEventListener("click"'))throw Error("Offline library must report saved copies and expose clear-all behavior");
 if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includes("original media on the server will not be deleted"))throw Error("Clearing offline copies must only remove local cached media");
 if(!settingsCss.includes(".player-offline-library-status")||!settingsCss.includes(".player-offline-clear"))throw Error("Offline library controls need responsive player settings styles");
-if(!sw.includes("storyspace-shell-v137"))throw Error("Offline library UI update must invalidate the previous PWA shell cache");
+if(!sw.includes("storyspace-shell-v138"))throw Error("Offline library UI update must invalidate the previous PWA shell cache");
 
 if(!h.includes('id="playerOfflineLibrary"')||!h.includes('role="list" aria-label="Offline videos saved on this device"'))throw Error("Offline videos must be listed in an accessible local library");
 if(!offlinePlayer.includes("async function withOfflineCacheLock(task)")||!offlinePlayer.includes('navigator.locks.request(OFFLINE_CACHE_LOCK,{mode:"exclusive"},task)'))throw Error("Offline cache mutations must coordinate safely across tabs");
@@ -650,4 +650,4 @@ if(!settingsCss.includes(".player-offline-entry")||!settingsCss.includes(".playe
 if(!sw.includes("storyspace-shell-v138"))throw Error("Offline library update must invalidate the previous PWA shell cache");
 
 const offlineRuntimeSmoke=read("player-offline-smoke.js");
-for(const token of ["OfflineCacheMock","FakeElement","individual offline removal","clear all is cancellation-safe","URLs and query strings are not rendered"])if(!offlineRuntimeSmoke.includes(token))throw Error("Offline player runtime regression coverage missing: "+token);
+for(const token of ["OfflineCacheMock","individual remove should delete only the selected cached video","cancelling clear-all must preserve offline videos","secret-two|secret-three"])if(!offlineRuntimeSmoke.includes(token))throw Error("Offline player runtime regression coverage missing: "+token);
