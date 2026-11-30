@@ -153,6 +153,38 @@ try{
  assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");;
  assert.equal((await stat(path.join(staging,session.uploadId+".part"))).size,8,"aborted short body is physically rolled back");
  assert.equal((await (await fetch(base+"/api/uploads/"+session.uploadId,{headers})).json()).offset,8,"aborted short body does not advance the resumable offset");
+ // Cleanup must skip a stale-looking upload while a chunk request owns its session lock.
+ const lockedInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({title:"Locked Cleanup",filename:"locked-cleanup.mp4",size:16})});
+ assert.equal(lockedInit.status,201);const lockedSession=await lockedInit.json();
+ const lockedSocket=createConnection(port,"127.0.0.1"),lockedPart=path.join(staging,lockedSession.uploadId+".part"),lockedMeta=path.join(staging,lockedSession.uploadId+".json");
+ const lockedResponse=new Promise((resolve,reject)=>{
+  let responseText="";lockedSocket.on("data",chunk=>{responseText+=chunk.toString("utf8")});
+  lockedSocket.once("error",reject);lockedSocket.once("close",()=>resolve(responseText));
+ });
+ await new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{lockedSocket.destroy();reject(new Error("Timed out writing the held upload chunk"))},5000);
+  lockedSocket.once("connect",()=>{
+   lockedSocket.write("PUT /api/uploads/"+lockedSession.uploadId+"/chunk HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 8\r\nX-Storyspace-Upload-Token: "+invite+"\r\nX-Upload-Offset: 0\r\n\r\nabcd");
+   resolve();clearTimeout(timeout);
+  });
+  lockedSocket.once("error",error=>{clearTimeout(timeout);reject(error)});
+ });
+ let lockedBytes=0;
+ for(let attempt=0;attempt<50;attempt++){
+  try{lockedBytes=(await stat(lockedPart)).size}catch{}
+  if(lockedBytes===4)break;
+  await new Promise(resolve=>setTimeout(resolve,20));
+ }
+ assert.equal(lockedBytes,4,"server has an active partial chunk before cleanup starts");
+ await utimes(lockedPart,expiredTime,expiredTime);await utimes(lockedMeta,expiredTime,expiredTime);
+ const lockedCleanup=await fetch(base+"/admin/maintenance/cleanup",{method:"POST",headers:adminHeaders});
+ assert.equal(lockedCleanup.status,200);
+ assert.equal((await lockedCleanup.json()).expiredSessions,0,"cleanup skips an upload whose session lock is held");
+ await access(lockedPart);await access(lockedMeta);
+ lockedSocket.end("efgh");
+ const lockedHttpResponse=await lockedResponse;
+ assert.match(lockedHttpResponse,/HTTP\/1\.1 200/,"the active chunk completes after cleanup skips its session");
+ assert.equal((await (await fetch(base+"/api/uploads/"+lockedSession.uploadId,{headers})).json()).offset,8);
 
  assert.equal((await fetch(base+"/admin/pending")).status,401,"pending queue requires owner authorization");
  const incompleteInit=await fetch(base+"/api/uploads/init",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({title:"Incomplete",filename:"incomplete.mp4",size:4})});
