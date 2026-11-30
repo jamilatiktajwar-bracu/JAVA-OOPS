@@ -495,6 +495,7 @@ if(!mediaServerSource.includes("referenced.has(entry.name)||sessionLocks.has(mat
 const directAdminUploadSource=mediaServerSource.slice(mediaServerSource.indexOf('if(url.pathname==="/admin/upload"&&req.method==="POST")'),mediaServerSource.indexOf('  const match=url.pathname.match(/^\\/media\\/',mediaServerSource.indexOf('if(url.pathname==="/admin/upload"&&req.method==="POST")')));
 if(!directAdminUploadSource.includes("return withSessionLock(id,async()=>{"))throw Error("Long-running owner uploads must hold a session lock during orphan cleanup");
 if(!mediaServerSource.includes('url.pathname==="/admin/maintenance/cleanup"'))throw Error("Owner-only storage cleanup endpoint is missing");
+if(!mediaServerSource.includes("orphanedBytes:orphaned.reclaimedBytes")||!m.includes("orphanedBytes")||!m.includes("reclaimed"))throw Error("Owner cleanup must report reclaimed storage to the media hub");
 const mediaAdminMarkup=read("index.html");
 if(!mediaAdminMarkup.includes('id="mediaCleanup"')||!mediaAdminMarkup.includes('id="mediaCleanupStatus"'))throw Error("Media hub must expose owner storage cleanup controls");
 if(!mediaAdminMarkup.includes("queue and active-upload status sync across browser tabs"))throw Error("Media hub must explain cross-tab upload coordination");
