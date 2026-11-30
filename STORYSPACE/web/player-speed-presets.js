@@ -1,28 +1,46 @@
 (() => {
   "use strict";
-  const group = document.getElementById("playerSpeedPresets");
-  const select = document.getElementById("playerSpeed");
-  const video = document.getElementById("previewVideo");
-  if (!group || !select || !video) return;
-  const buttons = [...group.querySelectorAll("[data-speed]")];
-  function sync() {
-    const selected = Number(select.value || video.playbackRate || 1);
-    buttons.forEach(button => {
-      const active = Math.abs(Number(button.dataset.speed) - selected) < 0.001;
-      button.setAttribute("aria-pressed", String(active));
-    });
+  const group=document.getElementById("playerSpeedPresets");
+  const select=document.getElementById("playerSpeed");
+  const video=document.getElementById("previewVideo");
+  if(!group||!select||!video)return;
+  const buttons=[...group.querySelectorAll("[data-speed]")];
+  const allowed=buttons.map(button=>Number(button.dataset.speed)).filter(speed=>Number.isFinite(speed));
+  const profileId=()=>{try{return window.localStorage.getItem("storyspace.activeProfile")||"guest"}catch{return "guest"}};
+  const storageKey=()=>"storyspace.playbackSpeed.v1:"+encodeURIComponent(profileId());
+  function readSaved(){
+    try{const speed=Number(window.localStorage.getItem(storageKey()));return allowed.some(value=>Math.abs(value-speed)<.001)?speed:null}catch{return null}
   }
-  buttons.forEach(button => button.addEventListener("click", () => {
-    const speed = Number(button.dataset.speed);
-    if (!Number.isFinite(speed) || speed < 0.25 || speed > 2) return;
-    select.value = String(speed);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-    try { video.playbackRate = speed; } catch {}
+  function save(speed){try{window.localStorage.setItem(storageKey(),String(speed))}catch{}}
+  function sync(){
+    const selected=Number(select.value||video.playbackRate||1);
+    buttons.forEach(button=>button.setAttribute("aria-pressed",String(Math.abs(Number(button.dataset.speed)-selected)<.001)));
+  }
+  function applySaved(){
+    const saved=readSaved();
+    if(saved===null){sync();return}
+    select.value=String(saved);
+    try{video.playbackRate=saved}catch{}
     sync();
+  }
+  buttons.forEach(button=>button.addEventListener("click",()=>{
+    const speed=Number(button.dataset.speed);
+    if(!allowed.some(value=>Math.abs(value-speed)<.001))return;
+    select.value=String(speed);
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+    try{video.playbackRate=speed}catch{}
+    save(speed);sync();
   }));
-  select.addEventListener("change", sync);
-  video.addEventListener("ratechange", sync);
-  video.addEventListener("loadedmetadata", sync);
+  select.addEventListener("change",()=>{
+    const speed=Number(select.value);
+    if(!allowed.some(value=>Math.abs(value-speed)<.001))return;
+    try{video.playbackRate=speed}catch{}
+    save(speed);sync();
+  });
+  video.addEventListener("ratechange",sync);
+  video.addEventListener("loadedmetadata",applySaved);
+  window.addEventListener("storage",event=>{if(event.key==="storyspace.activeProfile"||event.key===storageKey())applySaved()});
+  document.addEventListener("storyspace:profile-changed",applySaved);
   sync();
-  window.StoryspacePlaybackSpeedPresets = Object.freeze({ refresh: sync });
+  window.StoryspacePlaybackSpeedPresets=Object.freeze({refresh:sync,applySaved,current:()=>Number(select.value||video.playbackRate||1),storageKey});
 })();

@@ -221,3 +221,16 @@ The preview player adds one-tap 0.75×, 1×, 1.25×, 1.5× and 2× playback pres
 ### Card artwork and results layout
 
 Poster cards now show a lightweight shimmer while artwork loads and a branded initials fallback when a URL is missing or fails. The My Universe quick action exposes its selected state with `aria-pressed`. Search results include a Compact/Comfortable layout toggle, persisted on the device and synchronized between tabs. Service-worker shell cache v158 includes the layout controller and styles.
+
+
+### Smart search suggestions
+
+The search field now offers matching catalog titles as you type, with ArrowUp/ArrowDown navigation, Enter to choose, and Escape to dismiss. Suggestions use the local catalog, expose an accessible listbox/active-descendant relationship, and do not issue network requests.
+
+### Recommendation transparency
+
+Story details include a **Why this story?** panel. It explains relevant local signals such as preferred genres or moods, saved-story overlap, viewing interests, time-of-day discovery mood, continue-watching progress, and community rating. Reasons are derived from the active local profile and are rendered as explanation chips.
+
+### Profile-aware playback speed
+
+Quick playback speed is remembered separately for each local profile. The last supported preset is restored when the next video loads, stays synchronized with the selector and video rate, and can still be changed with either control. PWA shell cache v159 includes the search and recommendation modules/styles.

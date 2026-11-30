@@ -6,3 +6,6 @@
 .player-speed-presets button:focus-visible{outline:2px solid #8af4e5;outline-offset:3px}
 @media(max-width:620px){.player-speed-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:8px}.player-speed-presets>span{grid-column:1/-1}.player-speed-presets button{min-width:0;min-height:42px;padding:6px 3px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.player-speed-presets button{transition:none}}
+
+.player-speed-saved-note{width:100%;color:#87a0b9;font-size:9px;text-align:center;letter-spacing:.04em}
+@media(max-width:620px){.player-speed-saved-note{grid-column:1/-1;text-align:left}}
