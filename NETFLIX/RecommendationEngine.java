@@ -395,17 +395,10 @@ public class RecommendationEngine {
                 candidates[count++] = movie;
             }
         }
-        // Cold-start candidates are ranked by rating, then title for deterministic ties.
-        for (int i = 0; i < count - 1; i++) {
-            for (int j = i + 1; j < count; j++) {
-                if (candidates[i].getRating() < candidates[j].getRating()
-                        || (candidates[i].getRating() == candidates[j].getRating()
-                        && candidates[i].getTitle().compareToIgnoreCase(candidates[j].getTitle()) > 0)) {
-                    Movies temporary = candidates[i];
-                    candidates[i] = candidates[j];
-                    candidates[j] = temporary;
-                }
-            }
+        // Reuse the same weighted scorer and stable tie-breaker as regular recommendations.
+        sortByScore(candidates, count);
+        if (diversityEnabled) {
+            applyDiversity(candidates, count);
         }
         int size = Math.min(limit, count);
         Movies[] ranked = new Movies[size];
