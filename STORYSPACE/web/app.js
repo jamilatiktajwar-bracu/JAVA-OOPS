@@ -723,6 +723,7 @@ document.dispatchEvent(new CustomEvent("storyspace:universe-rendered",{detail:{s
 window.StoryspaceUniverseBridge=Object.freeze({
  refresh:()=>renderHome(),
  getVisible:()=>universeVisibleItems.slice(),
+ getSaved:()=>movies.filter(movie=>state.list.has(movie.id)).slice(),
  getSelected:()=>[...universeSelection],
  setMode(enabled){universeSelectMode=!!enabled;if(!universeSelectMode)universeSelection.clear();renderHome()},
  setSelection(ids,append=false){

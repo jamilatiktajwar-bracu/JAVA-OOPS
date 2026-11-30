@@ -956,3 +956,12 @@ for(const token of ["tag CRUD/filter/backups","profile-safe IDs","future party p
 for(const token of [".universe-tag-filter",".story-tag-editor",".watch-party-hub-panel",".watch-party-card",".watch-party-panel","max-width:760px","prefers-reduced-motion"])if(!companionStyles.includes(token))throw Error("Story Companion responsive styling missing: "+token);
 if(!a.includes("window.StoryspaceStoryCompanion?.matchesActiveTag(m)")||!a.includes("window.StoryspaceStoryCompanion?.activeTag?.()"))throw Error("My Universe smart tag filtering is not connected");
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<173||!sw.includes("./story-companion.js")||!sw.includes("./story-companion.css"))throw Error("Story Companion assets must be included in PWA shell v173");
+
+
+// Library Intelligence dashboard and profile-aware saved-library bridge.
+const librarySource=read("library-intelligence.js"),libraryStyles=read("library-intelligence.css"),libraryTests=read("library-intelligence-smoke.js");
+if(!h.includes('id="libraryIntelligence"')||!h.includes('src="library-intelligence.js"')||!h.includes('href="library-intelligence.css"')||!a.includes("getSaved:()=>movies.filter"))throw Error("Library Intelligence UI/bridge wiring is missing");
+for(const token of ["summarizeLibrary","rankedPicks","averagePersonalRating","genreMix","buildLibraryCsv","libraryIntelligenceExport"])if(!librarySource.includes(token))throw Error("Library Intelligence behavior missing: "+token);
+for(const token of ["status buckets","genre diversity","personal rating signals","curated lanes","safe CSV export"])if(!libraryTests.includes(token))throw Error("Library Intelligence regression coverage missing: "+token);
+for(const token of [".library-intelligence-metrics",".library-intelligence-lower",".library-intelligence-picks","max-width:620px","prefers-reduced-motion"])if(!libraryStyles.includes(token))throw Error("Library Intelligence responsive styles missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<174||!sw.includes("./library-intelligence.js")||!sw.includes("./library-intelligence.css"))throw Error("Library Intelligence assets must be in PWA shell v174");

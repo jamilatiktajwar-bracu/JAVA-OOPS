@@ -33,6 +33,8 @@ jobs:
           node --check STORYSPACE/web/viewing-insights.js
           node --check STORYSPACE/web/watch-goals.js
           node --check STORYSPACE/web/story-companion.js
+          node --check STORYSPACE/web/library-intelligence.js
+          node --check STORYSPACE/web/library-intelligence-smoke.js
           node --check STORYSPACE/web/story-companion-smoke.js
           node --check STORYSPACE/web/watch-goals-smoke.js
           node --check STORYSPACE/web/viewing-insights-smoke.js
@@ -103,6 +105,7 @@ jobs:
           node STORYSPACE/web/viewing-insights-smoke.js
           node STORYSPACE/web/watch-goals-smoke.js
           node STORYSPACE/web/story-companion-smoke.js
+          node STORYSPACE/web/library-intelligence-smoke.js
           node STORYSPACE/web/discovery-studio-plus-smoke.js
           node --check STORYSPACE/home-media/server.mjs
           node --check STORYSPACE/home-media/smoke-test.mjs

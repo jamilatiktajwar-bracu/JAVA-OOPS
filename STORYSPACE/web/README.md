@@ -321,3 +321,10 @@ My Universe bulk selection now includes **Select unfinished**, **Select not star
 - **Watch Party Planner** stores up to 30 plans per local profile, accepts up to 10 guest display names, shares a selected-story deep link, and downloads a UTC .ics calendar event.
 - Guest names and notes are included only when the viewer explicitly shares/downloads the invitation. Do not enter email addresses or sensitive details. Plans stay device-local until the invitation is manually shared.
 - The planner does not provide real-time rooms, chat, or synchronized playback. It is an invitation/calendar helper, not a live watch-party service. PWA shell cache v173 includes the companion controller and styles.
+
+
+### Library Intelligence
+
+- **Library Intelligence** summarizes saved, in-progress, unstarted and finished titles, genre diversity and explicitly entered personal ratings. It adds three local focus lanes (continue, fresh starts and rewatch) and a CSV library brief with personal tags and save dates.
+- Insights are calculated from the active local profile's saved catalog. Personal ratings and tags are not sent to the backend by this dashboard.
+- PWA shell cache v174 includes the Library Intelligence controller and responsive styles.
