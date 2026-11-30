@@ -303,3 +303,12 @@ The dashboard exports local analytics as CSV or JSON without contacting the API.
 Discovery Studio now offers **Because you like**, **New territory**, **Continue**, and **Wildcard** lanes. It derives genre signals from the active profile's activity events and saved titles, excludes demo/sample streams, respects Kids Mode visibility, and keeps dismissed suggestions separate per local profile. Picks and genre lanes are based only on the current catalog.
 
 My Universe bulk selection now includes **Select unfinished**, **Select not started**, **Add to Watch Later**, and a versioned selected-title JSON export. Exports contain selected title metadata and save dates only; authentication tokens are never included. On mobile, bulk controls remain thumb-accessible in a sticky, safe-area-aware toolbar. PWA shell cache v171 includes the new controllers and styles.
+
+
+### Weekly Watch Goals and expanded display preferences
+
+- **Weekly story goals** let each local profile choose a target of 3, 5, 8 or 12 distinct catalog stories over the last seven local calendar days.
+- **Active-day goals** can be set from 2 to 7 days. A streak counts consecutive local calendar days with recorded discovery activity; the current day may remain in progress until midnight.
+- Five milestones recognize first discovery, five unique stories, genre variety, a three-day streak and completed previews. Progress is calculated from the profile's retained activity ledger and catalog metadata.
+- These metrics describe recorded discovery interactions, not measured watch time. No activity is uploaded for the goals panel.
+- Display & accessibility now adds 90–120% interface text scaling and Aurora, Ocean or Ember accent palettes alongside compact browsing, higher contrast and reduced motion. Preferences remain on this browser/device. PWA shell cache v172 includes the goal controller and styles.

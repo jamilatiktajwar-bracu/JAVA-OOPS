@@ -1,0 +1,32 @@
+/* Storyspace weekly goals and achievement layer */
+.watch-goals{position:relative;margin:30px 0 42px;padding:clamp(20px,3vw,30px);overflow:hidden;border:1px solid #ffffff18;border-radius:22px;background:radial-gradient(ellipse at 0 0,#8af4e512,transparent 42%),linear-gradient(135deg,#111d32f2,#0b1426f5);box-shadow:0 18px 50px #0002}
+.watch-goals:after{content:"";position:absolute;right:-80px;top:-130px;width:260px;height:260px;border:1px solid #8af4e518;border-radius:50%;pointer-events:none}
+.watch-goals-heading,.watch-milestones-heading{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.watch-goals-heading h2{margin:7px 0 5px;font:700 clamp(22px,3vw,29px)/1.12 var(--display,"Space Grotesk",sans-serif);letter-spacing:-.04em}.watch-goals-heading p{margin:0;color:#aab8cc;font-size:12px}
+.watch-goals-refresh{flex:none;width:42px;height:42px;border:1px solid #ffffff2b;border-radius:13px;background:#ffffff0a;color:var(--cyan,#8af4e5);font-size:24px}
+.watch-goals-cards{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:22px}
+.watch-goal-card{display:flex;align-items:center;gap:18px;min-width:0;padding:18px;border:1px solid #ffffff17;border-radius:17px;background:#ffffff07}
+.watch-goal-ring{--goal-angle:0deg;flex:none;width:92px;height:92px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--cyan,#8af4e5) var(--goal-angle),#ffffff17 0);position:relative}
+.watch-goal-ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#111d31}.watch-goal-ring>span{position:relative;display:grid;justify-items:center;gap:1px}
+.watch-goal-ring strong{font:700 25px/1 var(--display,"Space Grotesk",sans-serif);font-variant-numeric:tabular-nums}.watch-goal-ring small{color:#9eafc6;font-size:10px}
+.watch-goal-ring.is-complete{background:conic-gradient(#b7ff75 var(--goal-angle),#ffffff17 0)}
+.watch-goal-copy{min-width:0;flex:1}.watch-goal-copy h3{margin:0 0 5px;font:700 15px var(--display,"Space Grotesk",sans-serif)}
+.watch-goal-copy p{margin:0 0 11px;color:#a5b3c7;font-size:11px;line-height:1.5}.watch-goal-choices{display:flex;flex-wrap:wrap;gap:6px}
+.watch-goal-choice{min-width:31px;height:29px;padding:0 8px;border:1px solid #ffffff22;border-radius:9px;background:#ffffff08;color:#cbd6e5;font-size:11px;font-weight:700}
+.watch-goal-choice[aria-pressed="true"]{border-color:var(--cyan,#8af4e5);background:#8af4e51c;color:#effffb}
+.watch-goals-lower{position:relative;z-index:1;display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.6fr);gap:13px;margin-top:13px}
+.watch-streak-card{display:flex;flex-direction:column;justify-content:center;min-height:160px;padding:19px;border:1px solid #ffffff17;border-radius:17px;background:linear-gradient(145deg,#8af4e510,#9a82ff0a)}
+.watch-goals-kicker{color:#9fb2ca;font-size:9px;font-weight:800;letter-spacing:.15em}.watch-streak-number{display:flex;align-items:baseline;gap:8px;margin:10px 0 5px}
+.watch-streak-number strong{font:700 44px/.95 var(--display,"Space Grotesk",sans-serif);color:var(--cyan,#8af4e5);font-variant-numeric:tabular-nums}.watch-streak-number span{color:#dce6f4;font-size:12px;font-weight:700}
+.watch-streak-card p{margin:0 0 8px;color:#edf3fb;font-size:12px}.watch-streak-card>small{color:#8fa1b9;font-size:10px;line-height:1.4}
+.watch-milestones{min-width:0;padding:17px;border:1px solid #ffffff17;border-radius:17px;background:#ffffff06}.watch-milestones-heading h3{margin:5px 0 0;font:700 15px var(--display,"Space Grotesk",sans-serif)}
+.watch-milestone-count{padding:5px 8px;border-radius:8px;background:#ffffff0b;color:#c7d4e6;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.watch-milestone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+.watch-milestone{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:10px;border:1px solid #ffffff13;border-radius:12px;background:#ffffff05}.watch-milestone.is-earned{border-color:#b7ff4540;background:#b7ff4509}
+.watch-milestone-icon{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#ffffff0c;color:#9eafc5;font-size:15px}.watch-milestone.is-earned .watch-milestone-icon{background:#b7ff4518;color:#cfff8a}
+.watch-milestone-copy{display:grid;gap:3px;min-width:0}.watch-milestone-copy strong{color:#edf3fb;font-size:11px}.watch-milestone-copy small{color:#94a4bb;font-size:9px;line-height:1.4}
+.watch-milestone-progress{color:#a9b9ce;font-size:9px;font-weight:800}.watch-milestone.is-earned .watch-milestone-progress{color:#cfff8a}
+.watch-goals-note{position:relative;z-index:1;margin:14px 0 0;color:#8192aa;font-size:10px;line-height:1.5}
+@media(max-width:900px){.watch-goals-lower{grid-template-columns:1fr}.watch-streak-card{min-height:128px}}
+@media(max-width:640px){.watch-goals{margin:22px 0 30px;padding:18px 14px;border-radius:18px}.watch-goals-cards{grid-template-columns:1fr;gap:9px}.watch-goal-card{gap:14px;padding:14px}.watch-goal-ring{width:78px;height:78px}.watch-goal-ring:before{inset:6px}.watch-goal-ring strong{font-size:22px}.watch-goals-lower{gap:9px}.watch-milestones{padding:14px}.watch-milestone-grid{grid-template-columns:1fr;gap:7px}.watch-streak-card{min-height:118px}}
+@media(prefers-reduced-motion:reduce){.watch-goals *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

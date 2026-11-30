@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="collection-insights.css">\n  <link rel="stylesheet" href="universe-pulse.css">
   <link rel="stylesheet" href="universe-timeline.css">
   <link rel="stylesheet" href="display-upgrades.css">
+  <link rel="stylesheet" href="watch-goals.css">
   <link rel="stylesheet" href="story-sharing.css">
   <link rel="stylesheet" href="story-compare.css">
   <link rel="stylesheet" href="story-ratings.css">
@@ -347,6 +348,8 @@
       <span class="section-kicker">MAKE IT YOUR SPACE</span>
       <h2 id="displaySettingsTitle">Display &amp; accessibility</h2>
       <p class="ss-display-intro">Fine-tune how Storyspace looks and moves on this device. These preferences stay local to this browser.</p>
+      <label class="ss-setting-row ss-setting-row-select" for="ssTextSize"><span><strong>Text size</strong><small>Scale interface text for easier reading.</small></span><select id="ssTextSize" aria-label="Interface text size"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="120">120%</option></select></label>
+      <label class="ss-setting-row ss-setting-row-select" for="ssAccentTheme"><span><strong>Accent palette</strong><small>Choose a color identity for active controls.</small></span><select id="ssAccentTheme" aria-label="Accent palette"><option value="aurora">Aurora</option><option value="ocean">Ocean</option><option value="ember">Ember</option></select></label>
       <label class="ss-setting-row" for="ssCompactMode"><span><strong>Compact browsing</strong><small>Fit more stories into each shelf.</small></span><input id="ssCompactMode" type="checkbox"></label>
       <label class="ss-setting-row" for="ssHighContrast"><span><strong>Higher contrast</strong><small>Strengthen text and control boundaries.</small></span><input id="ssHighContrast" type="checkbox"></label>
       <label class="ss-setting-row" for="ssReduceMotion"><span><strong>Reduce motion</strong><small>Minimize decorative movement and transitions.</small></span><input id="ssReduceMotion" type="checkbox"></label>
@@ -391,6 +394,7 @@
   <script src="app.js"></script>
   <script src="discovery-personalization.js"></script>
   <script src="viewing-insights.js"></script>
+  <script src="watch-goals.js"></script>
   <script src="details-modal-focus.js"></script>
   <script src="recommendation-explainer.js"></script>
   <script src="mobile-bottom-nav.js"></script>

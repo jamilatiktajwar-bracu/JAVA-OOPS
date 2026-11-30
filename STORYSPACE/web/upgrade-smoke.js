@@ -933,3 +933,16 @@ if(!sw.includes("./discovery-studio-plus.js")||!sw.includes("./universe-bulk-plu
 
 // The active modern home renderer must keep the bulk toolbar and collection assignment in sync.
 if(!a.includes('syncUniverseBulkControls(universeItems);syncUniverseCollectionAssignment()'))throw Error("Modern My Universe render must refresh selection and collection bulk controls");
+
+
+// Weekly Watch Goals: profile-aware weekly targets, day streaks and achievements.
+const watchGoalsSource=read("watch-goals.js"),watchGoalsStyles=read("watch-goals.css"),watchGoalsRuntime=read("watch-goals-smoke.js");
+if(!h.includes('id="viewingInsights"')||!h.includes('src="watch-goals.js"')||!h.includes('href="watch-goals.css"'))throw Error("Watch Goals markup/assets are not wired");
+for(const token of ["weeklyStories","weeklyDays","streak","milestoneState","storyspace.watchGoals.v1.","storyspace:profile-changed","not watch-time tracking"])if(!watchGoalsSource.includes(token))throw Error("Watch Goals behavior missing: "+token);
+for(const token of ["weekly distinct titles","consecutive-day streak","a missing calendar day breaks the streak","profile key isolation","seconds timestamps normalize"])if(!watchGoalsRuntime.includes(token))throw Error("Watch Goals regression coverage missing: "+token);
+for(const token of [".watch-goals-cards",".watch-goal-ring",".watch-milestone-grid","max-width:640px","prefers-reduced-motion"])if(!watchGoalsStyles.includes(token))throw Error("Watch Goals responsive styling missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<172||!sw.includes("./watch-goals.js")||!sw.includes("./watch-goals.css"))throw Error("Watch Goals assets must be in PWA shell v172");
+for(const id of ["ssTextSize","ssAccentTheme"])if(!h.includes('id="'+id+'"'))throw Error("Display setting missing: "+id);
+const displaySource=read("display-upgrades.js"),displayStyles=read("display-upgrades.css");
+for(const token of ["textScale","accentTheme","ssTextSize","ssAccentTheme"])if(!displaySource.includes(token))throw Error("Expanded display preference missing: "+token);
+if(!displayStyles.includes("data-ss-theme")||!displayStyles.includes("--ss-text-scale"))throw Error("Text scale/accent theme styles are missing");

@@ -39,3 +39,13 @@
  .ss-compact-mode .movie-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important}
 }
 @media(prefers-reduced-motion:reduce){.ss-back-top,.ss-scroll-progress span{transition:none!important}}
+
+/* Expanded readability and accent choices */
+:root{--ss-text-scale:1}
+body{font-size:calc(14px * var(--ss-text-scale,1))}
+:root[data-ss-theme="ocean"]{--cyan:#8edcff;--aqua:#45a9ec;--violet:#91a0ff}
+:root[data-ss-theme="ember"]{--cyan:#ffd29b;--aqua:#ff9a73;--violet:#ef8bb7}
+.ss-setting-row-select select{flex:none;max-width:128px;min-width:100px;padding:8px 26px 8px 10px;border:1px solid #ffffff2c;border-radius:9px;background:#0b1425;color:#edf4ff;font-size:11px}
+.ss-setting-row-select select:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}
+.ss-high-contrast .ss-setting-row-select select{border-color:#ffffff80!important;color:#fff}
+@media(max-width:480px){.ss-setting-row-select{align-items:flex-start}.ss-setting-row-select select{max-width:105px;min-width:92px}}
