@@ -128,3 +128,10 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - Cache writes, individual removals, quota eviction, and clear-all use one exclusive browser lock so concurrent tabs cannot recreate or evict entries mid-operation.
 - Safe cache management requires a browser with the Web Locks API; saved videos remain readable when write coordination is unavailable.
 - Offline copies remain limited to 250 MB per video and are evicted by least-recent use when device storage needs recovery. A new video that cannot fit by itself is rejected before any existing saved copy is removed.
+
+
+## Display and accessibility upgrades
+
+- A device-local Display & accessibility panel lets viewers switch on compact browsing cards, higher-contrast text and controls, and reduced motion. Reduced motion follows the operating-system preference until the viewer chooses an override.
+- A page-reading progress indicator and a floating Back to top control improve orientation on long discovery pages.
+- The settings panel is available from the profile menu and with `Alt+Shift+D`. The controls are keyboard accessible and work without an account or backend connection.
