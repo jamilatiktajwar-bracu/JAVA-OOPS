@@ -170,4 +170,6 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - Catalog details show approved community reviews. Signed-in members can submit one review per saved catalog title; new and edited submissions enter the admin moderation queue.
 - Helpful votes can be toggled on approved reviews. Public reviews and social features require the Storyspace API; local-only demo titles cannot be submitted as server reviews.
 - The Creator Console displays pending-review moderation controls and new community metrics.
+- Members can privately report an approved review with a short reason. Duplicate reports and reports on one's own review are blocked by the API.
+- The Creator Console has a separate report queue: dismiss keeps the review published, while action removes it from the public feed.
 - Recommendation ranking now incorporates local personal ratings, while the backend feed also uses saved-title rating signals.
