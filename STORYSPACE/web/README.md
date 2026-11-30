@@ -188,3 +188,8 @@ Signed-in members can choose **Delete cloud account** in the account menu. The f
 ### Recent search history
 
 The header search field keeps the eight most recent non-empty searches on the current device. History is scoped to the active local profile, de-duplicates case-insensitively, and is never sent to the API. Focus the search field to reopen a query, remove one entry, or clear the full history. Searches can also be saved after a short typing pause or with Enter. Browsers with storage disabled continue to support search without saving history.
+
+
+### Tabbed story details
+
+The story details dialog now separates **Overview**, **Reviews** and **Similar stories** into accessible tabs. Existing private ratings, public community reviews, sharing, comparison, Smart Queue and collection actions remain available. Left/right arrows move between tabs, Home/End jump to the first/last tab, and opening another story resets the dialog to Overview. The tab scripts and styles are included in the offline app shell.

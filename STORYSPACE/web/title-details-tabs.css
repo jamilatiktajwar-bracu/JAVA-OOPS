@@ -1,0 +1,29 @@
+/* Tabbed story details */
+.details-modal{max-height:calc(100vh - 32px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff2b transparent}
+.details-tabs{position:sticky;top:0;z-index:5;display:flex;gap:7px;padding:11px 22px;background:#101a2bf2;border-top:1px solid #ffffff10;border-bottom:1px solid #ffffff12;backdrop-filter:blur(18px)}
+.details-tab{min-height:38px;padding:8px 15px;border:1px solid #ffffff14;border-radius:999px;background:#ffffff06;color:#aabbd0;font-size:11px;font-weight:700;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+.details-tab:hover{border-color:#8af4e55c;color:#e7fffb}
+.details-tab.active,.details-tab[aria-selected="true"]{background:#8af4e51b;border-color:#8af4e57a;color:#b9fff2;box-shadow:inset 0 0 0 1px #8af4e512}
+.details-tab:focus-visible,.details-tab-panel:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}
+.details-tab-panel[hidden]{display:none!important}
+.details-tab-panel{min-height:160px}
+.details-review-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;padding:20px 24px 26px;align-items:start}
+.details-review-grid>.ss-rating-panel,.details-review-grid>.ss-community-reviews{min-width:0;margin:0}
+.details-review-grid .ss-rating-panel{height:100%}
+.details-review-grid .ss-community-reviews{max-height:640px;overflow:auto;overscroll-behavior:contain}
+.details-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+.details-actions .secondary-button{min-height:38px;height:auto;padding:9px 13px;border-radius:10px;font-size:11px}
+.details-overview-panel .modal-body{padding-top:18px}
+.details-overview-panel .modal-main>p{margin-top:13px}
+.details-similar-panel .details-recommendations{padding:20px 24px 28px}
+@media(max-width:680px){
+ .details-modal{max-height:calc(100dvh - 16px)}
+ .details-tabs{padding:9px 12px;gap:6px}
+ .details-tab{flex:1;min-width:0;padding:8px 7px;font-size:10px}
+ .details-review-grid{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 13px 20px}
+ .details-review-grid .ss-community-reviews{max-height:none}
+ .details-overview-panel .modal-body{padding:14px 16px 22px}
+ .details-actions .secondary-button{flex:1 1 calc(50% - 8px);justify-content:center}
+ .details-similar-panel .details-recommendations{padding:16px 13px 20px}
+}
+@media(prefers-reduced-motion:reduce){.details-tab{transition:none}}

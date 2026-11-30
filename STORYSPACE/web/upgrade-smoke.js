@@ -688,3 +688,15 @@ for (const token of [".search-history-panel", ".search-history-query", ".search-
 if (activeShellVersion < 153) throw Error("Recent-search feature must bump the PWA shell cache to v153");
 const searchHistoryRuntime = read("search-history-smoke.js");
 for (const token of ["duplicate searches", "eight entries", "individual entries", "profile-kids", "clear should remove"]) if (!searchHistoryRuntime.includes(token)) throw Error("Recent-search runtime regression coverage missing: " + token);
+
+
+// Tabbed details experience preserves existing actions and accessible keyboard navigation.
+const detailsTabs = read("title-details-tabs.js");
+const detailsTabsCss = read("title-details-tabs.css");
+const detailsTabsRuntime = read("title-details-tabs-smoke.js");
+for (const id of ["detailsOverviewTab", "detailsReviewsTab", "detailsSimilarTab", "detailsOverviewPanel", "detailsReviewsPanel", "detailsSimilarPanel", "ssRatingPanel", "ssCommunityReviews", "similarStoriesRow", "modalShare", "modalCompare", "modalQueueAdd", "modalCollectionsToggle"]) if (!h.includes('id="' + id + '"')) throw Error("Missing details tab interface/action: " + id);
+if (!h.includes("title-details-tabs.css") || !h.includes("title-details-tabs.js") || !sw.includes("./title-details-tabs.css") || !sw.includes("./title-details-tabs.js")) throw Error("Tabbed details assets are not wired into the PWA shell");
+for (const token of ["role", "tablist", "aria-selected", "ArrowRight", "ArrowLeft", "Home", "End", "StoryspaceDetailsTabs", "reset"]) if (!detailsTabs.includes(token)) throw Error("Details tab accessibility or keyboard behavior missing: " + token);
+for (const token of [".details-tabs", ".details-tab.active", ".details-review-grid", "max-height", "prefers-reduced-motion"]) if (!detailsTabsCss.includes(token)) throw Error("Details tab responsive styling missing: " + token);
+if (activeShellVersion < 154) throw Error("Tabbed details UI must bump the PWA shell cache to v154");
+for (const token of ["ArrowRight", "ArrowLeft", "Home", "End", "arrow navigation should wrap", "reset should restore"]) if (!detailsTabsRuntime.includes(token)) throw Error("Details tab runtime regression coverage missing: " + token);
