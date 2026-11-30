@@ -49,6 +49,10 @@ tabs[0].dispatch("keydown", { key: "ArrowRight" });
 assert.equal(api.current(), "reviews", "right arrow should move to the next tab");
 assert.equal(tabs[1].focused, true, "keyboard navigation should move focus");
 assert.deepEqual(panels.map(panel => panel.hidden), [true, false, true], "reviews tab should reveal the review panel");
+tabs[1].dispatch("keydown", { key: "ArrowLeft" });
+assert.equal(api.current(), "overview", "left arrow should return to the previous tab");
+tabs[0].dispatch("keydown", { key: "ArrowRight" });
+assert.equal(api.current(), "reviews", "right arrow should re-enter the reviews tab");
 
 tabs[1].dispatch("keydown", { key: "End" });
 assert.equal(api.current(), "similar", "End should move to the final tab");
