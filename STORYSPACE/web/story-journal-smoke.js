@@ -17,4 +17,13 @@ assert.equal(j.deleteEntry(imported.store,"entry-b").removed,true);assert.equal(
 assert.equal(j.profileKey("Profile / A"),"storyspace.personalJournal.v1.Profile___A");
 const many={version:1,entries:Array.from({length:300},(_,i)=>({id:"e"+i,titleKey:"local:7",title:"A",mood:"curious",note:"N",createdAt:new Date(1000+i).toISOString()})),drafts:{}};
 assert.equal(j.normalizeStore(many).entries.length,300);
+
+const summary=j.summarizeJournal([
+ {titleKey:"local:7",createdAt:new Date(200000).toISOString()},
+ {titleKey:"local:7",createdAt:new Date(200000).toISOString()},
+ {titleKey:"api:9",createdAt:new Date(100000).toISOString()}
+],250000);
+assert.equal(summary.entries,3);assert.equal(summary.stories,2);
+const filtered=j.filterJournalEntries([{title:"A",note:"quiet star",mood:"curious",createdAt:"2026-01-01T00:00:00Z"},{title:"B",note:"bright day",mood:"joyful",createdAt:"2026-01-02T00:00:00Z"}],"star","curious","newest");
+assert.equal(filtered.length,1);assert.equal(filtered[0].title,"A");
 console.log("Storyspace Personal Journal tests passed: title isolation, moods, drafts, entry validation, export/import merge, delete and retention cap.");

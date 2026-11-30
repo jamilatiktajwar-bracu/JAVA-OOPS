@@ -351,3 +351,10 @@ My Universe bulk selection now includes **Select unfinished**, **Select not star
 - **Creator Studio · Draft library** extends the existing administrator-only publisher workflow with local metadata drafts, film/series/short/documentary templates, ready-to-review markers, duplicate/load/delete actions and a versioned JSON backup. Loading a draft populates the existing publisher form; it never publishes automatically. Up to 40 drafts are retained per local profile.
 - **Connection & sync status** shows when the app is offline and counts queued account-library changes without exposing title names. Once the browser reconnects it attempts to reconcile queued changes; a manual Retry sync action is also available to signed-in viewers. Authenticated API responses remain excluded from service-worker caches.
 - PWA shell cache v177 includes the journal, Creator Studio draft manager and network status modules/styles.
+
+
+### Journal Hub and Creator Studio Quality Gate
+
+- **Journal Hub** gathers up to 300 private reflections into one searchable notebook. Search matches title, note, prompt and mood; filter by feeling; sort by date; inspect story/active-day/streak summaries; return to the originating catalog title; delete an entry; and export the full profile backup. Entries remain device-local. The active view shows at most 10 entries at a time with a load-more action.
+- **Creator Studio Quality Gate** adds live validation and a metadata/artwork preview. Required checks cover lowercase kebab-case slug, title, synopsis length, language, year, rating, format and score. Missing artwork or mood signals are warnings; invalid HTTP(S) artwork URLs are errors and never appear in the preview. A draft cannot be marked ready until required checks pass. Creator draft storage is isolated by both signed-in account and local profile.
+- PWA shell cache v178 adds the Journal Hub module and styles; Creator Studio validation extends the existing cached module.

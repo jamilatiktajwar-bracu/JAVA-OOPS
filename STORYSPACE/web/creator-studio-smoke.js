@@ -11,4 +11,9 @@ assert.equal(c.deleteDraft(dup.store,dup.draft.id).removed,true);
 assert.equal(c.profileKey("Creator / one"),"storyspace.creatorDrafts.v1.Creator___one");
 assert.equal(c.template("series").format,"SERIES");assert.equal(c.template("documentary").ageRating,"PG");
 const full={version:1,drafts:Array.from({length:40},(_,i)=>({id:"d"+i,name:"Draft "+i,fields,updatedAt:i+1}))};assert.equal(c.saveDraft(full,fields,{now:7000}).ok,false);
+
+const valid=c.validateFields(fields,Date.parse("2026-11-30T00:00:00Z"));assert.equal(valid.valid,true);assert.equal(valid.errors.length,0);
+const invalid=c.validateFields({...fields,slug:"Silver Orbit",synopsis:"short",score:"12",posterUrl:"javascript:alert(1)"},Date.parse("2026-11-30T00:00:00Z"));assert.equal(invalid.valid,false);assert.ok(invalid.errors.length>=4);assert.equal(invalid.fields.posterUrl,"");
+assert.equal(c.saveDraft({version:1,drafts:[]},{...fields,slug:"bad slug"},{ready:true,now:9000}).ok,false);
+assert.equal(c.profileKey("creator@example.com:profile-a")!==c.profileKey("creator@example.com:profile-b"),true);
 console.log("Storyspace Creator Studio tests passed: publisher fields, templates, draft update/duplicate/delete, limits and JSON backup merging.");

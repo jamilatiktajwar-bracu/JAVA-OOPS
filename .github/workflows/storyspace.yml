@@ -112,6 +112,8 @@ jobs:
           node --check STORYSPACE/web/universe-smart-views-smoke.js
           node STORYSPACE/web/universe-smart-views-smoke.js
           node --check STORYSPACE/web/story-journal.js
+          node --check STORYSPACE/web/journal-hub.js
+          node --check STORYSPACE/web/journal-hub-smoke.js
           node --check STORYSPACE/web/story-journal-smoke.js
           node --check STORYSPACE/web/creator-studio.js
           node --check STORYSPACE/web/creator-studio-smoke.js
