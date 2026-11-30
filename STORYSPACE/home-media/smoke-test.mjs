@@ -269,13 +269,13 @@ try{
  await new Promise((resolve,reject)=>{
   const timeout=setTimeout(()=>{directStallSocket.destroy();reject(new Error("Timed out opening the stalled owner upload"))},5000);
   directStallSocket.once("connect",()=>{
-   directStallSocket.write("POST /admin/upload?title=Stalled%20Owner&filename=stalled.mp4 HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\nContent-Type: application/octet-stream\\r\\nContent-Length: 8\\r\\nX-Storyspace-Admin-Token: "+admin+"\\r\\n\\r\\nabcd");
+   directStallSocket.write("POST /admin/upload?title=Stalled%20Owner&filename=stalled.mp4 HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/octet-stream\r\nContent-Length: 8\r\nX-Storyspace-Admin-Token: "+admin+"\r\n\r\nabcd");
    clearTimeout(timeout);resolve();
   });
   directStallSocket.once("error",error=>{clearTimeout(timeout);reject(error)});
  });
  for(let attempt=0;attempt<50;attempt++){
-  const names=await readdir(media);directStallFile=names.find(name=>/^([a-f0-9-]{36})\\.mp4$/i.test(name)&&!mediaBeforeDirectStall.has(name))||"";
+  const names=await readdir(media);directStallFile=names.find(name=>/^([a-f0-9-]{36})\.mp4$/i.test(name)&&!mediaBeforeDirectStall.has(name))||"";
   if(directStallFile)break;
   await new Promise(resolve=>setTimeout(resolve,20));
  }
@@ -287,8 +287,8 @@ try{
  await access(path.join(media,directStallFile),"active owner upload destination survives cleanup despite an old timestamp");
  directStallSocket.end("efgh");
  const directStallHttp=await directStallResponse;
- assert.match(directStallHttp,/HTTP\\/1\\.1 201/,"stalled owner upload completes after cleanup");
- const directStallBody=directStallHttp.slice(directStallHttp.indexOf("\\r\\n\\r\\n")+4);
+ assert.match(directStallHttp,/HTTP\/1\.1 201/,"stalled owner upload completes after cleanup");
+ const directStallBody=directStallHttp.slice(directStallHttp.indexOf("\r\n\r\n")+4);
  const directStallItem=JSON.parse(directStallBody);
  assert.ok((await (await fetch(base+"/admin/pending",{headers:adminHeaders})).json()).some(item=>item.id===directStallItem.id),"completed direct upload is committed to the catalog");
  // Corrupt catalog entries must never become filesystem paths or public media.
