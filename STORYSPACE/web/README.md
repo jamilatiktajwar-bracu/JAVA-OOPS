@@ -172,5 +172,6 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - The Creator Console displays pending-review moderation controls and new community metrics.
 - Members can privately report an approved review with a short reason. Duplicate reports and reports on one's own review are blocked by the API.
 - The Creator Console has a separate report queue: dismiss keeps the review published, while action removes it from the public feed.
-- The activity bell includes a private account notification inbox for new followers and review/report moderation outcomes. Members can mark notifications individually or mark all read; unread items are counted on the bell.
+- The activity bell includes a private account notification inbox for new followers and review/report moderation outcomes.
+- Members can submit up to five review reports in a rolling 24-hour period. The Creator Console includes a read-only moderation history showing moderator, action, target, status change and timestamp. Members can mark notifications individually or mark all read; unread items are counted on the bell.
 - Recommendation ranking now incorporates local personal ratings, while the backend feed also uses saved-title rating signals.
