@@ -206,7 +206,15 @@
   }
   $("ssCommunityFollowingShelfOpen")?.addEventListener("click",()=>{if($("ssCommunityFollowingShelf").hidden||!followingShelfLoaded)loadFollowingShelf();else $("ssCommunityFollowingShelf").hidden=true;});
   ["ssCommunityFollowingSearch","ssCommunityFollowingGenre","ssCommunityFollowingSort"].forEach(id=>$(id)?.addEventListener(id==="ssCommunityFollowingSearch"?"input":"change",renderFollowingShelf));
-  document.addEventListener("storyspace:account-updated",()=>{followingShelfLoaded=false;followingStories=[];});
+  document.addEventListener("storyspace:account-updated",()=>{
+    // Account changes invalidate in-flight requests and remove any stale private-context UI.
+    followingShelfRequest++;followingShelfLoaded=false;followingStories=[];
+    const shelf=$("ssCommunityFollowingShelf"),list=$("ssCommunityFollowingShelfList");
+    if(shelf)shelf.hidden=true;
+    if(list)list.replaceChildren();
+    const statusNode=$("ssCommunityFollowingShelfStatus");
+    if(statusNode)statusNode.textContent="Account changed. Reopen this shelf to load the current account’s shared stories.";
+  });
   
 
   function reviewRating(review){return "★".repeat(Math.max(0,Math.min(5,Number(review.rating)||0)))+"☆".repeat(5-Math.max(0,Math.min(5,Number(review.rating)||0)))}
