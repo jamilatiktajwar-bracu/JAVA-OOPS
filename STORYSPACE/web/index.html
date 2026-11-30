@@ -314,16 +314,18 @@
   <div class="admin-backdrop" id="adminBackdrop" hidden><section class="admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><button class="modal-close" id="adminClose">×</button><span class="section-kicker">ADMINISTRATOR SPACE</span><h2 id="adminTitle">Creator console</h2><div class="admin-stats" id="adminStats"></div><form id="adminTitleForm"><label>Slug<input name="slug" required placeholder="quiet-orbit"></label><label>Title<input name="name" required></label><label>Synopsis<textarea name="synopsis" required></textarea></label><label>Genres (comma-separated)<input name="genres" required></label><label>Moods<input name="moods" required></label><label>Language<input name="language" value="English" required></label><div class="admin-inline"><label>Year<input name="releaseYear" type="number" min="1900" max="2100" value="2026" required></label><label>Rating<input name="ageRating" value="13+" required></label><label>Type<select name="format"><option>FILM</option><option>SERIES</option></select></label></div><label>Score<input name="score" type="number" min="0" max="10" step=".1" value="8"></label><label>Poster URL<input name="posterUrl"></label><label>Backdrop URL<input name="backdropUrl"></label><div class="admin-inline"><label><input type="checkbox" name="featured"> Featured</label><label><input type="checkbox" name="original" checked> Original</label></div><button class="primary-button" type="submit">Publish demo title</button><p class="admin-status" id="adminStatus"></p></form>
 <section class="ss-admin-review-queue" aria-labelledby="ssAdminReviewHeading">
   <div class="ss-admin-review-header"><div><span class="section-kicker">COMMUNITY SAFETY</span><h3 id="ssAdminReviewHeading">Review moderation</h3><p>Approve suitable submissions or reject content that does not meet your guidelines.</p></div><button class="secondary-button" id="ssAdminReviewRefresh" type="button">Refresh queue</button></div>
+  <div class="ss-admin-queue-tools"><label for="ssAdminReviewSearch">Find review <input id="ssAdminReviewSearch" type="search" maxlength="80" placeholder="Search title, author or review…"></label><label for="ssAdminReviewOrder">Order <select id="ssAdminReviewOrder"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="rating">Highest rating</option></select></label></div>
   <p class="ss-admin-review-status" id="ssAdminReviewStatus" role="status" aria-live="polite">Pending reviews load when the console opens.</p>
   <div class="ss-admin-review-list" id="ssAdminReviewList"></div>
 </section>
 <section class="ss-admin-review-queue ss-admin-report-queue" aria-labelledby="ssAdminReportHeading">
   <div class="ss-admin-review-header"><div><span class="section-kicker">MEMBER REPORTS</span><h3 id="ssAdminReportHeading">Reported reviews</h3><p>Review member flags. Dismiss a report or remove the review from the public feed.</p></div><button class="secondary-button" id="ssAdminReportRefresh" type="button">Refresh reports</button></div>
+  <div class="ss-admin-queue-tools"><label for="ssAdminReportSearch">Find report <input id="ssAdminReportSearch" type="search" maxlength="80" placeholder="Search title, reviewer or reason…"></label><label for="ssAdminReportOrder">Order <select id="ssAdminReportOrder"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>
   <p class="ss-admin-review-status" id="ssAdminReportStatus" role="status" aria-live="polite">Open reports load when the console opens.</p>
   <div class="ss-admin-review-list" id="ssAdminReportList"></div>
 </section>
 <section class="ss-admin-review-queue ss-admin-audit-queue" aria-labelledby="ssAdminAuditHeading">
-  <div class="ss-admin-review-header"><div><span class="section-kicker">ACCOUNTABILITY</span><h3 id="ssAdminAuditHeading">Moderation history</h3><p>Recent moderator actions, with the target and status change recorded.</p></div><button class="secondary-button" id="ssAdminAuditRefresh" type="button">Refresh history</button></div>
+  <div class="ss-admin-review-header"><div><span class="section-kicker">ACCOUNTABILITY</span><h3 id="ssAdminAuditHeading">Moderation history</h3><p>Recent moderator actions, with the target and status change recorded.</p></div><button class="secondary-button" id="ssAdminAuditRefresh" type="button">Refresh history</button><button class="secondary-button" id="ssAdminAuditExport" type="button">Export audit CSV</button></div>
   <p class="ss-admin-review-status" id="ssAdminAuditStatus" role="status" aria-live="polite">Audit history loads when the console opens.</p>
   <div class="ss-admin-review-list" id="ssAdminAuditList"></div>
 </section>
@@ -399,7 +401,7 @@
         <div class="ss-community-library" id="ssCommunityLibrary"></div>
       </section>
       <section class="ss-community-discover">
-        <div class="ss-community-section-heading"><div><h3>Discover people</h3><p>Find public Storyspace profiles and follow their updates.</p></div><button class="secondary-button" id="ssCommunityFollowing" type="button">Following</button></div>
+        <div class="ss-community-section-heading"><div><h3>Discover people</h3><p>Find public profiles, follow people and save creators for later.</p></div><button class="secondary-button" id="ssCommunityFollowing" type="button">Following feed</button></div><div class="ss-community-directory-tools"><div class="ss-community-directory-modes" role="group" aria-label="Community directory filter"><button type="button" class="is-active" data-community-mode="all" aria-pressed="true">Discover all</button><button type="button" data-community-mode="following" aria-pressed="false">Following</button><button type="button" data-community-mode="saved" aria-pressed="false">Saved profiles</button></div><label for="ssCommunitySort">Sort <select id="ssCommunitySort"><option value="popular">Most followed</option><option value="following">Following count</option><option value="name">Name A–Z</option></select></label></div>
         <form class="ss-community-search" id="ssCommunitySearchForm"><input id="ssCommunitySearchInput" type="search" maxlength="40" placeholder="Search public profiles…" aria-label="Search public profiles"><button class="primary-button" type="submit">Search</button></form>
         <p class="ss-community-search-status" id="ssCommunitySearchStatus" role="status" aria-live="polite">Discover public profiles.</p>
         <div class="ss-community-profile-list" id="ssCommunityProfileList"></div>
@@ -458,6 +460,8 @@
   <script src="story-sharing.js"></script>
   <script src="story-compare.js"></script>
   <script src="story-ratings.js"></script>
+  <script src="social-discovery-tools.js"></script>
+  <script src="creator-console-tools.js"></script>
   <script src="community.js"></script>
   <script src="creator-dashboard.js"></script>
   <script src="notifications.js"></script>

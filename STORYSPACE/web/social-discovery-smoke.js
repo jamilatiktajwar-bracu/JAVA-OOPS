@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),tools=require("./social-discovery-tools.js");
+assert.deepEqual(tools.normalizeSaved(["a","a",1,null,"","x".repeat(129)]),["a","1"],"saved profile IDs are normalized and bounded");
+assert.deepEqual(tools.toggleSaved(["a","b"],"a"),["b"],"saved profile toggle removes");
+assert.deepEqual(tools.toggleSaved(["a"],"c"),["a","c"],"saved profile toggle adds");
+const profiles=[{id:"a",displayName:"Zeta",followerCount:9,followingCount:2},{id:"b",displayName:"Alpha",followerCount:3,followingCount:7},{id:"c",displayName:"Beta",followerCount:20,followingCount:1},{id:"self",displayName:"Me",followerCount:100}];
+assert.deepEqual(tools.selectProfiles(profiles,{savedIds:["b","c"],mode:"saved",accountId:"self"}).map(p=>p.id),["c","b"],"saved view excludes own profile and orders by popularity");
+assert.deepEqual(tools.selectProfiles(profiles,{mode:"following",accountId:"self"}).map(p=>p.id),[],"following view requires actual follow status");
+assert.deepEqual(tools.selectProfiles(profiles,{sort:"name",accountId:"self"}).map(p=>p.id),["b","c","a"],"alphabetical directory sort");
+assert.deepEqual(tools.selectProfiles(profiles,{sort:"following",accountId:"self"}).map(p=>p.id),["b","a","c"],"following-count sort");
+console.log("Storyspace social discovery tests passed: saved profile bookmarks, following filter, sorting and own-profile exclusion.");

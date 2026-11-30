@@ -328,3 +328,10 @@ My Universe bulk selection now includes **Select unfinished**, **Select not star
 - **Library Intelligence** summarizes saved, in-progress, unstarted and finished titles, genre diversity and explicitly entered personal ratings. It adds three local focus lanes (continue, fresh starts and rewatch) and a CSV library brief with personal tags and save dates.
 - Insights are calculated from the active local profile's saved catalog. Personal ratings and tags are not sent to the backend by this dashboard.
 - PWA shell cache v174 includes the Library Intelligence controller and responsive styles.
+
+
+### Social directory and Creator Console upgrades
+
+- **Social directory** can bookmark public creator profiles on this device, filter the current directory by All, Following or Saved, and sort by follower count, following count or name. Bookmarks are namespaced by the signed-in account identifier; bookmarking does not change profile visibility or follow relationships.
+- **Creator Console** adds searchable review/report queues, newest/oldest/rating sorting for reviews, newest/oldest sorting for reports, and a formula-safe moderation audit CSV export. Existing administrator role checks remain unchanged.
+- PWA shell cache v175 includes the social directory and Creator Console helper modules.

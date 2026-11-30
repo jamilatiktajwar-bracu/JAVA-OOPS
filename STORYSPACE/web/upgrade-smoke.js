@@ -965,3 +965,15 @@ for(const token of ["summarizeLibrary","rankedPicks","averagePersonalRating","ge
 for(const token of ["status buckets","genre diversity","personal rating signals","curated lanes","safe CSV export"])if(!libraryTests.includes(token))throw Error("Library Intelligence regression coverage missing: "+token);
 for(const token of [".library-intelligence-metrics",".library-intelligence-lower",".library-intelligence-picks","max-width:620px","prefers-reduced-motion"])if(!libraryStyles.includes(token))throw Error("Library Intelligence responsive styles missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<174||!sw.includes("./library-intelligence.js")||!sw.includes("./library-intelligence.css"))throw Error("Library Intelligence assets must be in PWA shell v174");
+
+
+// Social directory bookmarks and Creator Console moderation filters/export.
+const socialToolsSource=read("social-discovery-tools.js"),socialTests=read("social-discovery-smoke.js"),communitySource=read("community.js");
+if(!h.includes('id="ssCommunitySort"')||!h.includes('data-community-mode="saved"')||!communitySource.includes("savedDirectoryKey")||!communitySource.includes("renderDirectory"))throw Error("Community saved creator directory is not wired");
+for(const token of ["normalizeSaved","toggleSaved","selectProfiles"])if(!socialToolsSource.includes(token))throw Error("Social directory helper missing: "+token);
+for(const token of ["saved profile IDs are normalized","following filter","alphabetical directory sort"])if(!socialTests.includes(token))throw Error("Social directory tests missing: "+token);
+const creatorSource=read("creator-dashboard.js"),creatorToolsSource=read("creator-console-tools.js"),creatorTests=read("creator-console-smoke.js");
+if(!h.includes('id="ssAdminReviewSearch"')||!h.includes('id="ssAdminReportSearch"')||!h.includes('id="ssAdminAuditExport"'))throw Error("Creator moderation controls missing");
+for(const token of ["filterQueue","auditCsv","downloadAudit","ssAdminReviewOrder","ssAdminReportOrder"])if(!creatorSource.includes(token)&&!creatorToolsSource.includes(token))throw Error("Creator moderation upgrade missing: "+token);
+for(const token of ["queue search filters","oldest moderation order","rating order","audit CSV"])if(!creatorTests.includes(token))throw Error("Creator moderation tests missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<175||!sw.includes("./social-discovery-tools.js")||!sw.includes("./creator-console-tools.js"))throw Error("Social/creator utilities missing from PWA shell v175");

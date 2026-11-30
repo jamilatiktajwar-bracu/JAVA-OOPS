@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),tools=require("./creator-console-tools.js");
+const reviews=[{id:"1",titleName:"Alpha",authorName:"Zed",body:"great",rating:3,createdAt:"2026-11-28T00:00:00Z"},{id:"2",titleName:"Beta",authorName:"Amy",body:"excellent story",rating:5,createdAt:"2026-11-29T00:00:00Z"},{id:"3",titleName:"Gamma",authorName:"Lee",body:"story needs work",rating:4,createdAt:"2026-11-27T00:00:00Z"}];
+assert.deepEqual(tools.filterQueue(reviews,"story","newest",["titleName","body"]).map(x=>x.id),["2","3"],"queue search filters relevant fields");
+assert.deepEqual(tools.filterQueue(reviews,"","oldest",["body"]).map(x=>x.id),["3","1","2"],"oldest moderation order");
+assert.deepEqual(tools.filterQueue(reviews,"","rating",["body"]).map(x=>x.id),["2","3","1"],"rating order");
+const csv=tools.auditCsv([{moderatorName:"Admin",action:"APPROVE",targetType:"REVIEW",targetId:"42",previousStatus:"PENDING",newStatus:"APPROVED",createdAt:"2026-11-30T00:00:00Z",note:"=cmd"}]);
+assert.ok(csv.startsWith("\ufeff")&&csv.includes('"Admin"')&&csv.includes("\"'=cmd\""),"audit CSV uses UTF-8 BOM and prevents formula injection");
+assert.ok(csv.includes("APPROVED"),"audit CSV contains moderation transition");
+assert.ok(tools.auditCsv([]).includes('"Created at"'),"empty audit export still has headers");
+console.log("Storyspace Creator Console tests passed: moderation queue search, oldest/newest/rating sorting and formula-safe audit CSV export.");

@@ -3,9 +3,15 @@
   "use strict";
   const $=id=>document.getElementById(id);
   let activeReviewTitle=null,reviewRequest=0,reviewTimer=0,libraryCache=[];
+  let profileResults=[],communityMode="all";
   const bridge=()=>window.StoryspaceCommunityBridge;
   const call=(path,options)=>bridge().api(path,options||{});
   const profileId=profile=>String(profile?.id||"");
+  function savedDirectoryKey(){return "storyspace.community.savedProfiles.v1."+String(bridge()?.account()?.id||"guest").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,80)}
+  function savedDirectoryIds(){try{return window.StoryspaceSocialDiscoveryTools.normalizeSaved(JSON.parse(localStorage.getItem(savedDirectoryKey())||"[]"))}catch{return[]}}
+  function setSavedDirectoryIds(ids){try{localStorage.setItem(savedDirectoryKey(),JSON.stringify(window.StoryspaceSocialDiscoveryTools.normalizeSaved(ids)));return true}catch{return false}}
+  function renderDirectory(){const utility=window.StoryspaceSocialDiscoveryTools;if(!utility)return;const rows=utility.selectProfiles(profileResults,{savedIds:savedDirectoryIds(),mode:communityMode,sort:$("ssCommunitySort")?.value||"popular",accountId:bridge()?.account()?.id});renderProfiles(rows,true);document.querySelectorAll("[data-community-mode]").forEach(button=>{const active=button.dataset.communityMode===communityMode;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});}
+
   function status(id,message,state=""){const el=$(id);if(!el)return;el.textContent=message;if(state)el.dataset.state=state;else delete el.dataset.state}
   function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);if(className)el.className=className;return el}
   function signedIn(){return !!bridge()?.account?.()}
@@ -72,12 +78,13 @@
 
   async function searchProfiles(query){
     status("ssCommunitySearchStatus","Searching public profiles…");
-    try{const results=await call("/social/profiles?q="+encodeURIComponent(query||""));renderProfiles(Array.isArray(results)?results:[]);status("ssCommunitySearchStatus",(results?.length||0)+" public profile"+(results?.length===1?"":"s")+" found.")}
+    try{const results=await call("/social/profiles?q="+encodeURIComponent(query||""));profileResults=Array.isArray(results)?results:[];communityMode="all";renderDirectory();status("ssCommunitySearchStatus",(results?.length||0)+" public profile"+(results?.length===1?"":"s")+" found.")}
     catch(error){status("ssCommunitySearchStatus",error.message||"Community directory is unavailable.","error");$("ssCommunityProfileList").replaceChildren()}
   }
-  function renderProfiles(profiles){
+  function renderProfiles(profiles,alreadyFiltered=false){
+    if(!alreadyFiltered)profileResults=Array.isArray(profiles)?profiles:[];
     const host=$("ssCommunityProfileList");host.replaceChildren();
-    if(!profiles.length){host.append(node("p","No public profiles found yet."));return}
+    if(!profiles.length){host.append(node("p",communityMode==="saved"?"No saved creators in these results yet. Save a public profile to keep it here.":communityMode==="following"?"No followed profiles in these results. Use Following feed to refresh your list.":"No public profiles found yet."));return}
     profiles.forEach(profile=>{
       const card=node("article",undefined,"ss-community-profile-card"),head=node("div",undefined,"ss-community-profile-card-head");
       head.append(node("span",String(profile.displayName||"S").slice(0,1).toUpperCase(),"ss-community-avatar"));
@@ -87,6 +94,12 @@
       const actions=node("div",undefined,"ss-community-profile-actions");
       const view=node("button","View profile");view.type="button";view.addEventListener("click",()=>viewProfile(profileId(profile),card));
       actions.append(view);
+      if(profileId(profile)!==String(bridge()?.account()?.id||"")){
+        const isSaved=savedDirectoryIds().includes(profileId(profile)),bookmark=node("button",isSaved?"Saved":"Save profile",isSaved?"is-saved":"");
+        bookmark.type="button";bookmark.setAttribute("aria-pressed",String(isSaved));
+        bookmark.addEventListener("click",()=>{const next=window.StoryspaceSocialDiscoveryTools.toggleSaved(savedDirectoryIds(),profileId(profile));if(!setSavedDirectoryIds(next)){status("ssCommunitySearchStatus","Could not save profile on this device.","error");return;}status("ssCommunitySearchStatus",next.includes(profileId(profile))?"Creator saved on this device.":"Creator removed from saved profiles.","success");renderDirectory();});
+        actions.append(bookmark);
+      }
       if(signedIn()&&profileId(profile)!==String(bridge().account()?.id||"")){
         const follow=node("button",profile.following?"Following":"Follow",profile.following?"":"primary");follow.type="button";
         follow.addEventListener("click",async()=>{
@@ -112,11 +125,20 @@
       card.append(list);
     }catch(error){status("ssCommunitySearchStatus",error.message||"Could not load public profile.","error")}
   }
+  document.querySelectorAll("[data-community-mode]").forEach(button=>button.addEventListener("click",()=>{
+    communityMode=button.dataset.communityMode;
+    if(communityMode==="following"){
+      if(!signedIn()){status("ssCommunitySearchStatus","Sign in to view followed profiles.","error");communityMode="all";return;}
+      status("ssCommunitySearchStatus","Loading followed profiles…");
+      call("/social/following").then(results=>{profileResults=Array.isArray(results)?results:[];renderDirectory();status("ssCommunitySearchStatus",profileResults.length+" followed profiles.");}).catch(error=>{status("ssCommunitySearchStatus",error.message||"Could not load following profiles.","error");});
+    }else renderDirectory();
+  }));
+  $("ssCommunitySort")?.addEventListener("change",renderDirectory);
   $("ssCommunitySearchForm")?.addEventListener("submit",event=>{event.preventDefault();searchProfiles($("ssCommunitySearchInput").value.trim())});
   $("ssCommunityFollowing")?.addEventListener("click",async()=>{
     if(!signedIn()){status("ssCommunitySearchStatus","Sign in to view people you follow.","error");return}
     status("ssCommunitySearchStatus","Loading followed profiles…");
-    try{const results=await call("/social/following");renderProfiles(Array.isArray(results)?results:[]);status("ssCommunitySearchStatus",(results?.length||0)+" followed profiles.")}
+    try{const results=await call("/social/following");profileResults=Array.isArray(results)?results:[];communityMode="following";renderDirectory();status("ssCommunitySearchStatus",(results?.length||0)+" followed profiles.")}
     catch(error){status("ssCommunitySearchStatus",error.message||"Could not load following list.","error")}
   });
 
