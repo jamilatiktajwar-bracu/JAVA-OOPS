@@ -142,7 +142,26 @@
         catch(error){status("ssCommunityReviewStatus",error.message||"Could not update helpful vote.","error")}
         finally{helpful.disabled=!signedIn()}
       });
-      actions.append(helpful);article.append(head,body,actions);host.append(article);
+      const report=node("button","Report");
+      report.type="button";
+      report.disabled=!signedIn();
+      report.setAttribute("aria-label","Report review by "+String(review.authorName||"community member"));
+      report.addEventListener("click",async()=>{
+        const reason=window.prompt("Why should moderators review this post? (5–400 characters)");
+        if(reason===null)return;
+        const cleaned=reason.trim();
+        if(cleaned.length<5||cleaned.length>400){status("ssCommunityReviewStatus","Please enter a reason between 5 and 400 characters.","error");return}
+        report.disabled=true;report.textContent="Sending…";
+        try{
+          await call("/reviews/"+encodeURIComponent(review.id)+"/reports",{method:"POST",body:{reason:cleaned}});
+          report.textContent="Reported";report.setAttribute("aria-pressed","true");
+          status("ssCommunityReviewStatus","Thanks. Your report was sent privately to the moderation team.","success");
+        }catch(error){
+          report.textContent="Report";
+          status("ssCommunityReviewStatus",error.message||"Could not submit report.","error");
+        }finally{report.disabled=report.textContent==="Reported"||!signedIn()}
+      });
+      actions.append(helpful,report);article.append(head,body,actions);host.append(article);
     });
   }
   async function loadReviews(title){
