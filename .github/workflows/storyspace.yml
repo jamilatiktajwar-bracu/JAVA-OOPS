@@ -45,6 +45,7 @@ jobs:
           node --check STORYSPACE/web/player-media-info.js
           node --check STORYSPACE/web/player-playback-diagnostics.js
           node --check STORYSPACE/web/tv-navigation.js
+          node --check STORYSPACE/web/tv-navigation-smoke.js
           node --check STORYSPACE/web/watch-later.js
           node --check STORYSPACE/web/resume-hub.js
           node --check STORYSPACE/web/command-palette.js
@@ -54,6 +55,7 @@ jobs:
           node --check STORYSPACE/home-media/smoke-test.mjs
           node STORYSPACE/home-media/smoke-test.mjs
           node STORYSPACE/web/player-offline-smoke.js
+          node STORYSPACE/web/tv-navigation-smoke.js
           node STORYSPACE/web/upgrade-smoke.js
       - name: Platform configuration smoke checks
         run: node STORYSPACE/platforms/check-platform-config.js

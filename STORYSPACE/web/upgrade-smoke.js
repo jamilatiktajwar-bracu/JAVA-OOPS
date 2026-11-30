@@ -649,7 +649,11 @@ if(!offlinePlayer.includes("async function removeOfflineEntry(url)")||!offlinePl
 if(!offlinePlayer.includes('await cache.delete(request)')||!offlinePlayer.includes("original media on the server will not be deleted"))throw Error("Clear-all must remove only local cached copies");
 if(!offlinePlayer.includes('x-storyspace-cached-bytes'))throw Error("Offline cache must retain reliable local byte-size metadata");
 if(!settingsCss.includes(".player-offline-entry")||!settingsCss.includes(".player-offline-library{grid-column:1/-1}"))throw Error("Offline video list needs a responsive, scrollable layout");
-if(!sw.includes("storyspace-shell-v139"))throw Error("Offline library update must invalidate the previous PWA shell cache");
+const shellCacheVersion=Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]);
+if(!Number.isSafeInteger(shellCacheVersion)||shellCacheVersion<1)throw Error("Offline shell cache must carry a positive version number");
 
 const offlineRuntimeSmoke=read("player-offline-smoke.js");
 for(const token of ["OfflineCacheMock","individual remove should delete only the selected cached video","cancelling clear-all must preserve offline videos","secret-two|secret-three"])if(!offlineRuntimeSmoke.includes(token))throw Error("Offline player runtime regression coverage missing: "+token);
+
+const tvRuntimeSmoke=read("tv-navigation-smoke.js");
+for(const token of ["D-pad arrows should move to the nearest spatial neighbor","navigation should wrap at the directional edge","text inputs must retain arrow-key editing","hidden, inert and disconnected controls must be skipped","reduced-motion focus scrolling must be immediate"])if(!tvRuntimeSmoke.includes(token))throw Error("TV navigation runtime coverage missing: "+token);

@@ -8,7 +8,7 @@ The shared web client provides:
 - Focus is spatially moved between visible controls and story cards, and scrolls the focused item into view.
 - Escape / Android Back handling for open dialogs and the player.
 
-The build applies `prepare-android-tv.js` after Capacitor sync. The configuration smoke test runs the script against a temporary manifest twice to confirm that it is safe to re-run. APK CI verifies the Leanback launcher intent and checks the TV banner in the compiled resource table (not just the XML manifest dump). CI also launches the APK in an Android emulator, checks that the app process survives startup, sends remote-arrow key events, and captures a screenshot.
+The build applies `prepare-android-tv.js` after Capacitor sync. The configuration smoke test runs the script against a temporary manifest twice to confirm that it is safe to re-run. APK CI verifies the Leanback launcher intent and checks the TV banner in the compiled resource table (not just the XML manifest dump). A manually dispatched CI workflow run also launches the APK in an Android emulator (the diagnostic job is non-blocking), checks that the app process survives startup, sends remote-arrow key events, and captures a screenshot.
 
 ## Remaining TV validation
 
