@@ -405,7 +405,7 @@ for(const token of ["return false;","Watch Later could not be saved","if(!save()
 // Command palette and Watch Later refinements must invalidate the app shell.
 // Collection import/create must roll back in-memory mutations if storage fails.
 const collectionSource=read("collections.js");
-for(const token of ["const snapshot=collections.map(item=>({...item,items:[...item.items]}));","collections=snapshot;","Your shelves were restored","if(!saveCollections()){collections=collections.filter(item=>item.id!==id);render();return {ok:false,reason:\"Could not save this collection on your device\"}"])if(!collectionSource.includes(token))throw Error("Collection transaction regression missing: "+token);
+for(const token of ["const snapshot=collections.map(item=>({...item,items:[...item.items],coverOrder:[...(item.coverOrder||[])]}));","collections=snapshot;","Your shelves were restored","if(!saveCollections()){collections=collections.filter(item=>item.id!==id);render();return {ok:false,reason:\"Could not save this collection on your device\"}"])if(!collectionSource.includes(token))throw Error("Collection transaction regression missing: "+token);
 // Collection transaction changes ship in the refreshed app shell.
 // A stalled network fetch should not block cached assets indefinitely.
 if(!sw.includes("setTimeout(()=>resolve(null),4500)"))throw Error("Static asset network requests must have a bounded fallback delay");
