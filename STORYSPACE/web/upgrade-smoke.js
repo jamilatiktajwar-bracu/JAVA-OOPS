@@ -492,6 +492,8 @@ if(!mediaServerSource.includes("uploadSessionCleanup.unref?.()"))throw Error("Se
 if(!mediaServerSource.includes("Upload already completed and cannot be cancelled"))throw Error("Server must distinguish completed uploads from missing sessions on DELETE");
 if(!mediaServerSource.includes("Orphan cleanup skipped because the media catalog could not be read"))throw Error("Orphan cleanup must fail closed if catalog state is unreadable");
 if(!mediaServerSource.includes("referenced.has(entry.name)||sessionLocks.has(match[1])"))throw Error("Orphan cleanup must preserve catalog and active-session media");
+const directAdminUploadSource=mediaServerSource.slice(mediaServerSource.indexOf('if(url.pathname==="/admin/upload"&&req.method==="POST")'),mediaServerSource.indexOf('  const match=url.pathname.match(/^\\/media\\/',mediaServerSource.indexOf('if(url.pathname==="/admin/upload"&&req.method==="POST")')));
+if(!directAdminUploadSource.includes("return withSessionLock(id,async()=>{"))throw Error("Long-running owner uploads must hold a session lock during orphan cleanup");
 if(!mediaServerSource.includes('url.pathname==="/admin/maintenance/cleanup"'))throw Error("Owner-only storage cleanup endpoint is missing");
 const mediaAdminMarkup=read("index.html");
 if(!mediaAdminMarkup.includes('id="mediaCleanup"')||!mediaAdminMarkup.includes('id="mediaCleanupStatus"'))throw Error("Media hub must expose owner storage cleanup controls");
