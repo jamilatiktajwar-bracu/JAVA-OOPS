@@ -289,3 +289,10 @@ Collection poster editing becomes a swipeable, snap-aligned rail on phones. Shel
 ### Profile-aware Viewing Insights
 
 The home dashboard summarizes the active local profile's explored titles, recorded actions, saved stories, in-progress/finished saved titles, top genre signals, and recent activity. A seven-day chart counts each title on its latest recorded activity day; it does not claim to measure watch time or a daily session streak. Insights stay on the device and refresh when profile data, watch progress, or the saved library changes. PWA shell cache v169 includes the module and styles.
+
+
+### Advanced Viewing Insights and personal analytics export
+
+The active local profile keeps a bounded activity ledger (up to 1,000 events) for story details, saves/removals, preview starts and preview completions. Existing profiles migrate from their latest-per-title history without inventing old events. Viewing Insights now compares 7-day and 30-day periods, shows daily interaction bars, active days, top titles, genre distribution and genre momentum against the previous matching period. The selected bar exposes its exact date, event count and distinct title count. Swipe left/right on the chart to switch the period on touch devices; keyboard arrows work in the range selector.
+
+The dashboard exports local analytics as CSV or JSON without contacting the API. Full device exports and profile backups include the activity ledger; clearing a profile's watch history also clears its ledger. CSV fields are quoted and spreadsheet-formula prefixes are neutralized. PWA shell cache v170 contains the updated insights module and styles.

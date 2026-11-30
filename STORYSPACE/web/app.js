@@ -462,7 +462,25 @@ function normalizeHistory(raw){
   });
   return [...merged.values()].sort((a,b)=>b.at-a.at).slice(0,100);
 }
-const personalized={preferences:normalizePreferences(readJson("storyspace.preferences",prefDefaults)),token:storage.get("storyspace.token")||"",account:readJson("storyspace.account",null),history:normalizeHistory(readJson("storyspace.history",[])),serverLibrary:[],serverAvailable:false,apiTitles:[],heroCycle:0};
+function normalizeActivityLog(raw,legacyHistory=[]){
+  const source=Array.isArray(raw)?raw:(Array.isArray(legacyHistory)?legacyHistory.map(item=>({...item,legacy:true})):[]);
+  const now=Date.now(),seen=new Set();
+  return source.filter(item=>item&&typeof item==="object"&&(typeof item.id==="string"||typeof item.id==="number"))
+    .map(item=>{
+      const id=String(item.id).trim(),kind=String(item.kind||"details").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,24);
+      let at=Number(item.at??item.time);
+      if(!Number.isFinite(at)||at<=0)return null;
+      if(at<1e12)at*=1000;
+      if(at>now+5*60*1000)return null;
+      return id&&kind?{id:id.slice(0,120),kind,at:Math.floor(at),legacy:!!item.legacy}:null;
+    }).filter(item=>{
+      if(!item)return false;
+      const key=[item.id,item.kind,item.at].join("|");
+      if(seen.has(key))return false;
+      seen.add(key);return true;
+    }).sort((a,b)=>b.at-a.at).slice(0,1000);
+}
+const personalized={preferences:normalizePreferences(readJson("storyspace.preferences",prefDefaults)),token:storage.get("storyspace.token")||"",account:readJson("storyspace.account",null),history:normalizeHistory(readJson("storyspace.history",[])),activityLog:normalizeActivityLog(readJson("storyspace.activityLog",null),readJson("storyspace.history",[])),serverLibrary:[],serverAvailable:false,apiTitles:[],heroCycle:0};
 /* Local profiles isolate device-side state (not server identities). */
 const PROFILE_STORE="storyspace.localProfiles",PROFILE_ACTIVE="storyspace.activeProfile";
 const SCREEN_TIME_LIMITS=[0,30,45,60,90,120,180];
@@ -591,15 +609,15 @@ function personalFeedbackKey(title){
   ?"api:"+String(title.apiId)
   :"local:"+String(title?.id??"");
 }
-function createLocalProfile(name,id,avatar,theme){return{id:profileCleanId(id||("local-"+Date.now()+"-"+Math.floor(Math.random()*10000))),name:profileCleanName(name),avatar:PROFILE_AVATARS.includes(avatar)?avatar:"✨",theme:PROFILE_THEMES.includes(theme)?theme:"nebula",kidsMode:false,kidsAgeBand:"8-12",kidsCategory:"all",parentPin:null,profileLock:null,quietHoursStart:"",quietHoursEnd:"",breakReminderMinutes:0,watchlist:[],preferences:{genres:[],moods:[],languages:["English"],balance:"balanced"},history:[],resumePoints:{},savedAt:{},feedback:{}}}
-function profileSanitize(raw){const p=raw&&typeof raw==="object"?raw:{};return{id:profileCleanId(p.id),updatedAt:Math.max(0,Number(p.updatedAt)||0),name:profileCleanName(p.name),avatar:PROFILE_AVATARS.includes(p.avatar)?p.avatar:"✨",theme:PROFILE_THEMES.includes(p.theme)?p.theme:"nebula",kidsMode:!!p.kidsMode,kidsAgeBand:Object.prototype.hasOwnProperty.call(KIDS_AGE_RATINGS,p.kidsAgeBand)?p.kidsAgeBand:"8-12",kidsCategory:KIDS_CATEGORIES.includes(p.kidsCategory)?p.kidsCategory:"all",parentPin:p.parentPin&&/^[a-f0-9]{32}$/i.test(p.parentPin.salt||"")&&/^[a-f0-9]{64}$/i.test(p.parentPin.hash||"")?{salt:p.parentPin.salt.toLowerCase(),hash:p.parentPin.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.parentPin.iterations)||PARENT_PIN_ITERATIONS))}:null,profileLock:p.profileLock&&/^[a-f0-9]{32}$/i.test(p.profileLock.salt||"")&&/^[a-f0-9]{64}$/i.test(p.profileLock.hash||"")?{salt:p.profileLock.salt.toLowerCase(),hash:p.profileLock.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.profileLock.iterations)||120000))}:null,screenTime:normalizeScreenTime(p.screenTime,!!p.kidsMode),quietHoursStart:normalizeQuietTime(p.quietHoursStart),quietHoursEnd:normalizeQuietTime(p.quietHoursEnd),breakReminderMinutes:BREAK_REMINDER_INTERVALS.includes(Number(p.breakReminderMinutes))?Number(p.breakReminderMinutes):(p.kidsMode?30:0),watchlist:Array.isArray(p.watchlist)?p.watchlist.filter(v=>typeof v==="number"||typeof v==="string").slice(0,500):[],preferences:normalizePreferences(p.preferences),history:normalizeHistory(p.history),resumePoints:normalizeResumePoints(p.resumePoints),savedAt:p.savedAt&&typeof p.savedAt==="object"?p.savedAt:{},feedback:normalizePersonalFeedback(p.feedback)}}
+function createLocalProfile(name,id,avatar,theme){return{id:profileCleanId(id||("local-"+Date.now()+"-"+Math.floor(Math.random()*10000))),name:profileCleanName(name),avatar:PROFILE_AVATARS.includes(avatar)?avatar:"✨",theme:PROFILE_THEMES.includes(theme)?theme:"nebula",kidsMode:false,kidsAgeBand:"8-12",kidsCategory:"all",parentPin:null,profileLock:null,quietHoursStart:"",quietHoursEnd:"",breakReminderMinutes:0,watchlist:[],preferences:{genres:[],moods:[],languages:["English"],balance:"balanced"},history:[],activityLog:[],resumePoints:{},savedAt:{},feedback:{}}}
+function profileSanitize(raw){const p=raw&&typeof raw==="object"?raw:{};return{id:profileCleanId(p.id),updatedAt:Math.max(0,Number(p.updatedAt)||0),name:profileCleanName(p.name),avatar:PROFILE_AVATARS.includes(p.avatar)?p.avatar:"✨",theme:PROFILE_THEMES.includes(p.theme)?p.theme:"nebula",kidsMode:!!p.kidsMode,kidsAgeBand:Object.prototype.hasOwnProperty.call(KIDS_AGE_RATINGS,p.kidsAgeBand)?p.kidsAgeBand:"8-12",kidsCategory:KIDS_CATEGORIES.includes(p.kidsCategory)?p.kidsCategory:"all",parentPin:p.parentPin&&/^[a-f0-9]{32}$/i.test(p.parentPin.salt||"")&&/^[a-f0-9]{64}$/i.test(p.parentPin.hash||"")?{salt:p.parentPin.salt.toLowerCase(),hash:p.parentPin.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.parentPin.iterations)||PARENT_PIN_ITERATIONS))}:null,profileLock:p.profileLock&&/^[a-f0-9]{32}$/i.test(p.profileLock.salt||"")&&/^[a-f0-9]{64}$/i.test(p.profileLock.hash||"")?{salt:p.profileLock.salt.toLowerCase(),hash:p.profileLock.hash.toLowerCase(),iterations:Math.max(100000,Math.min(250000,Number(p.profileLock.iterations)||120000))}:null,screenTime:normalizeScreenTime(p.screenTime,!!p.kidsMode),quietHoursStart:normalizeQuietTime(p.quietHoursStart),quietHoursEnd:normalizeQuietTime(p.quietHoursEnd),breakReminderMinutes:BREAK_REMINDER_INTERVALS.includes(Number(p.breakReminderMinutes))?Number(p.breakReminderMinutes):(p.kidsMode?30:0),watchlist:Array.isArray(p.watchlist)?p.watchlist.filter(v=>typeof v==="number"||typeof v==="string").slice(0,500):[],preferences:normalizePreferences(p.preferences),history:normalizeHistory(p.history),activityLog:normalizeActivityLog(p.activityLog,p.history),resumePoints:normalizeResumePoints(p.resumePoints),savedAt:p.savedAt&&typeof p.savedAt==="object"?p.savedAt:{},feedback:normalizePersonalFeedback(p.feedback)}}
 let localProfiles=(()=>{const stored=readJson(PROFILE_STORE,null);if(Array.isArray(stored)&&stored.length)return stored.slice(0,8).map(profileSanitize).filter(p=>p.id);return[createLocalProfile("Explorer","local-default")]})();
 let activeProfileId=storage.get(PROFILE_ACTIVE)||localProfiles[0].id;
 let activeLocalProfile=localProfiles.find(p=>p.id===activeProfileId)||localProfiles[0];
 let personalFeedback=normalizePersonalFeedback(activeLocalProfile?.feedback);
-function profileCapture(p=activeLocalProfile){if(!p)return;p.watchlist=[...state.list].slice(0,500);p.preferences=normalizePreferences(personalized.preferences);p.history=normalizeHistory(personalized.history);p.resumePoints=normalizeResumePoints(resumePoints);p.savedAt={...savedAt};p.feedback=normalizePersonalFeedback(personalFeedback)}
+function profileCapture(p=activeLocalProfile){if(!p)return;p.watchlist=[...state.list].slice(0,500);p.preferences=normalizePreferences(personalized.preferences);p.history=normalizeHistory(personalized.history);p.activityLog=normalizeActivityLog(personalized.activityLog);p.resumePoints=normalizeResumePoints(resumePoints);p.savedAt={...savedAt};p.feedback=normalizePersonalFeedback(personalFeedback)}
 function persistLocalProfiles(){if(!activeLocalProfile||!Array.isArray(localProfiles))return;profileCapture();activeLocalProfile.updatedAt=Math.max(Date.now(),(Number(activeLocalProfile.updatedAt)||0)+1);storage.set(PROFILE_STORE,JSON.stringify(localProfiles.slice(0,8)));storage.set(PROFILE_ACTIVE,activeLocalProfile.id);document.dispatchEvent(new CustomEvent("storyspace:profile-data-updated",{detail:{profileId:activeLocalProfile.id}}))}
-function applyLocalProfile(p){activeLocalProfile=p;activeProfileId=p.id;personalFeedback=normalizePersonalFeedback(p.feedback);document.documentElement.dataset.profileTheme=PROFILE_THEMES.includes(p.theme)?p.theme:"nebula";profileScreenTime(p);state.list=new Set(p.watchlist);personalized.preferences=normalizePreferences(p.preferences);personalized.history=normalizeHistory(p.history);document.dispatchEvent(new CustomEvent("storyspace:profile-updated",{detail:{profileId:p.id}}));Object.keys(resumePoints).forEach(k=>delete resumePoints[k]);Object.assign(resumePoints,normalizeResumePoints(p.resumePoints));Object.keys(savedAt).forEach(k=>delete savedAt[k]);Object.assign(savedAt,p.savedAt||{});movies.forEach(m=>{m.progress=defaultProgress[String(m.id)]||0;delete m.resumePoint});movies.forEach(applyResumePoint);storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));storage.set("storyspace.preferences",JSON.stringify(personalized.preferences));storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));storage.set("storyspace.savedAt",JSON.stringify(savedAt));updateAccountUI();renderHome();setHero(chooseHero())}
+function applyLocalProfile(p){activeLocalProfile=p;activeProfileId=p.id;personalFeedback=normalizePersonalFeedback(p.feedback);document.documentElement.dataset.profileTheme=PROFILE_THEMES.includes(p.theme)?p.theme:"nebula";profileScreenTime(p);state.list=new Set(p.watchlist);personalized.preferences=normalizePreferences(p.preferences);personalized.history=normalizeHistory(p.history);personalized.activityLog=normalizeActivityLog(p.activityLog,p.history);document.dispatchEvent(new CustomEvent("storyspace:profile-updated",{detail:{profileId:p.id}}));Object.keys(resumePoints).forEach(k=>delete resumePoints[k]);Object.assign(resumePoints,normalizeResumePoints(p.resumePoints));Object.keys(savedAt).forEach(k=>delete savedAt[k]);Object.assign(savedAt,p.savedAt||{});movies.forEach(m=>{m.progress=defaultProgress[String(m.id)]||0;delete m.resumePoint});movies.forEach(applyResumePoint);storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));storage.set("storyspace.preferences",JSON.stringify(personalized.preferences));storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.activityLog",JSON.stringify(personalized.activityLog));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));storage.set("storyspace.savedAt",JSON.stringify(savedAt));updateAccountUI();renderHome();setHero(chooseHero())}
 window.addEventListener("storage",event=>{
  if(event.key!==PROFILE_STORE||!event.newValue)return;
  let incoming;try{incoming=JSON.parse(event.newValue)}catch{return}
@@ -622,7 +640,7 @@ function renderProfilePrivacy(){
  const history=Array.isArray(activeLocalProfile.history)?activeLocalProfile.history.length:0;
  const watchlist=Array.isArray(activeLocalProfile.watchlist)?activeLocalProfile.watchlist.length:0;
  const resume=Object.keys(activeLocalProfile.resumePoints||{}).length;
- const snapshot=JSON.stringify({watchlist:activeLocalProfile.watchlist||[],history:activeLocalProfile.history||[],resumePoints:activeLocalProfile.resumePoints||{},preferences:activeLocalProfile.preferences||{}});
+ const snapshot=JSON.stringify({watchlist:activeLocalProfile.watchlist||[],history:activeLocalProfile.history||[],activityLog:activeLocalProfile.activityLog||[],resumePoints:activeLocalProfile.resumePoints||{},preferences:activeLocalProfile.preferences||{}});
  const bytes=new TextEncoder().encode(snapshot).length;
  const size=bytes<1024?bytes+" B":(bytes/1024).toFixed(1)+" KB";
  summary.textContent=history+" history · "+watchlist+" saved · "+resume+" resume · "+size+" local data";
@@ -634,8 +652,8 @@ async function clearProfileWatchHistory(){
  if(!personalized.history.length){showToast("This profile has no watch history");renderProfilePrivacy();return}
  if(activeLocalProfile.parentPin&&!(await verifyParentPin()))return;
  if(!window.confirm("Clear watch history for "+activeLocalProfile.name+"? This cannot be undone."))return;
- personalized.history=[];activeLocalProfile.history=[];
- storage.set("storyspace.history","[]");
+ personalized.history=[];personalized.activityLog=[];activeLocalProfile.history=[];activeLocalProfile.activityLog=[];
+ storage.set("storyspace.history","[]");storage.set("storyspace.activityLog","[]");
  persistLocalProfiles();renderHome();setHero(chooseHero());showView(state.view);renderProfilePrivacy();
  showToast("Watch history cleared for this profile");
 }
@@ -650,7 +668,7 @@ async function clearProfileMyUniverse(){
 }
 function openProfileManager(){refreshProfileOptions();renderScreenTimeDashboard();$("profilesBackdrop").hidden=false;document.body.style.overflow="hidden";$("newProfileName").focus()}
 function closeProfileManager(){if($("profilesBackdrop").hidden)return;$("profilesBackdrop").hidden=true;document.body.style.overflow=""}
-function initializeLocalProfiles(){if(!storage.get(PROFILE_STORE)){const starter=localProfiles[0];starter.watchlist=[...state.list];starter.preferences=normalizePreferences(personalized.preferences);starter.history=normalizeHistory(personalized.history);starter.resumePoints=normalizeResumePoints(resumePoints);starter.savedAt={...savedAt};localProfiles=[starter];activeLocalProfile=starter;activeProfileId=starter.id}activeLocalProfile=localProfiles.find(p=>p.id===activeProfileId)||localProfiles[0];applyLocalProfile(activeLocalProfile);persistLocalProfiles()}
+function initializeLocalProfiles(){if(!storage.get(PROFILE_STORE)){const starter=localProfiles[0];starter.watchlist=[...state.list];starter.preferences=normalizePreferences(personalized.preferences);starter.history=normalizeHistory(personalized.history);starter.activityLog=normalizeActivityLog(personalized.activityLog,personalized.history);starter.resumePoints=normalizeResumePoints(resumePoints);starter.savedAt={...savedAt};localProfiles=[starter];activeLocalProfile=starter;activeProfileId=starter.id}activeLocalProfile=localProfiles.find(p=>p.id===activeProfileId)||localProfiles[0];applyLocalProfile(activeLocalProfile);persistLocalProfiles()}
 initializeLocalProfiles();
 
 function savePrefs(){storage.set("storyspace.preferences",JSON.stringify(personalized.preferences));persistLocalProfiles()}
@@ -690,7 +708,8 @@ function scoreTitle(m){
   return score;
 }
 function ranked(items=movies.filter(m=>!m.demo)){return [...items].sort((a,b)=>scoreTitle(b)-scoreTitle(a))}
-function recordInterest(m,kind){let entry=personalized.history.find(x=>String(x.id)===String(m.id));if(entry){entry.count++;entry.kind=kind;entry.at=Date.now()}else personalized.history.unshift({id:m.id,count:1,kind,at:Date.now()});personalized.history=personalized.history.slice(0,100);storage.set("storyspace.history",JSON.stringify(personalized.history));persistLocalProfiles();refreshProfileWelcome()}
+function recordActivityEvent(m,kind){const id=m?.apiId??m?.id;if(id===undefined||id===null)return;personalized.activityLog=normalizeActivityLog([{id,kind,at:Date.now()},...(personalized.activityLog||[])]);storage.set("storyspace.activityLog",JSON.stringify(personalized.activityLog))}
+function recordInterest(m,kind){let entry=personalized.history.find(x=>String(x.id)===String(m.id));if(entry){entry.count++;entry.kind=kind;entry.at=Date.now()}else personalized.history.unshift({id:m.id,count:1,kind,at:Date.now()});personalized.history=personalized.history.slice(0,100);recordActivityEvent(m,kind);storage.set("storyspace.history",JSON.stringify(personalized.history));persistLocalProfiles();refreshProfileWelcome()}
 const baseRenderHome=renderHome;
 function renderHome(){const ordered=ranked(movies.filter(m=>!m.demo));const cont=movies.filter(m=>m.progress>0);$("continueSection").hidden=cont.length===0;renderRow("continueRow",cont);renderRow("trendingRow",ordered.slice(0,9));renderRow("originalsRow",ranked(movies.filter(m=>m.original)).slice(0,8));renderRow("topRow",ordered.slice(0,10));const ug=$("universeGenre"),us=$("universeSort"),statusControl=$("universeStatusFilter"),status=statusControl?.value||"all";const savedMovies=movies.filter(m=>state.list.has(m.id));if(ug){const genres=[...new Set(savedMovies.flatMap(m=>titleTokens(m.genre||m.genres)))].filter(Boolean).sort(),prev=ug.value;ug.replaceChildren(...[["all","All genres"],...genres.map(g=>[g,g])].map(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;return o}));ug.value=genres.includes(prev)?prev:"all"}const search=($("universeSearch")?.value||"").trim().toLocaleLowerCase();let universeItems=savedMovies.filter(m=>{
 const progress=Math.max(0,Math.min(100,Number(m.progress)||0));
@@ -936,7 +955,7 @@ $("authForm").onsubmit=async e=>{
   }
 };
 document.querySelectorAll(".mood-pill").forEach(old=>{const fresh=old.cloneNode(true);old.replaceWith(fresh);fresh.addEventListener("click",()=>{const mood=fresh.dataset.mood;state.view="mood";$("hero").hidden=true;$("welcomeLine").hidden=true;$("moodSection").hidden=false;["continueSection","trendingSection","originalsSection","topSection","mylistSection","personalSection"].forEach(id=>{const el=$(id);if(el)el.hidden=true});$("searchResultsSection").hidden=false;$("searchHeading").textContent="Stories for: "+fresh.textContent;const matches=movies.filter(m=>titleTokens(m.genre||m.genres).includes(mood.toLowerCase())||titleTokens(m.moods).includes(mood.toLowerCase()));renderGrid(ranked(matches));})});
-function toggleList(m){const id=m.apiId||m.id;if(personalized.token&&m.apiId){const present=!state.list.has(m.id);const queuedOp=queueLibraryOp(m.apiId,present);if(present)state.list.add(m.id);else state.list.delete(m.id);persistList();renderHome();sendLibraryOp(m.apiId,queuedOp).then(async()=>{clearLibraryOp(m.apiId,queuedOp);await syncAccount();showToast(present?"Added to My Universe":"Removed from My Universe")}).catch(e=>{showToast("Saved locally · will sync when you reconnect: "+e.message)});return;}if(state.list.has(m.id)){state.list.delete(m.id);showToast("Removed from My Universe")}else{state.list.add(m.id);showToast("Saved to My Universe")}persistList();recordInterest(m,"save");renderHome();if(state.view==="mylist")showView("mylist")}
+function toggleList(m){const id=m.apiId||m.id;if(personalized.token&&m.apiId){const present=!state.list.has(m.id);const queuedOp=queueLibraryOp(m.apiId,present);if(present)state.list.add(m.id);else state.list.delete(m.id);persistList();recordActivityEvent(m,present?"save":"unsave");persistLocalProfiles();renderHome();sendLibraryOp(m.apiId,queuedOp).then(async()=>{clearLibraryOp(m.apiId,queuedOp);await syncAccount();showToast(present?"Added to My Universe":"Removed from My Universe")}).catch(e=>{showToast("Saved locally · will sync when you reconnect: "+e.message)});return;}if(state.list.has(m.id)){state.list.delete(m.id);showToast("Removed from My Universe")}else{state.list.add(m.id);showToast("Saved to My Universe")}persistList();recordInterest(m,"save");renderHome();if(state.view==="mylist")showView("mylist")}
 function playMovie(m){recordInterest(m,"play");closeDetails();closePreferences();showToast("Preview concept · "+m.title+" · media player not connected");renderHome()}
 function openDetails(m){if(!kidsSafe(m)){showToast("This title is hidden by the Kids Mode age guide");return}recordInterest(m,"details");$("modalCollectionsPanel").hidden=true;$("modalCollectionsToggle").setAttribute("aria-expanded","false");state.selected=m;const image=art(m);$("modalArt").style.backgroundImage=image?`url("${image}")`:"";$("modalArtTitle").textContent=String(m.title||m.name||"").toUpperCase();$("modalYear").textContent=m.year||m.releaseYear||"";$("modalMaturity").textContent=m.rating||m.ageRating||"13+";$("modalDuration").textContent=m.duration||m.format||"";$("modalDescription").textContent=m.description||m.synopsis||"";$("modalCast").textContent=m.cast||"Original story";$("modalGenres").textContent=m.genre||m.genres?.join(", ")||"";$("modalPlay").onclick=()=>playMovie(m);if($("modalBackdrop").hidden)document.dispatchEvent(new CustomEvent("storyspace:details-before-open"));$("modalBackdrop").hidden=false;document.body.style.overflow="hidden";$("modalClose").focus();document.dispatchEvent(new CustomEvent("storyspace:details-opened",{detail:{id:m.id,apiId:m.apiId??null}}))}
 window.StoryspaceRatingBridge={selected:()=>state.selected,get:getPersonalFeedback,save:savePersonalFeedback,profile:()=>activeLocalProfile?.id};
@@ -981,6 +1000,7 @@ function persistPlayerProgress(force=false){
       lastProgressSyncAt=Date.now();lastRemoteProgress=100;
       api("/library/"+encodeURIComponent(title.apiId)+"/progress",{method:"PATCH",body:{progressPercent:100,currentTime:video.duration,duration:video.duration}}).catch(()=>{});
     }
+    recordActivityEvent(title,"complete");persistLocalProfiles();
     return;
   }
   if(currentTime<2)return;
@@ -1157,7 +1177,7 @@ playerVideo.addEventListener("ended",()=>{
   if(!activePlayerTitle)return;
   const title=activePlayerTitle,key=String(title.apiId||title.id);
   delete resumePoints[key];title.progress=0;delete title.resumePoint;
-  storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));persistLocalProfiles();refreshContinueRow();
+  recordActivityEvent(title,"complete");storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));persistLocalProfiles();refreshContinueRow();
   $("playerNotice").textContent="Preview finished. Your continue-watching progress has been cleared.";
 });
 async function openPlayer(m){
@@ -1297,7 +1317,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     const payload={format:"storyspace-user-data",version:2,exportedAt:new Date().toISOString(),
       deviceData:{preferences:normalizePreferences(personalized.preferences),
       savedTitles:[...state.list].filter(v=>typeof v==="string"||typeof v==="number"),
-      history:normalizeHistory(personalized.history),resumePoints:normalizeResumePoints(resumePoints),personalFeedback:normalizePersonalFeedback(personalFeedback)},
+      history:normalizeHistory(personalized.history),resumePoints:normalizeResumePoints(resumePoints),personalFeedback:normalizePersonalFeedback(personalFeedback),activityLog:normalizeActivityLog(personalized.activityLog)},
       accountData:null};
     if(personalized.token){
       try{payload.accountData=await api("/profile/export");}
@@ -1321,10 +1341,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
         if(!deviceData||typeof deviceData!=="object"||Array.isArray(deviceData))throw new Error("The export file has no valid device data");
         personalized.preferences=normalizePreferences(deviceData.preferences);
         state.list=new Set(Array.isArray(deviceData.savedTitles)?deviceData.savedTitles.filter(v=>typeof v==="string"||typeof v==="number").slice(0,500):[]);
-        personalized.history=normalizeHistory(deviceData.history);
+        personalized.history=normalizeHistory(deviceData.history);personalized.activityLog=normalizeActivityLog(deviceData.activityLog,deviceData.history);
         Object.keys(resumePoints).forEach(key=>delete resumePoints[key]);Object.assign(resumePoints,normalizeResumePoints(deviceData.resumePoints));personalFeedback=normalizePersonalFeedback(deviceData.personalFeedback);
         movies.forEach(applyResumePoint);
-        savePrefs();persistList();storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));
+        savePrefs();persistList();storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.activityLog",JSON.stringify(personalized.activityLog));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));
         drawPreferences();renderHome();setHero(chooseHero());showToast(personalized.account?"Imported on this device; account sync may replace remote items.":"Preferences, saved stories, and activity imported");
       }catch(error){showToast(error.message||"That file could not be imported")}
     };

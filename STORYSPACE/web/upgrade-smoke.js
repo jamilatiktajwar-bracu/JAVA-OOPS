@@ -901,3 +901,15 @@ for(const token of ["function summarize","interactions","topGenres","activity","
 for(const token of ["profile-safe metrics","genre weighting","last-touch week","completion","timestamp normalization"])if(!viewingInsightsRuntime.includes(token))throw Error("Viewing Insights regression coverage missing: "+token);
 for(const token of [".viewing-insights-metrics","viewing-insight-metric",".viewing-insights-lower",".viewing-insights-activity","max-width:760px","prefers-reduced-motion"])if(!viewingInsightsStyles.includes(token))throw Error("Viewing Insights responsive/accessibility styling missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<169)throw Error("Viewing Insights must invalidate the PWA shell cache");
+
+
+// Durable per-profile activity ledger, 7/30-day discovery trends and private analytics exports.
+const activityInsightsSource=read("viewing-insights.js");
+const activityInsightsStyles=read("viewing-insights.css");
+const activityInsightsRuntime=read("viewing-insights-smoke.js");
+for(const id of ["viewingInsightsRange","viewingInsightsExportCsv","viewingInsightsExportJson","viewingInsightsChart","viewingInsightsSelectedDay","viewingInsightsTrends","viewingInsightsTopTitles"])if(!h.includes('id="'+id+'"'))throw Error("Viewing Insights advanced control is missing: "+id);
+for(const token of ["normalizeActivityLog","activityLog:normalizeActivityLog","p.activityLog=normalizeActivityLog","personalized.activityLog=normalizeActivityLog","recordActivityEvent(m,kind)","recordActivityEvent(title,\\"complete\\")","activityLog:normalizeActivityLog(personalized.activityLog)","deviceData.activityLog"])if(!a.includes(token))throw Error("Per-profile activity ledger integration missing: "+token);
+for(const token of ["periodDays","genreMomentum","previousEvents","activeDays","exportAnalytics","text/csv","touch-action:pan-y","pointerup","ArrowLeft","ArrowRight"])if(!activityInsightsSource.includes(token))throw Error("Advanced Viewing Insights behavior missing: "+token);
+for(const token of ["7/30-day trends","genre momentum","legacy compatibility","future events","duplicate event records"])if(!activityInsightsRuntime.includes(token))throw Error("Activity trend regression coverage missing: "+token);
+for(const token of [".viewing-insights-range","viewing-insights-chart-viewport","viewing-insight-trend",".viewing-insights-top-titles",".viewing-insight-day[aria-pressed=\\"true\\"]","max-width:640px","prefers-reduced-motion"])if(!activityInsightsStyles.includes(token))throw Error("Advanced dashboard/mobile styling missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<170)throw Error("Advanced Viewing Insights must invalidate the PWA shell cache");

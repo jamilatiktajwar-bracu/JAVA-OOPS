@@ -108,27 +108,50 @@
         </section>
         <section class="viewing-insights" id="viewingInsights" aria-labelledby="viewingInsightsTitle">
           <header class="viewing-insights-header">
-            <div><span class="section-kicker">YOUR STORY DNA</span><h2 id="viewingInsightsTitle">Viewing insights</h2><p id="viewingInsightsSubtitle">A private snapshot of this profile · stored on this device</p></div>
-            <button class="viewing-insights-refresh" id="viewingInsightsRefresh" type="button">↻ Refresh insights</button>
+            <div><span class="section-kicker">YOUR STORY DNA</span><h2 id="viewingInsightsTitle">Viewing insights</h2><p id="viewingInsightsSubtitle">Private profile analytics · stored on this device</p></div>
+            <div class="viewing-insights-actions">
+              <div class="viewing-insights-range" id="viewingInsightsRange" role="group" aria-label="Insights date range">
+                <button type="button" data-insight-range="7" aria-pressed="true">7 days</button>
+                <button type="button" data-insight-range="30" aria-pressed="false">30 days</button>
+              </div>
+              <button class="viewing-insights-export" id="viewingInsightsExportCsv" type="button">↓ CSV</button>
+              <button class="viewing-insights-export" id="viewingInsightsExportJson" type="button">↓ JSON</button>
+              <button class="viewing-insights-refresh" id="viewingInsightsRefresh" type="button" aria-label="Refresh viewing insights">↻</button>
+            </div>
           </header>
           <div class="viewing-insights-metrics" id="viewingInsightsMetrics" aria-live="polite"></div>
           <div class="viewing-insights-lower">
             <section class="viewing-insights-block" aria-labelledby="viewingInsightsWeekTitle">
-              <h3 id="viewingInsightsWeekTitle">Recent discovery rhythm</h3>
-              <p>Stories with activity recorded in the last seven days</p>
-              <div class="viewing-insights-activity" id="viewingInsightsActivity"></div>
+              <h3 id="viewingInsightsWeekTitle">Discovery rhythm</h3>
+              <p>Recorded interactions by day · swipe the chart to change range</p>
+              <div class="viewing-insights-chart-viewport" id="viewingInsightsChart">
+                <div class="viewing-insights-activity" id="viewingInsightsActivity"></div>
+              </div>
+              <p class="viewing-insights-selected-day" id="viewingInsightsSelectedDay" role="status" aria-live="polite">Select a day to inspect its activity.</p>
               <p id="viewingInsightsWeekNote"></p>
             </section>
             <section class="viewing-insights-block" aria-labelledby="viewingInsightsGenresTitle">
               <h3 id="viewingInsightsGenresTitle">Your genre signals</h3>
-              <p>Genres from titles you have explored most often</p>
+              <p>Activity in the selected period</p>
               <div class="viewing-insights-genres" id="viewingInsightsGenres"></div>
+              <h3 style="margin-top:16px">Taste momentum</h3>
+              <p>Genre activity compared with the previous matching period</p>
+              <div class="viewing-insights-trends" id="viewingInsightsTrends"></div>
             </section>
           </div>
-          <section class="viewing-insights-block" aria-labelledby="viewingInsightsRecentTitle" style="margin-top:12px">
-            <h3 id="viewingInsightsRecentTitle">Recently explored</h3>
-            <div class="viewing-insights-recent" id="viewingInsightsRecent" aria-live="polite"></div>
-          </section>
+          <div class="viewing-insights-lower">
+            <section class="viewing-insights-block" aria-labelledby="viewingInsightsTopTitlesHeading">
+              <h3 id="viewingInsightsTopTitlesHeading">Most revisited</h3>
+              <p>Your most explored catalog titles in this period</p>
+              <div class="viewing-insights-top-titles" id="viewingInsightsTopTitles"></div>
+            </section>
+            <section class="viewing-insights-block" aria-labelledby="viewingInsightsRecentTitle">
+              <h3 id="viewingInsightsRecentTitle">Latest activity</h3>
+              <p>Recent actions from this local profile</p>
+              <div class="viewing-insights-recent" id="viewingInsightsRecent" aria-live="polite"></div>
+            </section>
+          </div>
+          <p class="viewing-insights-export-status" id="viewingInsightsExportStatus" role="status" aria-live="polite"></p>
         </section>
         <section class="movie-section" id="continueSection"><div class="section-heading"><h2>Pick up your journey</h2><button class="see-all" data-view="continue">View all <span>↗</span></button></div><div class="movie-row" id="continueRow"></div></section>
         <section class="movie-section" id="trendingSection"><div class="section-heading"><div><span class="section-kicker">IN THE ORBIT</span><h2>Stories people are exploring</h2></div><button class="see-all" data-view="trending">Explore <span>↗</span></button></div><div class="movie-row" id="trendingRow"></div></section>

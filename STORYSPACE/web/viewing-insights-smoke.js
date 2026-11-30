@@ -1,52 +1,51 @@
 "use strict";
-const assert = require("node:assert/strict");
-const { summarize, timestamp, dayStamp } = require("./viewing-insights.js");
-
-const nowDate = new Date(2026, 10, 30, 12, 0, 0);
-const now = nowDate.getTime();
-const daysAgo = days => new Date(2026, 10, 30 - days, 12, 0, 0).getTime();
-const catalog = [
-  { id: 1, apiId: 101, title: "Signal Beyond", genre: "Sci-Fi, Mystery", progress: 54 },
-  { id: 2, title: "Root & Star", genre: "Drama", progress: 97 },
-  { id: 3, title: "Neon Orchard", genres: ["Sci-Fi", "Music"], progress: 0 },
-  { id: 4, title: "Tiny North", genre: "Family", progress: 0 }
+const assert=require("node:assert/strict");
+const {summarize,normalizeActivityLog,timestamp,dayStamp}=require("./viewing-insights.js");
+const nowDate=new Date(2026,10,30,12),now=nowDate.getTime();
+const at=(days,hour=12)=>new Date(2026,10,30-days,hour).getTime();
+const catalog=[
+ {id:1,apiId:101,title:"Signal Beyond",genre:"Sci-Fi, Mystery",progress:54},
+ {id:2,title:"Root & Star",genre:"Drama",progress:97},
+ {id:3,title:"Neon Orchard",genres:["Sci-Fi","Music"],progress:0},
+ {id:4,title:"Tiny North",genre:"Family",progress:0},
+ {id:5,title:"Blue Orbit",genre:"Sci-Fi",progress:0}
 ];
-const model = summarize({
-  now,
-  catalog,
-  savedIds: [1, 2, "unknown", 1],
-  resumePoints: { "3": { currentTime: 300, duration: 600 } },
-  history: [
-    { id: 1, count: 4, kind: "play", at: now },
-    { id: 2, count: 2, kind: "details", at: daysAgo(1) },
-    { id: 3, count: 1, kind: "save", at: daysAgo(3) },
-    { id: 4, count: 1, kind: "details", at: daysAgo(2) },
-    { id: 999, count: 1, kind: "view", at: daysAgo(4) },
-    { id: 1, count: 3, kind: "details", at: daysAgo(6) },
-    { id: null, count: 99, at: now }
-  ]
-});
-
-assert.equal(model.explored, 5, "unique activity ids, including titles not in the current catalog");
-assert.equal(model.interactions, 9, "latest record keeps the maximum known interaction count");
-assert.equal(model.saved, 3, "saved IDs are deduplicated and unknown saves remain counted");
-assert.equal(model.inProgress, 1, "saved in-progress titles are counted from profile progress");
-assert.equal(model.completed, 1, "95 percent completion threshold");
-assert.equal(model.topGenres[0].name, "Sci-Fi", "genre affinity combines title history and interaction counts");
-assert.equal(model.activity.reduce((sum, item) => sum + item.count, 0), 5, "last-touch chart counts unique title records");
-assert.equal(model.recent[0].title, "Signal Beyond", "recent activity sorts by latest timestamp");
-assert.equal(model.recent[0].action, "Started a preview", "play activity uses clear action wording");
-
-const resumed = summarize({
-  now,
-  catalog,
-  savedIds: [3],
-  resumePoints: { "3": { currentTime: 300, duration: 600 } },
-  history: [{ id: 3, at: now, count: 1 }]
-});
-assert.equal(resumed.inProgress, 1, "resume points can supply progress when catalog progress is missing");
-assert.equal(timestamp(1764504000), 1764504000000, "seconds timestamps normalize to milliseconds");
-assert.equal(timestamp(-1), 0, "negative timestamps are ignored");
-assert.equal(dayStamp(nowDate), "2026-11-30", "local day stamps are stable");
-assert.equal(summarize({ now, catalog, history: [], savedIds: [] }).explored, 0, "empty profiles remain safe");
-console.log("Storyspace viewing insights tests passed: profile-safe metrics, title mapping, genre weighting, last-touch week, completion and timestamp normalization.");
+const events=[
+ {id:101,kind:"play",at:at(0,10)},{id:101,kind:"details",at:at(0,11)},
+ {id:2,kind:"complete",at:at(1)},{id:3,kind:"save",at:at(2)},
+ {id:4,kind:"details",at:at(4)},{id:5,kind:"play",at:at(5)},
+ {id:1,kind:"details",at:at(8)},{id:1,kind:"play",at:at(9)},
+ {id:5,kind:"details",at:at(10)},{id:3,kind:"details",at:at(15)},
+ {id:3,kind:"details",at:at(17)},{id:4,kind:"details",at:at(22)}
+];
+const seven=summarize({now,periodDays:7,catalog,savedIds:[1,2,3,"missing",1],resumePoints:{"3":{currentTime:300,duration:600}},activityLog:events});
+assert.equal(seven.events,6,"seven-day event count");
+assert.equal(seven.explored,5,"seven-day distinct titles");
+assert.equal(seven.activeDays,6,"active day aggregation");
+assert.equal(seven.inProgress,1,"saved in-progress title count");
+assert.equal(seven.completed,1,"completed title threshold");
+assert.equal(seven.activity.length,7,"seven daily bars");
+assert.equal(seven.activity.reduce((sum,item)=>sum+item.count,0),6,"daily bars total recorded events");
+assert.equal(seven.recent[0].title,"Signal Beyond","most recent event title");
+assert.equal(seven.recent[0].action,"Explored","event labels preserve activity kinds");
+assert.equal(seven.topGenres[0].name,"Sci-Fi","current-period genre weighting");
+assert.ok(seven.genreMomentum.some(item=>item.name==="Sci-Fi"&&item.direction==="up"),"genre momentum compares current and previous windows");
+const thirty=summarize({now,periodDays:30,catalog,activityLog:events});
+assert.equal(thirty.events,12,"thirty-day event count");
+assert.equal(thirty.activity.length,30,"thirty daily bars");
+assert.equal(thirty.activity.reduce((sum,item)=>sum+item.count,0),12,"thirty-day chart totals");
+assert.equal(thirty.periodDays,30,"30-day range is normalized");
+const noEvents=summarize({now,catalog,activityLog:[],history:[{id:1,kind:"play",count:7,at:at(2)}]});
+assert.equal(noEvents.events,0,"an explicit empty event ledger must not resurrect cleared legacy data");
+assert.equal(noEvents.source,"event-log","empty event ledgers stay authoritative");
+const legacy=summarize({now,catalog,history:[{id:1,kind:"play",count:8,at:at(2)}]});
+assert.equal(legacy.events,1,"legacy history migrates as one honest latest-touch event");
+assert.equal(legacy.source,"legacy","legacy source is labelled for transparency");
+assert.equal(normalizeActivityLog(undefined,[{id:1,kind:"save",at:at(1)}],now).length,1,"legacy migration helper");
+assert.equal(normalizeActivityLog([{id:1,kind:"details",at:at(1)},{id:1,kind:"details",at:at(1)}],[],now).length,1,"duplicate event records deduplicate");
+assert.equal(normalizeActivityLog([{id:1,kind:"details",at:now+600000}],[],now).length,0,"future events are ignored");
+assert.equal(timestamp(1764504000),1764504000000,"seconds timestamps normalize");
+assert.equal(timestamp(-1),0,"negative timestamps are discarded");
+assert.equal(dayStamp(nowDate),"2026-11-30","local day stamp is stable");
+assert.equal(summarize({now,catalog,activityLog:[],savedIds:[]}).explored,0,"empty profiles are safe");
+console.log("Storyspace viewing insights tests passed: 7/30-day trends, profile activity events, genre momentum, exports-ready summaries, legacy compatibility and timestamp safety.");
