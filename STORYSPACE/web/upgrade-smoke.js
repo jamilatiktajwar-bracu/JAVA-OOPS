@@ -701,3 +701,13 @@ for (const token of ["aria-selected", "ArrowRight", "ArrowLeft", "Home", "End", 
 for (const token of [".details-tabs", ".details-tab.active", ".details-review-grid", "max-height", "prefers-reduced-motion"]) if (!detailsTabsCss.includes(token)) throw Error("Details tab responsive styling missing: " + token);
 if (activeShellVersion < 154) throw Error("Tabbed details UI must bump the PWA shell cache to v154");
 for (const token of ["ArrowRight", "ArrowLeft", "Home", "End", "arrow navigation should wrap", "reset should restore"]) if (!detailsTabsRuntime.includes(token)) throw Error("Details tab runtime regression coverage missing: " + token);
+
+
+// Movie-card quick actions must be usable on touch and accessible by keyboard.
+const cardSource = a.slice(a.indexOf("function card(m){"), a.indexOf("const KIDS_AGE_RATINGS"));
+const actionHelperAt = cardSource.indexOf("const actionButton=");
+const selectBranchAt = cardSource.indexOf("if(universeSelectMode&&state.list.has(m.id))");
+if (actionHelperAt < 0 || selectBranchAt < 0 || actionHelperAt > selectBranchAt) throw Error("Movie-card action helper must be initialized before selection mode uses it");
+for (const token of ['setAttribute("role","group")', 'setAttribute("aria-label"', 'e.key==="Enter"||e.key===" "', 'data-action="select"']) if (!cardSource.includes(token)) throw Error("Movie-card keyboard/group semantics missing: " + token);
+for (const token of [".movie-card:focus-visible", ".mini-action:focus-visible", "@media(hover:none),(pointer:coarse)", "pointer-events:auto", "prefers-reduced-motion"]) if (!c.includes(token)) throw Error("Movie-card touch/focus styling missing: " + token);
+if (activeShellVersion < 155) throw Error("Movie-card touch improvements must invalidate the PWA shell");

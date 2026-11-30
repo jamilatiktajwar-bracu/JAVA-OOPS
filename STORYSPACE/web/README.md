@@ -193,3 +193,8 @@ The header search field keeps the eight most recent non-empty searches on the cu
 ### Tabbed story details
 
 The story details dialog now separates **Overview**, **Reviews** and **Similar stories** into accessible tabs. Existing private ratings, public community reviews, sharing, comparison, Smart Queue and collection actions remain available. Left/right arrows move between tabs, Home/End jump to the first/last tab, and opening another story resets the dialog to Overview. The tab scripts and styles are included in the offline app shell.
+
+
+### Movie-card touch and keyboard polish
+
+Quick actions are now visible on touch-first devices, with larger tap targets and no hover requirement. Desktop cards retain their hover/focus reveal. Cards expose group semantics instead of nesting interactive buttons inside a button role, while Enter/Space still opens details. Focus rings and reduced-motion handling are included. Service-worker shell cache v155 refreshes the updated frontend.
