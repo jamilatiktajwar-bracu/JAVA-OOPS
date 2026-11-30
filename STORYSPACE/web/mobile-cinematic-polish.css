@@ -1,0 +1,13 @@
+/* Mobile-first shelf ergonomics: native horizontal scrolling, stable snapping and reduced-motion respect. */
+@media(max-width:760px){
+  .movie-row{scroll-snap-type:x proximity;scroll-padding-inline:1rem;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+  .movie-row>*{scroll-snap-align:start;scroll-margin-inline:.35rem;}
+  .movie-row>:focus-visible{outline:2px solid var(--accent,#8e79e8);outline-offset:3px;}
+}
+@media(max-width:760px) and (pointer:coarse){
+  .movie-row{scrollbar-width:thin;}
+  .movie-row button,.movie-row a{min-height:42px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .movie-row{scroll-behavior:auto;scroll-snap-type:x proximity;}
+}

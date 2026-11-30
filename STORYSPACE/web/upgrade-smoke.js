@@ -1021,3 +1021,13 @@ for(const id of ["ssCommunityFollowingShelf","ssCommunityFollowingSearch","ssCom
 for(const token of ["shouldShowBackToTop","motionBehavior"])if(!polishTools.includes(token)||!polishTests.includes(token))throw Error("Mobile scroll polish helper/test missing: "+token);
 if(!polishSource.includes("ssMobileBackToTop")||!h.includes('id="ssMobileBackToTop"')||!sw.includes("./mobile-polish.js")||Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<181)throw Error("Mobile Back to Top must be wired in PWA shell v181");
 
+
+\n// Local Creator Analytics dashboard and mobile shelf ergonomics.
+const creatorAnalyticsTools=read("creator-analytics-tools.js"),creatorAnalytics=read("creator-analytics.js"),creatorAnalyticsCss=read("creator-analytics.css"),creatorAnalyticsTests=read("creator-analytics-smoke.js"),mobilePolishCss=read("mobile-cinematic-polish.css");
+for(const id of ["creatorAnalyticsMetrics","creatorAnalyticsGenres","creatorAnalyticsActivity","creatorAnalyticsStatus"])if(!h.includes('id="'+id+'"'))throw Error("Creator Analytics dashboard mount is missing: "+id);
+for(const token of ["summarizeDrafts","readyPercent","averageCompleteness","genreMix","recentUpdates","activity"])if(!creatorAnalyticsTools.includes(token))throw Error("Creator Analytics metric model missing: "+token);
+for(const token of ["Local draft analytics","No publication history is inferred","storyspace:creator-drafts-updated"])if(!creatorAnalytics.includes(token)&&!creatorAnalyticsTools.includes(token))throw Error("Creator Analytics disclosure/reactivity missing: "+token);
+for(const token of ["readyPercent","genreMix","seven-day activity","stale"])if(!creatorAnalyticsTests.includes(token))throw Error("Creator Analytics tests missing: "+token);
+if(!h.includes('src="creator-analytics-tools.js"')||!h.includes('src="creator-analytics.js"')||!h.includes('href="creator-analytics.css"'))throw Error("Creator Analytics assets are not wired");
+if(!mobilePolishCss.includes("scroll-snap-type")||!mobilePolishCss.includes("prefers-reduced-motion")||!mobilePolishCss.includes("overscroll-behavior-x"))throw Error("Mobile shelf ergonomics are incomplete");
+if(!h.includes('href="mobile-cinematic-polish.css"')||!sw.includes("./mobile-cinematic-polish.css")||Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<183)throw Error("Mobile polish assets must ship in PWA shell v183");
