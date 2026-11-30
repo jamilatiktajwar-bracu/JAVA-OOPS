@@ -1,5 +1,5 @@
 package io.storyspace.api;
-import io.storyspace.accounts.*;import io.storyspace.api.ApiDtos.*;import io.storyspace.catalog.TitleDto;import io.storyspace.library.*;import io.storyspace.service.*;import io.storyspace.social.*;import jakarta.validation.Valid;import org.springframework.http.HttpStatus;import org.springframework.web.bind.annotation.*;import org.springframework.web.server.ResponseStatusException;import java.util.*;
+import io.storyspace.accounts.*;import io.storyspace.api.ApiDtos.*;import io.storyspace.library.*;import io.storyspace.service.*;import io.storyspace.social.*;import jakarta.validation.Valid;import org.springframework.http.HttpStatus;import org.springframework.web.bind.annotation.*;import org.springframework.web.server.ResponseStatusException;import java.util.*;
 @RestController @RequestMapping("/api/social")
 public class SocialController {
  private final CurrentAccount current;private final AccountRepository accounts;private final SocialFollowRepository follows;private final LibraryRepository library;private final RecommendationService rec;
