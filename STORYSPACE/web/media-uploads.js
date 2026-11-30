@@ -418,8 +418,8 @@
     try{
       await request(root,"/api/auth/verify/admin",token,{method:"POST",headers:{"x-storyspace-admin-token":token}});
       const result=await request(root,"/admin/maintenance/cleanup",token,{method:"POST",headers:{"x-storyspace-admin-token":token}});
-      const sessions=Number(result.expiredSessions)||0,media=Number(result.orphanedMedia)||0;
-      const message="Cleanup complete · "+sessions+" expired upload sessions · "+media+" orphaned media files removed";
+      const sessions=Number(result.expiredSessions)||0,media=Number(result.orphanedMedia)||0,reclaimed=Number(result.orphanedBytes)||0;
+      const message="Cleanup complete · "+sessions+" expired upload sessions · "+media+" orphaned media files · "+fmt(reclaimed)+" reclaimed";
       if(status)status.textContent=message;
       showToast(message);
       await loadPending();
