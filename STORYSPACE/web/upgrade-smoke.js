@@ -497,6 +497,7 @@ if(!directAdminUploadSource.includes("return withSessionLock(id,async()=>{"))thr
 if(!mediaServerSource.includes('url.pathname==="/admin/maintenance/cleanup"'))throw Error("Owner-only storage cleanup endpoint is missing");
 const mediaAdminMarkup=read("index.html");
 if(!mediaAdminMarkup.includes('id="mediaCleanup"')||!mediaAdminMarkup.includes('id="mediaCleanupStatus"'))throw Error("Media hub must expose owner storage cleanup controls");
+if(!mediaAdminMarkup.includes("queue and active-upload status sync across browser tabs"))throw Error("Media hub must explain cross-tab upload coordination");
 
 
 // Player stall recovery uses bounded exponential backoff and resumes scheduling when a hidden tab becomes visible.
