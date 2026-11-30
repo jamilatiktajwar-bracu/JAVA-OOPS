@@ -30,7 +30,7 @@ const model = summarize({
 assert.equal(model.explored, 5, "unique activity ids, including titles not in the current catalog");
 assert.equal(model.interactions, 9, "latest record keeps the maximum known interaction count");
 assert.equal(model.saved, 3, "saved IDs are deduplicated and unknown saves remain counted");
-assert.equal(model.inProgress, 0, "only saved catalog titles contribute to in-progress count");
+assert.equal(model.inProgress, 1, "saved in-progress titles are counted from profile progress");
 assert.equal(model.completed, 1, "95 percent completion threshold");
 assert.equal(model.topGenres[0].name, "Sci-Fi", "genre affinity combines title history and interaction counts");
 assert.equal(model.activity.reduce((sum, item) => sum + item.count, 0), 5, "last-touch chart counts unique title records");
