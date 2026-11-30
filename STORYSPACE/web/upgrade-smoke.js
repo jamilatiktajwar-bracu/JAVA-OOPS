@@ -671,3 +671,4 @@ for(const token of ["/admin/moderation/events","renderAudit"])if(!read("creator-
 if(!read("index.html").includes("Moderation history"))throw Error("Missing moderation audit heading");
 for(const token of ["/profile/export","accountData","deviceData"])if(!read("app.js").includes(token))throw Error("Missing private account data export wiring: "+token);
 if(!read("index.html").includes("signed-in cloud data"))throw Error("Missing privacy export explanation");
+for(const token of ["![1,2].includes(data.version)","data.version===2?data.deviceData:data","deviceData.personalFeedback","await api(\"/profile/export\")"])if(!read("app.js").includes(token))throw Error("Missing versioned private export/import support: "+token);

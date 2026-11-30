@@ -1265,11 +1265,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     reader.onload=()=>{
       try{
         const data=JSON.parse(String(reader.result||""));
-        if(data?.format!=="storyspace-user-data"||data.version!==1)throw new Error("Unsupported Storyspace export format");
-        personalized.preferences=normalizePreferences(data.preferences);
-        state.list=new Set(Array.isArray(data.savedTitles)?data.savedTitles.filter(v=>typeof v==="string"||typeof v==="number").slice(0,500):[]);
-        personalized.history=normalizeHistory(data.history);
-        Object.keys(resumePoints).forEach(key=>delete resumePoints[key]);Object.assign(resumePoints,normalizeResumePoints(data.resumePoints));personalFeedback=normalizePersonalFeedback(data.personalFeedback);
+        if(data?.format!=="storyspace-user-data"||![1,2].includes(data.version))throw new Error("Unsupported Storyspace export format");
+        const deviceData=data.version===2?data.deviceData:data;
+        if(!deviceData||typeof deviceData!=="object"||Array.isArray(deviceData))throw new Error("The export file has no valid device data");
+        personalized.preferences=normalizePreferences(deviceData.preferences);
+        state.list=new Set(Array.isArray(deviceData.savedTitles)?deviceData.savedTitles.filter(v=>typeof v==="string"||typeof v==="number").slice(0,500):[]);
+        personalized.history=normalizeHistory(deviceData.history);
+        Object.keys(resumePoints).forEach(key=>delete resumePoints[key]);Object.assign(resumePoints,normalizeResumePoints(deviceData.resumePoints));personalFeedback=normalizePersonalFeedback(deviceData.personalFeedback);
         movies.forEach(applyResumePoint);
         savePrefs();persistList();storage.set("storyspace.history",JSON.stringify(personalized.history));storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));
         drawPreferences();renderHome();setHero(chooseHero());showToast(personalized.account?"Imported on this device; account sync may replace remote items.":"Preferences, saved stories, and activity imported");
