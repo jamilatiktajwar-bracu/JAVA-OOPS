@@ -1,0 +1,20 @@
+/* Touch-first refinements shared by discovery and collection surfaces. */
+@media(max-width:760px){
+  .quick-discovery-chip,.mood-pill,.collection-shelf-pin,.collection-shelf-move,.collection-order-button{min-height:42px}
+  .collection-shelf-pin,.collection-shelf-move,.collection-order-button{min-width:42px}
+  .collection-shelf-controls{gap:8px;padding:7px 10px 9px}
+  .collection-detail-actions{display:flex;gap:7px;overflow-x:auto;max-width:100%;padding:3px 1px 7px;overscroll-behavior-inline:contain}
+  .collection-detail-actions>*{flex:0 0 auto;min-height:42px}
+  .quick-discovery-buttons{gap:8px}
+  .quick-discovery-chip{scroll-snap-align:start}
+  .mood-pills{gap:8px}
+  .mood-pill{padding-inline:14px}
+  .movie-row{scroll-padding-inline:16px}
+  .movie-row>.movie-card{scroll-snap-align:start}
+}
+@media(max-width:380px){
+  .collection-shelf-hint{font-size:9px}
+  .collection-shelf-controls{gap:5px;padding-inline:7px}
+  .collection-shelf-pin,.collection-shelf-move{min-width:40px;min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){.collection-detail-actions,.quick-discovery-buttons{scroll-behavior:auto}}

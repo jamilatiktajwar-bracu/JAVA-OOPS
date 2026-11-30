@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict");
+const discovery=require("./discovery-personalization.js");
+assert.deepEqual(discovery.balances,["comfort","balanced","explore"]);
+assert.equal(discovery.normalizeBalance("comfort"),"comfort");
+assert.equal(discovery.normalizeBalance("explore"),"explore");
+assert.equal(discovery.normalizeBalance("invalid"),"balanced");
+const catalog=[{id:1,title:"A",genre:"Sci-Fi"},{id:2,title:"B",genres:["Drama","Romance"]},{id:3,title:"C",genre:"Sci-Fi"}];
+const summary=discovery.summarizeTaste([1,2],[{id:3},{id:1}],catalog);
+assert.equal(summary.savedCount,2);
+assert.equal(summary.activityCount,2);
+assert.equal(summary.genres[0],"Sci-Fi");
+assert.deepEqual(summary.genres.slice(1),["Drama","Romance"]);
+assert.deepEqual(discovery.summarizeTaste([],[],[]),{savedCount:0,activityCount:0,genres:[]});
+console.log("Storyspace discovery personalization tests passed: balance normalization, profile signal counts, saved/history genre weighting and empty state.");

@@ -47,6 +47,10 @@ jobs:
           node --check STORYSPACE/web/universe-pulse-smoke.js
           node --check STORYSPACE/web/session-planner.js
           node --check STORYSPACE/web/collection-covers.js
+          node --check STORYSPACE/web/collection-cover-editor.js
+          node --check STORYSPACE/web/collection-cover-editor-smoke.js
+          node --check STORYSPACE/web/discovery-personalization.js
+          node --check STORYSPACE/web/discovery-personalization-smoke.js
           node --check STORYSPACE/web/collection-covers-smoke.js
           node --check STORYSPACE/web/collection-pins.js
           node --check STORYSPACE/web/collection-pins-smoke.js
@@ -104,6 +108,8 @@ jobs:
           node STORYSPACE/web/universe-pulse-smoke.js
           node STORYSPACE/web/session-planner-smoke.js
           node STORYSPACE/web/collection-covers-smoke.js
+          node STORYSPACE/web/collection-cover-editor-smoke.js
+          node STORYSPACE/web/discovery-personalization-smoke.js
           node STORYSPACE/web/collection-pins-smoke.js
           node STORYSPACE/web/universe-timeline-smoke.js
           node STORYSPACE/web/collection-insights-smoke.js

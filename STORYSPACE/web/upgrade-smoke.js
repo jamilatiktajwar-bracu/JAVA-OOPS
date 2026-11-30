@@ -867,3 +867,25 @@ for(const token of ["mosaic","spotlight","triptych","minimal","imageLimit","norm
 for(const token of ["legacy backup fallback","spotlight poster limit","triptych poster limit","minimal icon-only layout","invalid layout fallback"])if(!collectionCoversRuntime.includes(token))throw Error("Collection cover regression test missing: "+token);
 for(const token of [".collection-mosaic--spotlight",".collection-mosaic--triptych",".collection-mosaic--minimal",".collection-cover-customizer","focus-visible","prefers-reduced-motion"])if(!collectionCoverStyles.includes(token))throw Error("Collection cover styling/accessibility missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<167)throw Error("Collection cover layouts must invalidate PWA shell cache");
+
+ 
+// Dynamic collection artwork, drag/drop editor and profile-aware discovery balance.
+const dynamicCoverSource=read("collection-covers.js");
+const dynamicCoverRuntime=read("collection-covers-smoke.js");
+const coverEditorSource=read("collection-cover-editor.js");
+const coverEditorStyles=read("collection-cover-editor.css");
+const discoveryPersonalSource=read("discovery-personalization.js");
+const discoveryPersonalRuntime=read("discovery-personalization-smoke.js");
+const discoveryPersonalStyles=read("discovery-personalization.css");
+const mobileExperienceStyles=read("mobile-experience.css");
+if(!h.includes('id="collectionCoverEditor"')||!h.includes('id="collectionCoverMode"'))throw Error("Collection artwork editor or mode UI is missing");
+for(const asset of ["collection-cover-editor.js","discovery-personalization.js"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("New controller is missing from the app/offline shell: "+asset);
+for(const token of ["selectArtwork","normalizeMode","normalizeOrder","coverMode","coverOrder","top-rated","continue"])if(!dynamicCoverSource.includes(token))throw Error("Dynamic cover selection behavior missing: "+token);
+for(const token of ["setCoverMode","setCoverOrder","coverTools.selectArtwork","coverOrder:coverTools.normalizeOrder"])if(!collections.includes(token))throw Error("Collection cover editor persistence missing: "+token);
+for(const token of ["dragstart","drop","data-move-cover","setCoverOrder","setCoverMode","Reset smart mix"])if(!coverEditorSource.includes(token))throw Error("Cover editor drag/drop or accessible controls missing: "+token);
+for(const token of ["comfort","balanced","explore","savePrefs","renderHome","storyspace:profile-updated"])if(!discoveryPersonalSource.includes(token))throw Error("Discovery balance integration missing: "+token);
+if(!h.includes('id="discoveryTastePanel"')||!h.includes('data-discovery-balance="explore"'))throw Error("Discovery personalization panel is missing");
+for(const token of ["balance normalization","profile signal counts","genre weighting","empty state"])if(!discoveryPersonalRuntime.includes(token))throw Error("Discovery personalization runtime coverage missing: "+token);
+for(const token of [".cover-editor-list","scroll-snap-type","min-height:42px","prefers-reduced-motion"])if(!coverEditorStyles.includes(token)&&!mobileExperienceStyles.includes(token))throw Error("Mobile cover-editor styling missing: "+token);
+for(const token of [".discovery-taste-panel",".discovery-balance-option","max-width:420px","focus-visible"])if(!discoveryPersonalStyles.includes(token))throw Error("Discovery personalization responsive/accessibility styling missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<168)throw Error("Collection/discovery improvements must invalidate PWA shell cache");

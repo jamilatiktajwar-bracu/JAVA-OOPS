@@ -271,3 +271,16 @@ Collections can be pinned and filtered into a dedicated pinned-only view. Pinned
 ### Collection Cover Studio
 
 Each personal shelf can choose its own **Mosaic** (up to four posters), **Spotlight** (one featured poster), **Triptych** (three side-by-side posters), or **Minimal** (icon-only) cover. The layout can be selected while creating a collection or changed later from its detail view. Cover preferences are stored per local profile, preserved in collection backup exports/imports, and older backups safely default to Mosaic. PWA shell cache v167 includes the helper and cover layouts.
+
+
+### Dynamic collection artwork and cover editor
+
+Collection covers support **Smart mix**, **Highest rated**, **Continue watching**, and **My poster order** modes. Smart mix adapts to title scores, in-progress activity and genre variety; other modes use catalog signals or a custom poster sequence. The collection detail page includes a drag-and-drop editor with keyboard/touch-friendly move buttons and a one-tap reset to Smart mix. Poster order and mode are saved per profile and included in collection backups.
+
+### Profile-aware discovery balance
+
+The home discovery surface exposes Comfort, Balanced and Explore modes. They feed the existing recommendation ranking signals and are saved through the active local profile. The panel summarizes genres inferred from saved stories and recent activity.
+
+### Mobile interaction polish
+
+Collection poster editing becomes a swipeable, snap-aligned rail on phones. Shelf reorder/pin controls, mood chips and collection actions use larger touch targets, while focus styles and reduced-motion behavior remain available. PWA shell cache v168 includes the new controllers and styles.

@@ -1,0 +1,16 @@
+.discovery-taste-panel{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1.15fr);gap:16px 22px;align-items:center;margin:12px 0 24px;padding:18px 20px;border:1px solid rgba(160,174,218,.15);border-radius:18px;background:linear-gradient(120deg,rgba(104,86,181,.13),rgba(20,35,58,.55))}
+.discovery-taste-copy h2{margin:3px 0 6px;color:#f1f5ff;font:600 clamp(17px,2vw,21px)/1.2 "Space Grotesk",sans-serif}
+.discovery-taste-copy>p:not(.discovery-taste-status){margin:0;color:#98a9c2;font-size:12px;line-height:1.55}
+.discovery-taste-status{margin:8px 0 0;color:#c5baff;font-size:11px;line-height:1.4}
+.discovery-balance-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.discovery-balance-option{min-height:74px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px 11px;border:1px solid rgba(164,177,218,.2);border-radius:12px;background:rgba(8,15,28,.5);color:#aebbd0;text-align:left;cursor:pointer}
+.discovery-balance-option strong{font:600 12px "Space Grotesk",sans-serif;color:#e9efff}
+.discovery-balance-option span{font-size:10px;line-height:1.35;color:#8d9fb8}
+.discovery-balance-option[aria-pressed="true"]{border-color:#9e91f2;background:rgba(117,91,220,.22);box-shadow:inset 0 0 0 1px #9e91f233}
+.discovery-balance-option:focus-visible{outline:2px solid #b8a9ff;outline-offset:3px}
+.discovery-taste-signals{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#8fa2bc;font-size:11px}
+.discovery-taste-tags{display:flex;gap:6px;flex-wrap:wrap}
+.discovery-taste-tag{padding:4px 9px;border:1px solid #a99aff33;border-radius:999px;background:#a99aff12;color:#d6ccff;font-size:10px}
+@media(max-width:760px){.discovery-taste-panel{grid-template-columns:1fr;padding:15px}.discovery-balance-options{gap:7px}.discovery-balance-option{min-height:82px;padding:10px}.discovery-taste-signals{align-items:flex-start;flex-direction:column;gap:7px}}
+@media(max-width:420px){.discovery-balance-options{grid-template-columns:1fr}.discovery-balance-option{min-height:58px}.discovery-balance-option span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.discovery-balance-option{transition:none}}

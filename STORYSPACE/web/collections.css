@@ -92,3 +92,9 @@
 .collection-cover-customizer select:focus-visible{outline:2px solid #aa98ff;outline-offset:2px}
 @media(max-width:560px){.collection-cover-customizer{align-items:flex-start;flex-direction:column}.collection-cover-customizer select{width:100%;max-width:none}}
 @media(prefers-reduced-motion:reduce){.collection-cover-customizer *{scroll-behavior:auto}}
+
+/* Keep smart, editable collection artwork in sync with the selected poster order. */
+.collection-mosaic img{transition:opacity .2s ease,transform .25s ease}
+.collection-mosaic--spotlight img{grid-area:1/1/3/3}
+.collection-shelf-card:hover .collection-mosaic img{transform:scale(1.035)}
+@media(prefers-reduced-motion:reduce){.collection-mosaic img{transition:none}.collection-shelf-card:hover .collection-mosaic img{transform:none}}

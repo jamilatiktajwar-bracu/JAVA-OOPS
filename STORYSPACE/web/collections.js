@@ -37,6 +37,8 @@
           theme: themes.includes(item.theme) ? item.theme : themes[index % themes.length],
           icon: validIcon(item.icon),
           coverStyle: coverTools.normalize(item.coverStyle),
+          coverMode: coverTools.normalizeMode(item.coverMode),
+          coverOrder: coverTools.normalizeOrder(item.coverOrder, items),
           pinned: item.pinned === true,
           sort: ["custom","title","recent","rating","year"].includes(item.sort) ? item.sort : "custom",
           createdAt: Math.max(0, Number(item.createdAt) || Date.now()),
@@ -76,6 +78,8 @@
         theme: item.theme,
         icon: validIcon(item.icon),
         coverStyle: coverTools.normalize(item.coverStyle),
+        coverMode: coverTools.normalizeMode(item.coverMode),
+        coverOrder: coverTools.normalizeOrder(item.coverOrder, item.items),
         pinned: item.pinned === true,
         sort: item.sort || "custom",
         items: [...item.items]
@@ -117,6 +121,8 @@
         theme: themes.includes(item.theme) ? item.theme : themes[index % themes.length],
         icon: validIcon(item.icon),
         coverStyle: coverTools.normalize(item.coverStyle),
+        coverMode: coverTools.normalizeMode(item.coverMode),
+        coverOrder: coverTools.normalizeOrder(item.coverOrder, items),
         pinned: item.pinned === true,
         sort: ["custom","title","recent","rating","year"].includes(item.sort) ? item.sort : "custom",
         items
@@ -126,20 +132,22 @@
     if (!confirm("Import " + incoming.length + " collection(s)? Matching names will merge stories; existing shelves will not be replaced.")) {
       return {ok:false,reason:"Import cancelled"};
     }
-    const snapshot=collections.map(item=>({...item,items:[...item.items]}));
+    const snapshot=collections.map(item=>({...item,items:[...item.items],coverOrder:[...(item.coverOrder||[])]}));
     let added = 0, merged = 0;
     incoming.forEach(item => {
       const existing = collections.find(c => c.name.toLowerCase() === item.name.toLowerCase());
       if (existing) {
         const combined = [...new Set([...existing.items, ...item.items])];
         existing.items = combined.slice(0, MAX_ITEMS);
+        existing.coverOrder = coverTools.normalizeOrder([...(existing.coverOrder||[]),...(item.coverOrder||[])], existing.items);
+        if (item.coverMode === "custom") existing.coverMode = "custom";
         existing.pinned = existing.pinned === true || item.pinned === true;
         skipped += combined.length - existing.items.length;
         merged++;
         return;
       }
       if (collections.length >= MAX_COLLECTIONS) { skipped++; return; }
-      collections.push({id:newCollectionId(),name:item.name,description:item.description,theme:item.theme,icon:item.icon,coverStyle:coverTools.normalize(item.coverStyle),pinned:item.pinned===true,sort:item.sort,createdAt:Date.now(),items:item.items});
+      collections.push({id:newCollectionId(),name:item.name,description:item.description,theme:item.theme,icon:item.icon,coverStyle:coverTools.normalize(item.coverStyle),coverMode:coverTools.normalizeMode(item.coverMode),coverOrder:coverTools.normalizeOrder(item.coverOrder,item.items),pinned:item.pinned===true,sort:item.sort,createdAt:Date.now(),items:item.items});
       added++;
     });
     if (!added && !merged) return {ok:false,reason:"All collections were skipped because your shelves are full"};
@@ -219,7 +227,7 @@
       const mosaic = document.createElement("span");
       const coverStyle = coverTools.normalize(collection.coverStyle);
       mosaic.className = "collection-mosaic collection-mosaic--" + coverStyle;
-      const samples = collection.items.slice(0, coverTools.imageLimit(coverStyle)).map(movieFor).filter(Boolean);
+      const samples = coverTools.selectArtwork(collection, catalog(), coverTools.imageLimit(coverStyle));
       if (!samples.length || coverStyle === "minimal") {
         const mark = document.createElement("span");
         mark.className = "collection-mosaic-empty";
@@ -453,7 +461,7 @@
     renderCollectionDetail();
   }
 
-  function createCollection(name, theme, icon, description, coverStyle = "mosaic") {
+  function createCollection(name, theme, icon, description, coverStyle = "mosaic", coverMode = "smart") {
     const clean = cleanName(name);
     if (!clean) return {ok:false, reason:"Enter a collection name"};
     if (collections.length >= MAX_COLLECTIONS) return {ok:false, reason:"You can create up to " + MAX_COLLECTIONS + " collections"};
@@ -461,7 +469,7 @@
     const id = typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
       : "collection-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-    const created={id,name:clean,description:cleanDescription(description),theme:themes.includes(theme)?theme:"violet",icon:validIcon(icon),coverStyle:coverTools.normalize(coverStyle),sort:"custom",pinned:false,createdAt:Date.now(),items:[]};
+    const created={id,name:clean,description:cleanDescription(description),theme:themes.includes(theme)?theme:"violet",icon:validIcon(icon),coverStyle:coverTools.normalize(coverStyle),coverMode:coverTools.normalizeMode(coverMode),coverOrder:[],sort:"custom",pinned:false,createdAt:Date.now(),items:[]};
     collections.unshift(created);
     if(!saveCollections()){collections=collections.filter(item=>item.id!==id);render();return {ok:false,reason:"Could not save this collection on your device"}}
     render();
@@ -597,7 +605,7 @@
   });
   createForm?.addEventListener("submit", event => {
     event.preventDefault();
-    const result = createCollection(createName.value, $("collectionTheme").value, $("collectionIcon").value, $("collectionDescription").value, $("collectionCoverStyle").value);
+    const result = createCollection(createName.value, $("collectionTheme").value, $("collectionIcon").value, $("collectionDescription").value, $("collectionCoverStyle").value, $("collectionCoverMode").value);
     $("collectionCreateStatus").textContent = result.ok ? "Collection created. Open a story to add it." : result.reason;
     if (result.ok) {
       createForm.reset();
@@ -645,7 +653,7 @@
     while (collections.some(item => item.name.toLowerCase() === name.toLowerCase())) {
       name = cleanName(source.name + " Copy " + suffix++);
     }
-    const copy = { ...source, id: newCollectionId(), name, createdAt: Date.now(), items: [...source.items] };
+    const copy = { ...source, id: newCollectionId(), name, createdAt: Date.now(), items: [...source.items], coverOrder: [...(source.coverOrder||[])] };
     collections.unshift(copy);
     saveCollections();
     activeCollectionId = copy.id;
@@ -753,21 +761,39 @@
   collections = readCollections();
   render();
   window.storyspaceCollections = Object.freeze({
-    list: () => collections.map(item => ({...item, items:[...item.items]})),
+    list: () => collections.map(item => ({...item, items:[...item.items], coverOrder:[...(item.coverOrder||[])]})),
     create: createCollection,
     exportBackup,
     importBackup,
     add(collectionId, movieId) {
       const collection = collections.find(item => item.id === String(collectionId));
       if (!collection || collection.items.includes(String(movieId)) || collection.items.length >= MAX_ITEMS) return false;
-      collection.items.unshift(String(movieId)); saveCollections(); render(); return true;
+      collection.items.unshift(String(movieId));
+      collection.coverOrder = coverTools.normalizeOrder([String(movieId), ...(collection.coverOrder||[])], collection.items);
+      saveCollections(); render(); return true;
     },
     remove(collectionId, movieId) {
       const collection = collections.find(item => item.id === String(collectionId));
       if (!collection) return false;
-      collection.items = collection.items.filter(id => id !== String(movieId)); saveCollections(); render(); return true;
+      collection.items = collection.items.filter(id => id !== String(movieId));
+      collection.coverOrder = coverTools.normalizeOrder((collection.coverOrder||[]).filter(id => id !== String(movieId)), collection.items);
+      saveCollections(); render(); return true;
     },
-    bulkAdd(collectionId,movieIds) { const collection=collections.find(item=>item.id===String(collectionId));if(!collection||!Array.isArray(movieIds))return {ok:false,added:0};let added=0;for(const id of movieIds.map(String)){if(collection.items.includes(id))continue;if(collection.items.length>=MAX_ITEMS)break;collection.items.unshift(id);added++;}if(added){saveCollections();render()}return {ok:true,added,remaining:MAX_ITEMS-collection.items.length}; },
+    bulkAdd(collectionId,movieIds) { const collection=collections.find(item=>item.id===String(collectionId));if(!collection||!Array.isArray(movieIds))return {ok:false,added:0};let added=0;const addedIds=[];for(const id of movieIds.map(String)){if(collection.items.includes(id))continue;if(collection.items.length>=MAX_ITEMS)break;collection.items.unshift(id);addedIds.push(id);added++;}if(added){collection.coverOrder=coverTools.normalizeOrder([...addedIds,...(collection.coverOrder||[])],collection.items);saveCollections();render()}return {ok:true,added,remaining:MAX_ITEMS-collection.items.length}; },
+    setCoverMode(collectionId, mode) {
+      const collection=collections.find(item=>item.id===String(collectionId));if(!collection)return false;
+      const previous=collection.coverMode;collection.coverMode=coverTools.normalizeMode(mode);
+      if(!saveCollections()){collection.coverMode=previous;return false}
+      render();return true;
+    },
+    setCoverOrder(collectionId, order) {
+      const collection=collections.find(item=>item.id===String(collectionId));if(!collection||!Array.isArray(order))return false;
+      const previous={mode:collection.coverMode,order:[...(collection.coverOrder||[])]};
+      collection.coverOrder=coverTools.normalizeOrder(order,collection.items);
+      collection.coverMode="custom";
+      if(!saveCollections()){collection.coverMode=previous.mode;collection.coverOrder=previous.order;return false}
+      render();return true;
+    },
     open: openCollection
   });
 })();
