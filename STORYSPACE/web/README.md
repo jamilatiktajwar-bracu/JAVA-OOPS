@@ -161,3 +161,13 @@ Touch horizontal swipes and double-tap skip now use the active seekable range, s
 - Personal ratings are stored separately for each local profile. For signed-in users, ratings sync through the existing `PATCH /api/library/{titleId}/rating` endpoint when the title is in My Universe.
 - A rating entered before saving a backend catalog title is kept locally and queued for account sync once that title is added to My Universe and the account reconnects.
 - Private review notes never leave the browser and are included in the user's versioned data export. They are not public reviews.
+
+
+## Social discovery and public review moderation
+
+- The Community & social panel lets signed-in members enable or disable their public profile, add a short bio, discover public profiles, follow/unfollow people, and opt individual My Universe titles into public display.
+- Public profile and title visibility are both required before saved titles appear to other users.
+- Catalog details show approved community reviews. Signed-in members can submit one review per saved catalog title; new and edited submissions enter the admin moderation queue.
+- Helpful votes can be toggled on approved reviews. Public reviews and social features require the Storyspace API; local-only demo titles cannot be submitted as server reviews.
+- The Creator Console displays pending-review moderation controls and new community metrics.
+- Recommendation ranking now incorporates local personal ratings, while the backend feed also uses saved-title rating signals.

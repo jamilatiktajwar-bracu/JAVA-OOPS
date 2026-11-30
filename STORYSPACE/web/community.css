@@ -1,0 +1,83 @@
+/* Storyspace social discovery, public reviews, and creator moderation */
+.ss-community-dialog{width:min(980px,calc(100vw - 24px));max-width:none;max-height:min(900px,calc(100dvh - 24px));padding:0;border:1px solid #ffffff24;border-radius:22px;background:radial-gradient(ellipse at 95% 0%,#b7ff4510,transparent 42%),linear-gradient(145deg,#141e30,#090f1c);color:#edf3fb;box-shadow:0 35px 100px #000c;overflow:auto}
+.ss-community-dialog::backdrop{background:#020611dd;backdrop-filter:blur(10px)}
+.ss-community-panel{padding:clamp(18px,3vw,30px)}
+.ss-community-header,.ss-community-section-heading,.ss-admin-review-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.ss-community-header h2{margin:6px 0 5px;font:700 clamp(25px,4vw,34px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.05em}
+.ss-community-header p,.ss-community-section-heading p,.ss-admin-review-header p{margin:0;color:#9eacc0;font-size:11px;line-height:1.5}
+.ss-community-close{width:38px;height:38px;flex:none;border:1px solid #ffffff24;border-radius:50%;background:#ffffff0a;color:#fff;font-size:25px}
+.ss-community-own,.ss-community-discover{margin-top:20px;padding:17px;border:1px solid #ffffff17;border-radius:16px;background:#ffffff05}
+.ss-community-section-heading{align-items:center;margin-bottom:14px}
+.ss-community-section-heading h3,.ss-admin-review-header h3{margin:0 0 4px;color:#f3f7fc;font:650 16px 'Space Grotesk',sans-serif}
+.ss-community-switch{display:flex;align-items:center;gap:8px;color:#d9f7ad;font-size:10px;font-weight:800}
+.ss-community-switch input{width:18px;height:18px;accent-color:#b7ff45}
+.ss-community-own>label{display:flex;align-items:baseline;gap:7px;margin:8px 0;color:#dfe8f4;font-size:11px;font-weight:750}
+.ss-community-own>label small,.ss-community-library-head small{color:#8797ad;font-size:9px;font-weight:500}
+.ss-community-own textarea,.ss-community-search input,.ss-community-review-form textarea,.ss-community-review-form select{width:100%;border:1px solid #ffffff20;border-radius:10px;background:#070e1b;color:#eef4fb;padding:10px 12px;font:12px/1.5 'DM Sans',sans-serif}
+.ss-community-own textarea:focus,.ss-community-search input:focus,.ss-community-review-form textarea:focus,.ss-community-review-form select:focus{outline:2px solid #b7ff4560;outline-offset:1px;border-color:#b7ff4580}
+.ss-community-action-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.ss-community-action-row>span,.ss-community-search-status,.ss-community-review-status,.ss-admin-review-status{color:#91a2b8;font-size:10px;line-height:1.5}
+.ss-community-action-row .primary-button{height:38px;padding:0 15px;font-size:10px}
+.ss-community-library-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:19px;padding-top:14px;border-top:1px solid #ffffff12;color:#eaf1fa;font-size:11px}
+.ss-community-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px;margin-top:10px}
+.ss-community-library-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff05;color:#d8e2f0;font-size:10px}
+.ss-community-library-item input{flex:none;width:16px;height:16px;accent-color:#b7ff45}
+.ss-community-library-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-community-discover{margin-top:14px}
+.ss-community-search{display:flex;gap:8px}
+.ss-community-search .primary-button{height:40px;flex:none;padding:0 17px;font-size:10px}
+.ss-community-search input{min-width:0}
+.ss-community-profile-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
+.ss-community-profile-card{min-width:0;padding:13px;border:1px solid #ffffff17;border-radius:12px;background:linear-gradient(140deg,#ffffff08,#ffffff03)}
+.ss-community-profile-card-head{display:flex;align-items:center;gap:10px}
+.ss-community-avatar{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(145deg,#b7ff45,#8af4e5);color:#10180d;font-weight:900}
+.ss-community-profile-card strong{display:block;overflow:hidden;text-overflow:ellipsis;color:#f0f5fb;font-size:12px}
+.ss-community-profile-card small{display:block;margin-top:4px;color:#8e9eb5;font-size:9px}
+.ss-community-profile-card p{min-height:27px;margin:10px 0;color:#a9b6c9;font-size:10px;line-height:1.5}
+.ss-community-profile-actions{display:flex;gap:7px}
+.ss-community-profile-actions button{min-height:32px;padding:0 10px;border:1px solid #ffffff22;border-radius:8px;background:#ffffff09;color:#dce7f5;font-size:9px;font-weight:750}
+.ss-community-profile-actions button.primary{border-color:#b7ff45;background:#b7ff45;color:#11180a}
+.ss-community-public-titles{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.ss-community-public-titles span{padding:4px 7px;border:1px solid #b7ff4530;border-radius:99px;color:#d8efa9;background:#b7ff4508;font-size:9px}
+.ss-community-review{margin:12px 0;padding:13px 14px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff05}
+.ss-community-review-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ss-community-review-head strong{color:#f1f5fb;font-size:11px}
+.ss-community-review-head small{color:#d6ff8f;font-size:10px;font-weight:800}
+.ss-community-review p{margin:8px 0 10px;color:#c3cede;font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ss-community-review-actions{display:flex;align-items:center;gap:8px}
+.ss-community-review-actions button{min-height:28px;padding:0 9px;border:1px solid #ffffff20;border-radius:7px;background:#ffffff07;color:#d5e0ed;font-size:9px}
+.ss-community-review-actions button[aria-pressed="true"]{border-color:#b7ff4560;color:#d8ff9c}
+.ss-community-review-form{margin-top:14px;padding:14px;border:1px solid #b7ff4527;border-radius:12px;background:#b7ff4507}
+.ss-community-review-form[hidden]{display:none!important}
+.ss-community-review-form label{display:grid;gap:6px;margin:9px 0;color:#e4ecf6;font-size:10px;font-weight:750}
+.ss-community-review-form label small{color:#8798ae;font-weight:450;line-height:1.4}
+.ss-community-review-form select{max-width:250px}
+.ss-community-review-form textarea{min-height:90px;resize:vertical}
+.ss-community-review-submit{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.ss-community-review-submit>span{color:#8090a6;font-size:9px}
+.ss-community-review-submit .primary-button{height:36px;padding:0 14px;font-size:10px}
+.ss-community-review-status[data-state="success"],.ss-community-own [data-state="success"]{color:#caff8d}
+.ss-community-review-status[data-state="error"],.ss-community-own [data-state="error"]{color:#ffb4b4}
+.ss-admin-review-queue{margin-top:24px;padding-top:20px;border-top:1px solid #ffffff16}
+.ss-admin-review-header{align-items:center}
+.ss-admin-review-header .secondary-button{min-height:36px;padding:0 12px;font-size:10px}
+.ss-admin-review-list{display:grid;gap:9px;margin-top:10px}
+.ss-admin-review-item{padding:13px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff05}
+.ss-admin-review-item strong{color:#f4f7fc;font-size:11px}
+.ss-admin-review-item small{display:block;margin-top:4px;color:#8c9bb0;font-size:9px}
+.ss-admin-review-item p{margin:9px 0;color:#c5d0df;font-size:11px;line-height:1.5;white-space:pre-wrap}
+.ss-admin-review-actions{display:flex;gap:8px}
+.ss-admin-review-actions button{min-height:34px;padding:0 12px;border:1px solid #ffffff20;border-radius:8px;background:#ffffff08;color:#e4ecf7;font-size:10px;font-weight:800}
+.ss-admin-review-actions button.approve{background:#b7ff45;border-color:#b7ff45;color:#11180a}
+.ss-admin-review-actions button.reject{border-color:#ff98985c;color:#ffc0c0}
+@media(max-width:640px){
+ .ss-community-dialog{max-height:calc(100dvh - 12px);border-radius:16px}
+ .ss-community-panel{padding:18px 13px}
+ .ss-community-own,.ss-community-discover{padding:13px}
+ .ss-community-profile-list{grid-template-columns:1fr}
+ .ss-community-library{grid-template-columns:1fr}
+ .ss-community-action-row{align-items:flex-start;flex-direction:column}
+ .ss-community-search .primary-button{padding:0 12px}
+ .ss-admin-review-header{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){.ss-community-profile-actions button{transition:none!important}}

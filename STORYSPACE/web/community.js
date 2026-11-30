@@ -1,0 +1,202 @@
+/* Social discovery, public-title sharing, and approved community reviews. */
+(() => {
+  "use strict";
+  const $=id=>document.getElementById(id);
+  let activeReviewTitle=null,reviewRequest=0,reviewTimer=0,libraryCache=[];
+  const bridge=()=>window.StoryspaceCommunityBridge;
+  const call=(path,options)=>bridge().api(path,options||{});
+  const profileId=profile=>String(profile?.id||"");
+  function status(id,message,state=""){const el=$(id);if(!el)return;el.textContent=message;if(state)el.dataset.state=state;else delete el.dataset.state}
+  function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);if(className)el.className=className;return el}
+  function signedIn(){return !!bridge()?.account?.()}
+  async function openCommunity(){
+    const dialog=$("ssCommunityDialog");if(!dialog)return;
+    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+    await Promise.all([loadOwnProfile(),searchProfiles("")]);
+  }
+  $("ssCommunityOpen")?.addEventListener("click",()=>{ $("profileMenu")?.classList.remove("open");openCommunity() });
+  $("ssCommunityClose")?.addEventListener("click",()=>$("ssCommunityDialog")?.close?.());
+  $("ssCommunityDialog")?.addEventListener("click",event=>{if(event.target===$("ssCommunityDialog"))$("ssCommunityDialog").close?.()});
+
+  async function loadOwnProfile(){
+    const canEdit=signedIn();
+    $("ssCommunitySaveProfile").disabled=!canEdit;
+    $("ssCommunityPublicToggle").disabled=!canEdit;
+    $("ssCommunityBio").disabled=!canEdit;
+    if(!canEdit){
+      $("ssCommunityPublicToggle").checked=false;$("ssCommunityBio").value="";
+      status("ssCommunityOwnStatus","Sign in to enable a public profile and share titles.");
+      $("ssCommunityLibrary").replaceChildren(node("p","Sign in to manage which saved titles appear on your profile."));
+      return;
+    }
+    try{
+      const [profile,library]=await Promise.all([call("/social/profile"),call("/library")]);
+      $("ssCommunityPublicToggle").checked=!!profile.publicProfile;
+      $("ssCommunityBio").value=String(profile.bio||"");
+      libraryCache=Array.isArray(library)?library:[];
+      status("ssCommunityOwnStatus",profile.publicProfile?"Your profile is public. Choose which saved titles to show.":"Your profile is private.");
+      renderLibrarySharing();
+    }catch(error){status("ssCommunityOwnStatus",error.message||"Could not load your profile.","error")}
+  }
+  function renderLibrarySharing(){
+    const host=$("ssCommunityLibrary");host.replaceChildren();
+    const enabled=$("ssCommunityPublicToggle").checked;
+    if(!libraryCache.length){host.append(node("p","No saved backend catalog titles yet."));return}
+    libraryCache.forEach(item=>{
+      const title=item?.title||{},label=node("label",undefined,"ss-community-library-item");
+      const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!!item.publicVisible;toggle.disabled=!enabled||!signedIn();
+      toggle.setAttribute("aria-label","Show "+String(title.name||"this title")+" on public profile");
+      toggle.addEventListener("change",async()=>{
+        toggle.disabled=true;
+        try{
+          const updated=await call("/library/"+encodeURIComponent(String(title.id))+"/visibility",{method:"PATCH",body:{publicVisible:toggle.checked}});
+          item.publicVisible=!!updated.publicVisible;
+          status("ssCommunityOwnStatus",toggle.checked?"Title added to your public profile.":"Title removed from your public profile.","success");
+        }catch(error){toggle.checked=!!item.publicVisible;status("ssCommunityOwnStatus",error.message||"Could not update title visibility.","error")}
+        finally{toggle.disabled=!$("ssCommunityPublicToggle").checked||!signedIn()}
+      });
+      label.append(toggle,node("span",title.name||"Untitled story"));host.append(label);
+    });
+  }
+  $("ssCommunityPublicToggle")?.addEventListener("change",renderLibrarySharing);
+  $("ssCommunitySaveProfile")?.addEventListener("click",async()=>{
+    if(!signedIn()){status("ssCommunityOwnStatus","Sign in to manage your public profile.","error");return}
+    const button=$("ssCommunitySaveProfile");button.disabled=true;
+    try{
+      const result=await call("/social/profile",{method:"PUT",body:{publicProfile:$("ssCommunityPublicToggle").checked,bio:$("ssCommunityBio").value}});
+      status("ssCommunityOwnStatus",result.publicProfile?"Public profile enabled. Your checked titles are visible.":"Profile set to private.","success");
+      renderLibrarySharing();
+    }catch(error){status("ssCommunityOwnStatus",error.message||"Could not save profile.","error")}
+    finally{button.disabled=false}
+  });
+
+  async function searchProfiles(query){
+    status("ssCommunitySearchStatus","Searching public profiles…");
+    try{const results=await call("/social/profiles?q="+encodeURIComponent(query||""));renderProfiles(Array.isArray(results)?results:[]);status("ssCommunitySearchStatus",(results?.length||0)+" public profile"+(results?.length===1?"":"s")+" found.")}
+    catch(error){status("ssCommunitySearchStatus",error.message||"Community directory is unavailable.","error");$("ssCommunityProfileList").replaceChildren()}
+  }
+  function renderProfiles(profiles){
+    const host=$("ssCommunityProfileList");host.replaceChildren();
+    if(!profiles.length){host.append(node("p","No public profiles found yet."));return}
+    profiles.forEach(profile=>{
+      const card=node("article",undefined,"ss-community-profile-card"),head=node("div",undefined,"ss-community-profile-card-head");
+      head.append(node("span",String(profile.displayName||"S").slice(0,1).toUpperCase(),"ss-community-avatar"));
+      const names=node("div");names.append(node("strong",profile.displayName||"Storyspace member"),node("small",(Number(profile.followerCount)||0)+" followers · "+(Number(profile.followingCount)||0)+" following"));
+      head.append(names);
+      const bio=node("p",profile.bio||"A Storyspace explorer.");
+      const actions=node("div",undefined,"ss-community-profile-actions");
+      const view=node("button","View profile");view.type="button";view.addEventListener("click",()=>viewProfile(profileId(profile),card));
+      actions.append(view);
+      if(signedIn()&&profileId(profile)!==String(bridge().account()?.id||"")){
+        const follow=node("button",profile.following?"Following":"Follow",profile.following?"":"primary");follow.type="button";
+        follow.addEventListener("click",async()=>{
+          follow.disabled=true;
+          try{
+            const result=await call("/social/profiles/"+encodeURIComponent(profileId(profile))+"/follow",{method:profile.following?"DELETE":"POST"});
+            profile.following=!!result.following;follow.textContent=profile.following?"Following":"Follow";follow.classList.toggle("primary",!profile.following);
+          }catch(error){status("ssCommunitySearchStatus",error.message||"Follow action failed.","error")}
+          finally{follow.disabled=false}
+        });
+        actions.append(follow);
+      }
+      card.append(head,bio,actions);host.append(card);
+    });
+  }
+  async function viewProfile(id,card){
+    const existing=card.querySelector(".ss-community-public-titles");if(existing){existing.remove();return}
+    try{
+      const profile=await call("/social/profiles/"+encodeURIComponent(id));
+      const list=node("div",undefined,"ss-community-public-titles");
+      if(!profile.publicTitles?.length)list.append(node("span","No shared titles yet"));
+      else profile.publicTitles.forEach(title=>list.append(node("span",title.name)));
+      card.append(list);
+    }catch(error){status("ssCommunitySearchStatus",error.message||"Could not load public profile.","error")}
+  }
+  $("ssCommunitySearchForm")?.addEventListener("submit",event=>{event.preventDefault();searchProfiles($("ssCommunitySearchInput").value.trim())});
+  $("ssCommunityFollowing")?.addEventListener("click",async()=>{
+    if(!signedIn()){status("ssCommunitySearchStatus","Sign in to view people you follow.","error");return}
+    status("ssCommunitySearchStatus","Loading followed profiles…");
+    try{const results=await call("/social/following");renderProfiles(Array.isArray(results)?results:[]);status("ssCommunitySearchStatus",(results?.length||0)+" followed profiles.")}
+    catch(error){status("ssCommunitySearchStatus",error.message||"Could not load following list.","error")}
+  });
+
+  function reviewRating(review){return "★".repeat(Math.max(0,Math.min(5,Number(review.rating)||0)))+"☆".repeat(5-Math.max(0,Math.min(5,Number(review.rating)||0)))}
+  function renderReviews(reviews){
+    const host=$("ssCommunityReviewList");host.replaceChildren();
+    $("ssCommunityReviewCount").textContent=reviews.length+" review"+(reviews.length===1?"":"s");
+    if(!reviews.length){host.append(node("p","No approved community reviews yet. You can be the first to submit one."));return}
+    reviews.forEach(review=>{
+      const article=node("article",undefined,"ss-community-review");
+      const head=node("div",undefined,"ss-community-review-head");
+      const name=node("strong",review.authorName||"Storyspace member");
+      const rating=node("small",reviewRating(review));
+      head.append(name,rating);
+      const body=node("p",review.body||"");
+      const actions=node("div",undefined,"ss-community-review-actions");
+      const helpful=node("button","Helpful · "+(Number(review.helpfulCount)||0));
+      helpful.type="button";helpful.setAttribute("aria-pressed",String(!!review.helpfulByMe));
+      if(!signedIn())helpful.disabled=true;
+      helpful.addEventListener("click",async()=>{
+        helpful.disabled=true;
+        try{const updated=await call("/reviews/"+encodeURIComponent(review.id)+"/helpful",{method:"POST"});review.helpfulByMe=updated.helpfulByMe;review.helpfulCount=updated.helpfulCount;helpful.textContent="Helpful · "+review.helpfulCount;helpful.setAttribute("aria-pressed",String(review.helpfulByMe))}
+        catch(error){status("ssCommunityReviewStatus",error.message||"Could not update helpful vote.","error")}
+        finally{helpful.disabled=!signedIn()}
+      });
+      actions.append(helpful);article.append(head,body,actions);host.append(article);
+    });
+  }
+  async function loadReviews(title){
+    const request=++reviewRequest;activeReviewTitle=title||null;
+    $("ssCommunityReviewForm").hidden=!signedIn();
+    $("ssCommunityReviewBody").value="";
+    $("ssCommunityReviewCharCount").textContent="0 / 1,200";
+    if(!title?.apiId){
+      $("ssCommunityReviewList").replaceChildren(node("p","Community reviews are available for backend catalog titles."));
+      $("ssCommunityReviewCount").textContent="—";
+      status("ssCommunityReviewStatus","This demo title is not connected to the community review service.");
+      $("ssCommunityReviewForm").hidden=true;
+      return;
+    }
+    status("ssCommunityReviewStatus","Loading approved reviews…");
+    try{
+      const reviews=await call("/reviews/title/"+encodeURIComponent(String(title.apiId)));
+      if(request!==reviewRequest)return;
+      renderReviews(Array.isArray(reviews)?reviews:[]);
+      status("ssCommunityReviewStatus",reviews.length?"Approved community reviews.":"No approved reviews yet.");
+      $("ssCommunityReviewForm").hidden=!signedIn();
+      if(!signedIn())status("ssCommunityReviewStatus","Sign in to submit a review or mark a review helpful.");
+    }catch(error){
+      if(request!==reviewRequest)return;
+      status("ssCommunityReviewStatus",error.message||"Could not load community reviews.","error");
+      $("ssCommunityReviewList").replaceChildren();
+      $("ssCommunityReviewForm").hidden=true;
+    }
+  }
+  $("ssCommunityReviewBody")?.addEventListener("input",event=>{
+    $("ssCommunityReviewCharCount").textContent=event.currentTarget.value.length+" / 1,200";
+  });
+  $("ssCommunityReviewForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const title=activeReviewTitle,button=$("ssCommunityReviewSubmit"),body=$("ssCommunityReviewBody").value.trim();
+    if(!signedIn()){status("ssCommunityReviewStatus","Sign in to submit a public review.","error");return}
+    if(!title?.apiId){status("ssCommunityReviewStatus","This title is not connected to the backend review service.","error");return}
+    if(body.length<8){status("ssCommunityReviewStatus","Please write at least 8 characters.","error");return}
+    button.disabled=true;button.textContent="Submitting…";
+    try{
+      const library=await call("/library");
+      const saved=(Array.isArray(library)?library:[]).some(item=>String(item?.title?.id)===String(title.apiId));
+      if(!saved)await call("/library/"+encodeURIComponent(String(title.apiId)),{method:"PUT"});
+      await call("/reviews/title/"+encodeURIComponent(String(title.apiId)),{method:"POST",body:{rating:Number($("ssCommunityReviewRating").value),body}});
+      $("ssCommunityReviewBody").value="";$("ssCommunityReviewCharCount").textContent="0 / 1,200";
+      status("Review submitted. It will appear publicly after administrator approval.","success");
+    }catch(error){status("ssCommunityReviewStatus",error.message||"Could not submit review.","error")}
+    finally{button.disabled=false;button.textContent="Submit for moderation"}
+  });
+  document.addEventListener("storyspace:details-opened",event=>{
+    const selected=bridge()?.selected?.();
+    window.clearTimeout(reviewTimer);reviewTimer=window.setTimeout(()=>loadReviews(selected),0);
+  });
+  document.addEventListener("storyspace:profile-updated",()=>{
+    $("ssCommunityReviewForm").hidden=!signedIn();
+  });
+})();
