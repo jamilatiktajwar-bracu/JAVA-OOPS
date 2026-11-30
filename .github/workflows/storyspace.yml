@@ -27,6 +27,8 @@ jobs:
       - name: Frontend and native bridge syntax
         run: |
           node --check STORYSPACE/web/app.js
+          node --check STORYSPACE/web/viewing-insights.js
+          node --check STORYSPACE/web/viewing-insights-smoke.js
           node --check STORYSPACE/web/search-history.js
           node --check STORYSPACE/web/search-history-smoke.js
           node --check STORYSPACE/web/title-details-tabs.js
@@ -91,6 +93,7 @@ jobs:
           node --check STORYSPACE/web/notifications.js
           node --check STORYSPACE/web/notifications-smoke.js
           node STORYSPACE/web/notifications-smoke.js
+          node STORYSPACE/web/viewing-insights-smoke.js
           node --check STORYSPACE/home-media/server.mjs
           node --check STORYSPACE/home-media/smoke-test.mjs
           node STORYSPACE/home-media/smoke-test.mjs

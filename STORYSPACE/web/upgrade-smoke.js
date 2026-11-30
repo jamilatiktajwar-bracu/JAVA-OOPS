@@ -889,3 +889,15 @@ for(const token of ["normalizeBalance","savedCount","activityCount","genre weigh
 for(const token of [".cover-editor-list","scroll-snap-type","min-height:42px","prefers-reduced-motion"])if(!coverEditorStyles.includes(token)&&!mobileExperienceStyles.includes(token))throw Error("Mobile cover-editor styling missing: "+token);
 for(const token of [".discovery-taste-panel",".discovery-balance-option","max-width:420px","focus-visible"])if(!discoveryPersonalStyles.includes(token))throw Error("Discovery personalization responsive/accessibility styling missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<168)throw Error("Collection/discovery improvements must invalidate PWA shell cache");
+
+
+// Profile-aware Viewing Insights: local metrics, honest recency, and responsive UI.
+const viewingInsightsSource=read("viewing-insights.js");
+const viewingInsightsStyles=read("viewing-insights.css");
+const viewingInsightsRuntime=read("viewing-insights-smoke.js");
+if(!h.includes('id="viewingInsights"')||!h.includes('id="viewingInsightsMetrics"')||!h.includes('id="viewingInsightsActivity"'))throw Error("Viewing Insights markup is missing");
+for(const asset of ["viewing-insights.js","viewing-insights.css"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Viewing Insights assets are missing from the online/offline shell: "+asset);
+for(const token of ["function summarize","interactions","topGenres","activity","resumePoints","storyspace:profile-data-updated","storyspace:profile-updated","storyspace:universe-rendered","This is not watch-time tracking"])if(!viewingInsightsSource.includes(token))throw Error("Viewing Insights behavior missing: "+token);
+for(const token of ["profile-safe metrics","genre weighting","last-touch week","completion","timestamp normalization"])if(!viewingInsightsRuntime.includes(token))throw Error("Viewing Insights regression coverage missing: "+token);
+for(const token of [".viewing-insights-metrics","viewing-insight-metric",".viewing-insights-lower",".viewing-insights-activity","max-width:760px","prefers-reduced-motion"])if(!viewingInsightsStyles.includes(token))throw Error("Viewing Insights responsive/accessibility styling missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<169)throw Error("Viewing Insights must invalidate the PWA shell cache");

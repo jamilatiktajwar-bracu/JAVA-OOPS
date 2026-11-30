@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="collections.css">
   <link rel="stylesheet" href="collection-cover-editor.css">
   <link rel="stylesheet" href="discovery-personalization.css">
+  <link rel="stylesheet" href="viewing-insights.css">
   <link rel="stylesheet" href="mobile-experience.css">
   <link rel="stylesheet" href="collection-pins.css">
   <link rel="stylesheet" href="cinematic.css">
@@ -104,6 +105,30 @@
             <button type="button" class="discovery-balance-option" data-discovery-balance="explore" aria-pressed="false"><strong>Explore</strong><span>More fresh picks beyond your history</span></button>
           </div>
           <div class="discovery-taste-signals" id="discoveryTasteSignals" aria-live="polite"></div>
+        </section>
+        <section class="viewing-insights" id="viewingInsights" aria-labelledby="viewingInsightsTitle">
+          <header class="viewing-insights-header">
+            <div><span class="section-kicker">YOUR STORY DNA</span><h2 id="viewingInsightsTitle">Viewing insights</h2><p id="viewingInsightsSubtitle">A private snapshot of this profile · stored on this device</p></div>
+            <button class="viewing-insights-refresh" id="viewingInsightsRefresh" type="button">↻ Refresh insights</button>
+          </header>
+          <div class="viewing-insights-metrics" id="viewingInsightsMetrics" aria-live="polite"></div>
+          <div class="viewing-insights-lower">
+            <section class="viewing-insights-block" aria-labelledby="viewingInsightsWeekTitle">
+              <h3 id="viewingInsightsWeekTitle">Recent discovery rhythm</h3>
+              <p>Stories with activity recorded in the last seven days</p>
+              <div class="viewing-insights-activity" id="viewingInsightsActivity"></div>
+              <p id="viewingInsightsWeekNote"></p>
+            </section>
+            <section class="viewing-insights-block" aria-labelledby="viewingInsightsGenresTitle">
+              <h3 id="viewingInsightsGenresTitle">Your genre signals</h3>
+              <p>Genres from titles you have explored most often</p>
+              <div class="viewing-insights-genres" id="viewingInsightsGenres"></div>
+            </section>
+          </div>
+          <section class="viewing-insights-block" aria-labelledby="viewingInsightsRecentTitle" style="margin-top:12px">
+            <h3 id="viewingInsightsRecentTitle">Recently explored</h3>
+            <div class="viewing-insights-recent" id="viewingInsightsRecent" aria-live="polite"></div>
+          </section>
         </section>
         <section class="movie-section" id="continueSection"><div class="section-heading"><h2>Pick up your journey</h2><button class="see-all" data-view="continue">View all <span>↗</span></button></div><div class="movie-row" id="continueRow"></div></section>
         <section class="movie-section" id="trendingSection"><div class="section-heading"><div><span class="section-kicker">IN THE ORBIT</span><h2>Stories people are exploring</h2></div><button class="see-all" data-view="trending">Explore <span>↗</span></button></div><div class="movie-row" id="trendingRow"></div></section>
@@ -341,6 +366,7 @@
   <script src="native-bridge.js"></script>
   <script src="app.js"></script>
   <script src="discovery-personalization.js"></script>
+  <script src="viewing-insights.js"></script>
   <script src="details-modal-focus.js"></script>
   <script src="recommendation-explainer.js"></script>
   <script src="mobile-bottom-nav.js"></script>

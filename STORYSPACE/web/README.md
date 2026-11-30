@@ -284,3 +284,8 @@ The home discovery surface exposes Comfort, Balanced and Explore modes. They fee
 ### Mobile interaction polish
 
 Collection poster editing becomes a swipeable, snap-aligned rail on phones. Shelf reorder/pin controls, mood chips and collection actions use larger touch targets, while focus styles and reduced-motion behavior remain available. PWA shell cache v168 includes the new controllers and styles.
+
+
+### Profile-aware Viewing Insights
+
+The home dashboard summarizes the active local profile's explored titles, recorded actions, saved stories, in-progress/finished saved titles, top genre signals, and recent activity. A seven-day chart counts each title on its latest recorded activity day; it does not claim to measure watch time or a daily session streak. Insights stay on the device and refresh when profile data, watch progress, or the saved library changes. PWA shell cache v169 includes the module and styles.
