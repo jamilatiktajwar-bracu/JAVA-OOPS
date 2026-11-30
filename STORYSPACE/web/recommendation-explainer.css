@@ -8,3 +8,7 @@
 .recommendation-why-reasons{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .recommendation-reason{display:inline-flex;align-items:center;min-height:29px;padding:6px 9px;border:1px solid #ffffff18;border-radius:999px;background:#ffffff08;color:#d6e9ee;font-size:10px;line-height:1.25}
 @media(max-width:620px){.recommendation-why{margin:13px 0;padding:13px}.recommendation-why-reasons{gap:6px}.recommendation-reason{font-size:10px;min-height:32px}}
+
+.recommendation-reason{transition:background .16s ease}
+.recommendation-reason:hover{background:#ffffff0f}
+@media(prefers-reduced-motion:reduce){.recommendation-reason{transition:none}}
