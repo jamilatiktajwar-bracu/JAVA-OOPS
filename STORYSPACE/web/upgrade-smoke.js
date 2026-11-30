@@ -745,3 +745,16 @@ for (const token of [".player-speed-presets", '[aria-pressed="true"]', "min-heig
 if (activeShellVersion < 157) throw Error("Mobile navigation, discovery and playback improvements must invalidate the PWA shell");
 
 if (!discoveryRefinements.includes("const remaining = String(searchInput.value || \"\").trim().split(\" \").filter(token => !/^(genre|mood|language|type|year):/i.test(token))")) throw Error("Clear filters action must remove both selected controls and query-style filters");
+
+
+// Search-grid density preference and resilient poster rendering.
+const browseLayout = read("browse-layout.js");
+const browseLayoutRuntime = read("browse-layout-smoke.js");
+const browseLayoutCss = read("browse-layout.css");
+if (!h.includes('id="browseLayoutToggle"') || !h.includes('id="searchGrid"')) throw Error("Browse layout toggle or grid is missing");
+if (!h.includes('<script src="browse-layout.js"></script>') || !sw.includes('"./browse-layout.js"') || !h.includes('href="browse-layout.css"') || !sw.includes('"./browse-layout.css"')) throw Error("Browse layout assets are not in the page and offline shell");
+for (const token of ["movie-grid-compact", "localStorage", "aria-pressed", "storyspace.browseLayout.v1"]) if (!browseLayout.includes(token)) throw Error("Browse layout persistence/accessibility missing: " + token);
+for (const token of ["compact", "comfortable", "storage", "aria-pressed"]) if (!browseLayoutRuntime.includes(token)) throw Error("Browse layout runtime regression coverage missing: " + token);
+for (const token of [".poster-loading", ".poster-fallback", ".poster-unavailable", "@keyframes poster-shimmer", ".movie-grid.movie-grid-compact", "prefers-reduced-motion"]) if (!c.includes(token)) throw Error("Poster or compact-grid styling missing: " + token);
+for (const token of ["poster-loading", "poster-fallback", "poster-unavailable", 'setAttribute("aria-pressed",String(state.list.has(m.id)))']) if (!a.includes(token)) throw Error("Movie-card image fallback or save-action state missing: " + token);
+if (activeShellVersion < 158) throw Error("Poster and browse layout improvements must invalidate the PWA shell");

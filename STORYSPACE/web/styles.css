@@ -423,3 +423,21 @@ html[data-profile-theme="forest"]{--bg:#07150f;--bg2:#0d2017;--surface:#142b20;-
 @media(prefers-reduced-motion:reduce){
   .movie-card .card-overlay,.movie-card .mini-action{transition:none!important}
 }
+
+/* Poster loading state and graceful artwork fallback */
+.movie-poster{overflow:hidden;isolation:isolate}
+.poster-fallback{position:absolute;z-index:1;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,#244458 0%,#111d31 48%,#091321 100%);color:#b9fff1;font:700 clamp(32px,5vw,54px)/1 'Space Grotesk',sans-serif;letter-spacing:.08em;text-shadow:0 8px 30px #0008;transition:opacity .2s ease}
+.poster-loading .poster-fallback,.poster-unavailable .poster-fallback{opacity:1}
+.poster-loading:after{content:"";position:absolute;z-index:3;inset:0;background:linear-gradient(105deg,transparent 24%,#ffffff12 43%,#ffffff2b 50%,#ffffff12 57%,transparent 76%);transform:translateX(-100%);animation:poster-shimmer 1.45s ease-in-out infinite;pointer-events:none}
+.poster-unavailable:after{display:none}
+.movie-poster-image{position:relative;z-index:2}
+@keyframes poster-shimmer{to{transform:translateX(100%)}}
+
+/* Remembered dense/comfortable results layouts */
+.browse-layout-toggle{flex:0 0 auto;min-height:38px;padding:8px 12px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff08;color:#c6d5e8;font-size:10px;font-weight:700;white-space:nowrap}
+.browse-layout-toggle[aria-pressed="true"]{border-color:#8af4e57a;background:#8af4e514;color:#c6fff2}
+.browse-layout-toggle:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}
+.movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:11px}
+.movie-grid.movie-grid-compact .movie-card{aspect-ratio:4/3}
+@media(max-width:600px){.browse-layout-toggle{min-height:40px;padding:7px 10px;font-size:10px}.movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}}
+@media(prefers-reduced-motion:reduce){.poster-fallback{transition:none}.poster-loading:after{animation:none;transform:none;opacity:.25}}

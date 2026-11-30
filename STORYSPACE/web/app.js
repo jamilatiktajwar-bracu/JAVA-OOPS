@@ -70,7 +70,17 @@ function safeMediaUrl(value){try{const url=new URL(String(value||""),location.hr
 function persistList(){storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));persistLocalProfiles()}
 function showToast(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove("show"),2300)}
 function card(m){const title=String(m.title||m.name||"Untitled story");const c=document.createElement("article");c.className="movie-card";c.tabIndex=0;c.setAttribute("role","group");c.setAttribute("aria-label",`${title} · story card`);
-const poster=document.createElement("div");poster.className="movie-poster";const posterUrl=art(m);if(posterUrl){const image=document.createElement("img");image.className="movie-poster-image";image.src=posterUrl;image.alt="";image.loading="lazy";image.decoding="async";image.fetchPriority="low";image.draggable=false;image.addEventListener("error",()=>{image.remove();poster.classList.add("poster-unavailable")},{once:true});poster.append(image)}
+const poster=document.createElement("div");poster.className="movie-poster poster-loading";
+const fallback=document.createElement("div");fallback.className="poster-fallback";fallback.setAttribute("aria-hidden","true");
+const initials=title.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word.charAt(0).toUpperCase()).join("");
+fallback.textContent=initials||"S";poster.append(fallback);
+const posterUrl=art(m);
+if(posterUrl){
+ const image=document.createElement("img");image.className="movie-poster-image";image.alt="";image.loading="lazy";image.decoding="async";image.fetchPriority="low";image.draggable=false;
+ image.addEventListener("load",()=>poster.classList.remove("poster-loading"),{once:true});
+ image.addEventListener("error",()=>{image.remove();poster.classList.remove("poster-loading");poster.classList.add("poster-unavailable")},{once:true});
+ image.src=posterUrl;poster.append(image);
+}else{poster.classList.remove("poster-loading");poster.classList.add("poster-unavailable")}
 const shade=document.createElement("div");shade.className="card-shade";
 const top=document.createElement("div");top.className="card-topline";if(m.demo){const demoBadge=document.createElement("span");demoBadge.className="card-badge card-demo-badge";demoBadge.textContent="DEMO";top.append(demoBadge)}if(m.original){const badge=document.createElement("span");badge.className="card-badge";badge.textContent="SS";top.append(badge)}
 const rating=document.createElement("span");rating.className="card-rating";rating.textContent="✦ "+(Number(m.score||m.communityScore)||"—");top.append(rating);
@@ -79,7 +89,7 @@ if(Number(m.progress)>0){const track=document.createElement("div");track.classNa
 const overlay=document.createElement("div");overlay.className="card-overlay";const actions=document.createElement("div");actions.className="card-actions";
 const actionButton=(action,label,caption,dark=false)=>{const b=document.createElement("button");b.type="button";b.className="mini-action"+(dark?" dark":"");b.dataset.action=action;b.title=caption;b.setAttribute("aria-label",caption);b.textContent=label;actions.append(b)};
 if(universeSelectMode&&state.list.has(m.id)){const chosen=universeSelection.has(m.id);c.classList.toggle("universe-selected",chosen);actionButton("select",chosen?"✓":"□",chosen?"Deselect title":"Select title",true);const selectBtn=actions.querySelector('[data-action="select"]');if(selectBtn)selectBtn.classList.add("universe-selection-action");}
-actionButton("play","▶","Open story");actionButton("list",state.list.has(m.id)?"✓":"＋","Add/remove from My Universe",true);actionButton("info","✦","Explore details",true);overlay.append(actions);c.append(overlay);
+actionButton("play","▶","Open story");actionButton("list",state.list.has(m.id)?"✓":"＋","Add/remove from My Universe",true);const listButton=actions.querySelector('[data-action="list"]');if(listButton)listButton.setAttribute("aria-pressed",String(state.list.has(m.id)));actionButton("info","✦","Explore details",true);overlay.append(actions);c.append(overlay);
 c.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(b){e.stopPropagation();const a=b.dataset.action;if(a==="play")playMovie(m);if(a==="list")toggleList(m);if(a==="info")openDetails(m);if(a==="select"){if(universeSelection.has(m.id))universeSelection.delete(m.id);else universeSelection.add(m.id);renderHome();}}else openDetails(m)});
 c.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target===c){e.preventDefault();openDetails(m)}});return c}
 const KIDS_AGE_RATINGS={

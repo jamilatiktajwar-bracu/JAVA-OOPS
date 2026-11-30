@@ -36,6 +36,8 @@ jobs:
           node --check STORYSPACE/web/mobile-bottom-nav.js
           node --check STORYSPACE/web/discovery-refinements.js
           node --check STORYSPACE/web/player-speed-presets.js
+          node --check STORYSPACE/web/browse-layout.js
+          node --check STORYSPACE/web/browse-layout-smoke.js
           node --check STORYSPACE/web/media-uploads.js
           node --check STORYSPACE/web/enhancements.js
           node --check STORYSPACE/web/cinematic.js
@@ -75,6 +77,7 @@ jobs:
           node STORYSPACE/web/search-history-smoke.js
           node STORYSPACE/web/title-details-tabs-smoke.js
           node STORYSPACE/web/details-modal-focus-smoke.js
+          node STORYSPACE/web/browse-layout-smoke.js
           node STORYSPACE/web/upgrade-smoke.js
       - name: Platform configuration smoke checks
         run: node STORYSPACE/platforms/check-platform-config.js

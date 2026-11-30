@@ -216,3 +216,8 @@ Active genre, format, age, language, year and sort selections appear as removabl
 ### Quick playback speed
 
 The preview player adds one-tap 0.75×, 1×, 1.25×, 1.5× and 2× playback presets. The active preset stays synchronized with the existing speed selector and native video playback rate. Existing selector and keyboard controls remain available. Service-worker shell cache v157 includes the new interface scripts and styles.
+
+
+### Card artwork and results layout
+
+Poster cards now show a lightweight shimmer while artwork loads and a branded initials fallback when a URL is missing or fails. The My Universe quick action exposes its selected state with `aria-pressed`. Search results include a Compact/Comfortable layout toggle, persisted on the device and synchronized between tabs. Service-worker shell cache v158 includes the layout controller and styles.

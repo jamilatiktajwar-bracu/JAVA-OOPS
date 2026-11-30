@@ -1,0 +1,8 @@
+/* Search results layout preference */
+.browse-layout-toggle{flex:0 0 auto;min-height:38px;padding:8px 12px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff08;color:#c6d5e8;font-size:10px;font-weight:700;white-space:nowrap}
+.browse-layout-toggle[aria-pressed="true"]{border-color:#8af4e57a;background:#8af4e514;color:#c6fff2}
+.browse-layout-toggle:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}
+.movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:11px}
+.movie-grid.movie-grid-compact .movie-card{aspect-ratio:4/3}
+@media(max-width:600px){.browse-layout-toggle{min-height:40px;padding:7px 10px;font-size:10px}.movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}}
+@media(prefers-reduced-motion:reduce){.browse-layout-toggle{transition:none}}
