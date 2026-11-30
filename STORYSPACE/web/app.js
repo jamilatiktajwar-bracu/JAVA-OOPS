@@ -262,18 +262,18 @@ async function handleKidsModeToggle(enabled){
   $("kidsModeToggle").checked=true;return;
  }
  activeLocalProfile.kidsMode=!!enabled;activeLocalProfile.screenTime=normalizeScreenTime(activeLocalProfile.screenTime,!!enabled);persistLocalProfiles();refreshProfileOptions();renderScreenTimeDashboard();
- renderHome();setHero(chooseHero());showView(state.view);renderKidsHub();
+ renderHome();setHero(chooseHero());showView(state.view);renderKidsHub();document.dispatchEvent(new CustomEvent("storyspace:kids-mode-changed",{detail:{enabled:activeLocalProfile.kidsMode,ageBand:activeLocalProfile.kidsAgeBand,category:activeLocalProfile.kidsCategory}}));
  showToast(enabled?"Kids Mode on · family-friendly discovery enabled":"Kids Mode off");
 }
 async function handleKidsAgeBandChange(value){
  if(!Object.prototype.hasOwnProperty.call(KIDS_AGE_RATINGS,value)){refreshProfileOptions();return}
  if(activeLocalProfile.parentPin&&!(await verifyParentPin())){refreshProfileOptions();return}
  activeLocalProfile.kidsAgeBand=value;persistLocalProfiles();refreshProfileOptions();
- renderHome();setHero(chooseHero());showView(state.view);renderKidsHub();showToast("Kids content age guide updated");
+ renderHome();setHero(chooseHero());showView(state.view);renderKidsHub();document.dispatchEvent(new CustomEvent("storyspace:kids-mode-changed",{detail:{enabled:activeLocalProfile.kidsMode,ageBand:activeLocalProfile.kidsAgeBand,category:activeLocalProfile.kidsCategory}}));showToast("Kids content age guide updated");
 }
 function handleKidsCategoryChange(category){
  if(!KIDS_CATEGORIES.includes(category))return;
- activeLocalProfile.kidsCategory=category;persistLocalProfiles();renderKidsHub();
+ activeLocalProfile.kidsCategory=category;persistLocalProfiles();renderKidsHub();document.dispatchEvent(new CustomEvent("storyspace:kids-mode-changed",{detail:{enabled:activeLocalProfile.kidsMode,ageBand:activeLocalProfile.kidsAgeBand,category:activeLocalProfile.kidsCategory}}));
 }
 function renderRow(id,items){const el=$(id);if(!el)return;const fragment=document.createDocumentFragment();visibleCatalog(items).forEach(m=>fragment.append(card(m)));el.replaceChildren(fragment)}
 function syncUniverseBulkControls(visible){const wrap=$("universeBulkActions"),toggle=$("universeSelectToggle"),remove=$("universeRemoveSelected"),count=$("universeSelectedCount");if(wrap)wrap.hidden=!universeSelectMode;if(toggle){toggle.setAttribute("aria-pressed",String(universeSelectMode));toggle.textContent=universeSelectMode?"Done selecting":"Select titles"}const shown=new Set(visible.map(m=>m.id));const selectedVisible=[...universeSelection].filter(id=>shown.has(id));if(count)count.textContent=selectedVisible.length;if(remove)remove.disabled=selectedVisible.length===0;const selectAll=$("universeSelectAll");if(selectAll)selectAll.textContent=visible.length>0&&visible.every(m=>universeSelection.has(m.id))?"Deselect visible":"Select all visible";}
