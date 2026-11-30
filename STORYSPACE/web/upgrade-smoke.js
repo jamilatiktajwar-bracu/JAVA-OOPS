@@ -743,3 +743,5 @@ for (const token of [".active-filter-chip", ".empty-search-actions", "focus-visi
 for (const token of ["playerSpeedPresets", "playbackRate", "ratechange", "aria-pressed", "0.25", "2"]) if (!speedPresets.includes(token)) throw Error("Playback speed preset behavior missing: " + token);
 for (const token of [".player-speed-presets", '[aria-pressed="true"]', "min-height:42px", "prefers-reduced-motion"]) if (!speedPresetsCss.includes(token)) throw Error("Playback speed preset styling missing: " + token);
 if (activeShellVersion < 157) throw Error("Mobile navigation, discovery and playback improvements must invalidate the PWA shell");
+
+if (!discoveryRefinements.includes("const remaining = String(searchInput.value || \"\").trim().split(\" \").filter(token => !/^(genre|mood|language|type|year):/i.test(token))")) throw Error("Clear filters action must remove both selected controls and query-style filters");

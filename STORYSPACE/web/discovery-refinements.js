@@ -48,7 +48,18 @@
   controls.forEach(([id]) => document.getElementById(id)?.addEventListener("change", render));
   searchInput?.addEventListener("input", render);
   resetButton?.addEventListener("click", () => window.setTimeout(render, 0));
-  emptyReset?.addEventListener("click", () => resetButton?.click());
+  emptyReset?.addEventListener("click", () => {
+    controls.forEach(([id]) => {
+      const control = document.getElementById(id);
+      if (control) control.value = id === "browseSort" ? "recommended" : "all";
+    });
+    if (searchInput) {
+      const remaining = String(searchInput.value || "").trim().split(" ").filter(token => !/^(genre|mood|language|type|year):/i.test(token));
+      searchInput.value = remaining.join(" ");
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    resetButton?.click();
+  });
   document.addEventListener("storyspace:view-changed", render);
   render();
   window.StoryspaceDiscoveryRefinements = Object.freeze({ refresh: render });
