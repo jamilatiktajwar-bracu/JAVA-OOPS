@@ -11,6 +11,7 @@ class FakeElement {
   removeAttribute(name){delete this.attributes[name]}
   addEventListener(name,callback){if(!this.listeners.has(name))this.listeners.set(name,[]);this.listeners.get(name).push(callback)}
   dispatch(name,event={}){event.target||=this;event.preventDefault||=(()=>{});event.stopPropagation||=(()=>{});for(const callback of this.listeners.get(name)||[])callback(event)}
+  dispatchEvent(event){this.dispatch(event.type,event)}
   contains(target){return this===target||this.children.some(child=>child.contains?.(target))}
   focus(){document.activeElement=this;this.dispatch("focus")}
 }
