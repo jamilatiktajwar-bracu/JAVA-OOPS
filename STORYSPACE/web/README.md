@@ -248,3 +248,11 @@ Each collection detail view now summarizes saved stories, distinct genres, title
 ### My Universe pulse and quick filters
 
 The My Universe header now includes live counts for all saved stories, not started, in progress and finished. Each count is a one-tap filter and stays synchronized with the existing watch-status dropdown. An accessible progress bar shows average watch progress across the saved library and the number of titles with viewing activity. The compact pulse layout adapts to phones and respects reduced-motion preferences. PWA shell cache v161 includes the new controller and stylesheet.
+
+ 
+### Time-budget discovery planner
+
+- The Discovery Studio includes a watch-time planner with 90, 105, 120, 135, 150 and 180 minute budgets, plus an any-time option.
+- It ranks feature films that have a known runtime and fit within the selected window; series season labels and unknown runtimes are excluded rather than guessed.
+- Demo/sample streams stay opt-in and are visibly labelled so they are not confused with feature films.
+- Picks re-check the active profile’s Kids Mode visibility before rendering and open the existing story-details view. The planner uses the local catalog and remains available offline. PWA shell cache v162 includes the controller and responsive styles.

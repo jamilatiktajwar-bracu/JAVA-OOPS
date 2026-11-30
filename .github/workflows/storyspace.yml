@@ -44,7 +44,7 @@ jobs:
           node --check STORYSPACE/web/universe-status-filter.js
           node --check STORYSPACE/web/universe-status-filter-smoke.js
           node --check STORYSPACE/web/universe-pulse.js
-          node --check STORYSPACE/web/universe-pulse-smoke.js
+          node --check STORYSPACE/web/universe-pulse-smoke.js\n          node --check STORYSPACE/web/session-planner.js\n          node --check STORYSPACE/web/session-planner-smoke.js
           node --check STORYSPACE/web/collection-insights.js
           node --check STORYSPACE/web/collection-insights-smoke.js
           node --check STORYSPACE/web/browse-layout.js
@@ -93,7 +93,7 @@ jobs:
           node STORYSPACE/web/recommendation-explainer-smoke.js
           node STORYSPACE/web/player-speed-presets-smoke.js
           node STORYSPACE/web/universe-status-filter-smoke.js
-          node STORYSPACE/web/universe-pulse-smoke.js
+          node STORYSPACE/web/universe-pulse-smoke.js\n          node STORYSPACE/web/session-planner-smoke.js
           node STORYSPACE/web/collection-insights-smoke.js
           node STORYSPACE/web/upgrade-smoke.js
       - name: Platform configuration smoke checks

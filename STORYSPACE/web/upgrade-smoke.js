@@ -813,3 +813,15 @@ for (const token of ["averageProgress", "watched", "aria-valuetext", "storyspace
 for (const token of ["status counts", "average progress", "quick filter", "dropdown sync", "empty state"]) if (!universePulseRuntime.includes(token)) throw Error("Universe pulse runtime coverage missing: " + token);
 for (const token of [".universe-pulse", ".universe-pulse-filter", ".universe-pulse-track", "max-width:460px", "prefers-reduced-motion"]) if (!universePulseStyles.includes(token)) throw Error("Universe pulse responsive/accessibility styles missing: " + token);
 if (activeShellVersion < 161) throw Error("Universe pulse UI must invalidate the PWA shell cache");
+
+ 
+// Time-budget discovery planner and explicit demo-stream handling.
+const sessionPlannerSource=read("session-planner.js");
+const sessionPlannerStyles=read("session-planner.css");
+const sessionPlannerRuntime=read("session-planner-smoke.js");
+if(!h.includes("session-planner.js")||!h.includes("session-planner.css"))throw Error("Session planner assets are not wired into the page");
+for(const asset of ["session-planner.js","session-planner.css"])if(!sw.includes("./"+asset))throw Error("Session planner asset is missing from offline shell: "+asset);
+for(const token of ["runtimeMinutes","function rank","storyspace:session-planner-updated","canOpen","includeDemo","aria-pressed","role","No films with a known runtime"])if(!sessionPlannerSource.includes(token))throw Error("Session planner behavior missing: "+token);
+for(const token of ["2h 08m","2 Seasons","Demo clip","time-budget fit","opt-in sample streams"])if(!sessionPlannerRuntime.includes(token))throw Error("Session planner regression coverage missing: "+token);
+for(const token of [".session-planner",".session-planner-budget",".session-planner-card","focus-visible","prefers-reduced-motion","@media(max-width:560px)"])if(!sessionPlannerStyles.includes(token))throw Error("Session planner responsive/accessibility styling missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<162)throw Error("Session planner must invalidate the PWA shell cache");
