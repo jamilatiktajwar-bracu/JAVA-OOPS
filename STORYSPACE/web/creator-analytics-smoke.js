@@ -12,7 +12,8 @@ assert.equal(summary.activity.length,7);assert.equal(summary.activity.reduce((n,
 assert.equal(tools.summarizeDrafts([],now).averageCompleteness,0);assert.equal(tools.completeness({slug:"bad slug"},2026)<100,true);assert.deepEqual(tools.genres("Drama, drama, Mystery"),["Drama","Mystery"]);
 console.log("Storyspace Creator Analytics tests passed: local draft KPIs, readiness, recency, genre mix, formats and seven-day activity.");
 
-const recommendations=tools.recommendations(drafts,now);
+const recommendationDrafts=[...drafts,{id:"needs",name:"Needs metadata",ready:false,updatedAt:now-3*86400000,fields:{slug:"needs-metadata",name:"Needs metadata",synopsis:"Too short",genres:"",language:"English",releaseYear:"2026",ageRating:"PG",format:"FILM",score:"8",posterUrl:"https://example.com/needs.jpg"}}];
+const recommendations=tools.recommendations(recommendationDrafts,now);
 assert.deepEqual(recommendations.map(item=>item.id),["incomplete","artwork","stale"]);
 assert.equal(recommendations.find(item=>item.id==="artwork").count,3);
 assert.equal(tools.recommendations([],now)[0].action,"template");
