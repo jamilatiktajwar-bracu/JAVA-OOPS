@@ -31,7 +31,7 @@ H2 file storage remains the zero-setup local default. PostgreSQL is also support
 - \`JPA_DDL_AUTO=validate\` after a reviewed schema migration has been applied
 - Optional pool tuning: \`DB_POOL_SIZE\`, \`DB_POOL_MIN_IDLE\`, \`DB_CONNECTION_TIMEOUT_MS\`, and \`DB_VALIDATION_TIMEOUT_MS\`
 
-For local development, leave \`DATABASE_DRIVER\` unset and H2 is selected automatically. H2 console remains disabled. Flyway applies versioned migrations from \`src/main/resources/db/migration\` on startup for H2 and PostgreSQL; Hibernate validates the resulting schema by default. Migration V3 adds private-by-default social profile visibility, per-title public visibility, follows, moderated reviews and helpful votes. Review and back up production data before deploying migrations.
+For local development, leave \`DATABASE_DRIVER\` unset and H2 is selected automatically. H2 console remains disabled. Flyway applies versioned migrations from \`src/main/resources/db/migration\` on startup for H2 and PostgreSQL; Hibernate validates the resulting schema by default. Migration V3 adds private-by-default social profile visibility, per-title public visibility, follows, moderated reviews and helpful votes. Migration V4 adds one-report-per-member review flags and the admin report queue. Review and back up production data before deploying migrations.
 
 ## Recommendation ranking
 The account recommendation endpoint blends preferred genres, moods and languages with saved-title ratings. Repeated positive/negative genre signals are bounded so a single rating cannot dominate the feed.
