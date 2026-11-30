@@ -49,7 +49,8 @@ async function createHarness({locks=true}={}) {
   };
   const cache=new OfflineCacheMock(),caches={open:async()=>cache};
   let lockCalls=0,activeLocks=0,maxActiveLocks=0,lockTail=Promise.resolve(),fetchCalls=0,confirmResult=true;
-  const navigator={onLine:true,storage:{estimate:async()=>({quota:1024*1024*1024,usage:0})}};
+  let storageEstimate={quota:1024*1024*1024,usage:0};
+  const navigator={onLine:true,storage:{estimate:async()=>({...storageEstimate})}};
   if(locks)navigator.locks={request:async(name,options,callback)=>{
     lockCalls++;
     const previous=lockTail;
@@ -80,7 +81,13 @@ async function createHarness({locks=true}={}) {
     app:window.StoryspaceOfflinePlayback,elements,cache,video,
     get lockCalls(){return lockCalls},get maxActiveLocks(){return maxActiveLocks},
     get fetchCalls(){return fetchCalls},
-    setConfirm(value){confirmResult=value}
+    setConfirm(value){confirmResult=value},
+    setStorageEstimate(value){storageEstimate={...value}},
+    setEntryAge(url,timestamp){
+      const response=cache.entries.get(url);if(!response)throw new Error("Cannot date a missing cache entry");
+      const headers=new Headers(response.headers);headers.set("x-storyspace-cached-at",String(timestamp));
+      cache.entries.set(url,new MockResponse(response.body,{status:response.status,statusText:response.statusText,headers,type:response.type}));
+    }
   };
 }
 
@@ -129,11 +136,33 @@ async function createHarness({locks=true}={}) {
   assert.ok(h.lockCalls>=5,"all cache mutations should use the cross-tab lock");
   assert.equal(h.maxActiveLocks,1,"offline cache mutations must never overlap inside the test lock");
 
+  // Least-recently-used eviction removes only the oldest entry when one item is enough.
+  h.video.src="https://media.example.test/oldest.mp4";h.video.currentSrc=h.video.src;
+  await h.video.trigger("loadedmetadata");await button.trigger("click");
+  h.video.src="https://media.example.test/recent.mp4";h.video.currentSrc=h.video.src;
+  await h.video.trigger("loadedmetadata");await button.trigger("click");
+  const [oldestUrl,recentUrl]=[...h.cache.entries.keys()];
+  h.setEntryAge(oldestUrl,1);h.setEntryAge(recentUrl,Date.now());
+  h.setStorageEstimate({quota:120,usage:36});
+  h.video.src="https://media.example.test/newest.mp4";h.video.currentSrc=h.video.src;
+  await h.video.trigger("loadedmetadata");await button.trigger("click");
+  assert.equal(h.cache.entries.size,2,"quota recovery should keep the new video and the recent offline copy");
+  assert.equal(h.cache.entries.has(oldestUrl),false,"quota recovery should evict the least-recently-used copy first");
+  assert.equal(h.cache.entries.has(recentUrl),true,"quota recovery should preserve the more recently used copy");
+
+  // A video larger than the per-origin budget must not evict any existing copy.
+  const retainedBeforeOversize=[...h.cache.entries.keys()];
+  h.setStorageEstimate({quota:30,usage:0});
+  h.video.src="https://media.example.test/too-large-for-budget.mp4";h.video.currentSrc=h.video.src;
+  await h.video.trigger("loadedmetadata");await button.trigger("click");
+  assert.equal(h.cache.entries.size,retainedBeforeOversize.length,"an oversized offline save must preserve every existing copy");
+  for(const url of retainedBeforeOversize)assert.equal(h.cache.entries.has(url),true,"failed oversized save must not remove a retained offline copy");
+
   const legacy=await createHarness({locks:false});
   assert.equal(legacy.elements.get("playerOfflineToggle").disabled,true,"unsafe browsers should not be allowed to mutate offline storage");
   assert.match(legacy.elements.get("playerOfflineStatus").textContent,/Update this browser/);
   await legacy.elements.get("playerOfflineToggle").trigger("click");
   assert.equal(legacy.cache.entries.size,0,"unsupported browsers must fail closed for offline cache writes");
 
-  process.stdout.write("Storyspace offline player runtime tests passed: save, list, private URL redaction, per-item remove, cancel-safe clear-all, exclusive locks and unsupported-browser handling.\n");
+  process.stdout.write("Storyspace offline player runtime tests passed: save, list, private URL redaction, per-item remove, cancel-safe clear-all, exclusive locks, LRU eviction, oversize preservation and unsupported-browser handling.\n");
 })().catch(error=>{console.error(error);process.exitCode=1});

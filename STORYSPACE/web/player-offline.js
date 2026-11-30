@@ -111,7 +111,14 @@
     }
     let total=entries.reduce((sum,item)=>sum+item.bytes,0);
     entries.sort((a,b)=>a.savedAt-b.savedAt);
-    let free=Number.isFinite(quota)&&Number.isFinite(usage)?quota-usage:Infinity;
+    let free=Number.isFinite(quota)&&quota>0&&Number.isFinite(usage)?quota-usage:Infinity;
+    // Refuse a video that cannot fit by itself before evicting any existing offline copy.
+    if(requiredBytes>budget)throw new Error("This video is larger than the offline storage budget for this device. Keep your saved videos and free space or choose a smaller file.");
+    const reclaimForBudget=Math.max(0,total+requiredBytes-budget);
+    const reclaimForQuota=Number.isFinite(free)?Math.max(0,requiredBytes*1.15-free):0;
+    const requiredReclaim=Math.max(reclaimForBudget,reclaimForQuota);
+    const reclaimable=entries.reduce((sum,item)=>sum+item.bytes,0);
+    if(requiredReclaim>reclaimable)throw new Error("Device storage is full and existing offline videos cannot free enough space. Your saved videos were kept.");
     while(entries.length&&(total+requiredBytes>budget||free<requiredBytes*1.15)){
       const oldest=entries.shift();await cache.delete(oldest.request);total=Math.max(0,total-oldest.bytes);
       const next=await navigator.storage?.estimate?.().catch(()=>null);
