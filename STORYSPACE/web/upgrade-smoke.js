@@ -582,7 +582,7 @@ const responsiveStyles=read("styles.css"),responsivePlayer=read("player-settings
 if(!responsiveStyles.includes("@media(max-width:640px)"))throw Error("Browse filters need a compact mobile layout");
 if(!responsiveStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))"))throw Error("Browse controls must use a two-column mobile grid");
 if(!responsivePlayer.includes("@media(max-width:620px)"))throw Error("Player settings need a mobile layout");
-if(!responsivePlayer.includes(".player-offline-status{grid-column:1/-1}"))throw Error("Offline status must span the mobile player controls");
+if(!responsivePlayer.includes(".player-volume-control,.player-settings-note,.player-offline-status,.player-offline-library-status{grid-column:1/-1}"))throw Error("Offline status and library summary must span the mobile player controls");
 
 // Personalized search ranking is deterministic and responds to history, recency and completion.
 const vm=require("node:vm"),rankingStart=a.indexOf("function currentDaypart(){"),rankingEnd=a.indexOf("function recordInterest(",rankingStart);
