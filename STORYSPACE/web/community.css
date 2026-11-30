@@ -85,3 +85,5 @@
  .ss-admin-review-header{align-items:flex-start;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){.ss-community-profile-actions button{transition:none!important}}
+
+.ss-admin-audit-item{border-left:2px solid #9dc5ff55}.ss-admin-audit-item p{overflow-wrap:anywhere;color:#c9d8eb;font-variant-numeric:tabular-nums}
