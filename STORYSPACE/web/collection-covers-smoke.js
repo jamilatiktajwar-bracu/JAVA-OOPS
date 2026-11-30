@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict");
+const covers=require("./collection-covers.js");
+assert.deepEqual(covers.styles,["mosaic","spotlight","triptych","minimal"]);
+assert.equal(covers.normalize("mosaic"),"mosaic");
+assert.equal(covers.normalize("spotlight"),"spotlight");
+assert.equal(covers.normalize("triptych"),"triptych");
+assert.equal(covers.normalize("minimal"),"minimal");
+assert.equal(covers.normalize(undefined),"mosaic","legacy backup fallback");
+assert.equal(covers.normalize("unknown"),"mosaic","invalid layout fallback");
+assert.equal(covers.imageLimit("mosaic"),4);
+assert.equal(covers.imageLimit("spotlight"),1,"spotlight poster limit");
+assert.equal(covers.imageLimit("triptych"),3,"triptych poster limit");
+assert.equal(covers.imageLimit("minimal"),0,"minimal icon-only layout");
+assert.equal(covers.imageLimit("invalid"),4,"invalid layout fallback");
+console.log("Storyspace collection cover tests passed: four layouts, legacy backup fallback, spotlight poster limit, triptych poster limit, minimal icon-only layout and invalid layout fallback.");

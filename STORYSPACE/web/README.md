@@ -266,3 +266,8 @@ My Universe can now be narrowed by save date: all time, the last 7 days, the las
 ### Pinned collections
 
 Collections can be pinned and filtered into a dedicated pinned-only view. Pinned shelves appear first while preserving their manual order, and arrow/drag reordering remains scoped to the same pin group. Pin state is saved in the active local profile and preserved by collection backup exports/imports; older backups default safely to unpinned. The pin filter exposes live pinned/total counts, an empty state, keyboard focus restoration and reduced-motion-aware styling. PWA shell cache v165 includes the helper and stylesheet.
+
+
+### Collection Cover Studio
+
+Each personal shelf can choose its own **Mosaic** (up to four posters), **Spotlight** (one featured poster), **Triptych** (three side-by-side posters), or **Minimal** (icon-only) cover. The layout can be selected while creating a collection or changed later from its detail view. Cover preferences are stored per local profile, preserved in collection backup exports/imports, and older backups safely default to Mosaic. PWA shell cache v166 includes the helper and cover layouts.

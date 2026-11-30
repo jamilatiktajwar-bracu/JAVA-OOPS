@@ -17,6 +17,7 @@
   let collectionSearchQuery = "";
   let pinnedOnly = false;
   const pinTools = window.StoryspaceCollectionPins;
+  const coverTools = window.StoryspaceCollectionCovers;
 
   function readCollections() {
     try {
@@ -35,6 +36,7 @@
           description: cleanDescription(item.description),
           theme: themes.includes(item.theme) ? item.theme : themes[index % themes.length],
           icon: validIcon(item.icon),
+          coverStyle: coverTools.normalize(item.coverStyle),
           pinned: item.pinned === true,
           sort: ["custom","title","recent","rating","year"].includes(item.sort) ? item.sort : "custom",
           createdAt: Math.max(0, Number(item.createdAt) || Date.now()),
@@ -73,6 +75,7 @@
         description: cleanDescription(item.description),
         theme: item.theme,
         icon: validIcon(item.icon),
+        coverStyle: coverTools.normalize(item.coverStyle),
         pinned: item.pinned === true,
         sort: item.sort || "custom",
         items: [...item.items]
@@ -113,6 +116,7 @@
         description: cleanDescription(item.description),
         theme: themes.includes(item.theme) ? item.theme : themes[index % themes.length],
         icon: validIcon(item.icon),
+        coverStyle: coverTools.normalize(item.coverStyle),
         pinned: item.pinned === true,
         sort: ["custom","title","recent","rating","year"].includes(item.sort) ? item.sort : "custom",
         items
@@ -135,7 +139,7 @@
         return;
       }
       if (collections.length >= MAX_COLLECTIONS) { skipped++; return; }
-      collections.push({id:newCollectionId(),name:item.name,description:item.description,theme:item.theme,icon:item.icon,pinned:item.pinned===true,sort:item.sort,createdAt:Date.now(),items:item.items});
+      collections.push({id:newCollectionId(),name:item.name,description:item.description,theme:item.theme,icon:item.icon,coverStyle:coverTools.normalize(item.coverStyle),pinned:item.pinned===true,sort:item.sort,createdAt:Date.now(),items:item.items});
       added++;
     });
     if (!added && !merged) return {ok:false,reason:"All collections were skipped because your shelves are full"};
@@ -213,9 +217,10 @@
       button.dataset.theme = collection.theme;
       button.setAttribute("aria-label", "Open collection " + collection.name + ", " + collection.items.length + " stories");
       const mosaic = document.createElement("span");
-      mosaic.className = "collection-mosaic";
-      const samples = collection.items.slice(0, 4).map(movieFor).filter(Boolean);
-      if (!samples.length) {
+      const coverStyle = coverTools.normalize(collection.coverStyle);
+      mosaic.className = "collection-mosaic collection-mosaic--" + coverStyle;
+      const samples = collection.items.slice(0, coverTools.imageLimit(coverStyle)).map(movieFor).filter(Boolean);
+      if (!samples.length || coverStyle === "minimal") {
         const mark = document.createElement("span");
         mark.className = "collection-mosaic-empty";
         mark.textContent = validIcon(collection.icon);
@@ -350,6 +355,8 @@
     $("collectionDetailTitle").textContent = collection.name;
     const detailIcon = $("collectionDetailIcon");
     if (detailIcon) detailIcon.textContent = validIcon(collection.icon);
+    const coverEditor = $("collectionCoverStyleEdit");
+    if (coverEditor) coverEditor.value = coverTools.normalize(collection.coverStyle);
     const detailDescription = $("collectionDetailDescription");
     if (detailDescription) { detailDescription.textContent = collection.description; detailDescription.hidden = !collection.description; }
     $("collectionDetailCount").textContent = collection.items.length + (collection.items.length === 1 ? " saved story" : " saved stories");
@@ -446,7 +453,7 @@
     renderCollectionDetail();
   }
 
-  function createCollection(name, theme, icon, description) {
+  function createCollection(name, theme, icon, description, coverStyle = "mosaic") {
     const clean = cleanName(name);
     if (!clean) return {ok:false, reason:"Enter a collection name"};
     if (collections.length >= MAX_COLLECTIONS) return {ok:false, reason:"You can create up to " + MAX_COLLECTIONS + " collections"};
@@ -454,7 +461,7 @@
     const id = typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
       : "collection-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-    const created={id,name:clean,description:cleanDescription(description),theme:themes.includes(theme)?theme:"violet",icon:validIcon(icon),sort:"custom",pinned:false,createdAt:Date.now(),items:[]};
+    const created={id,name:clean,description:cleanDescription(description),theme:themes.includes(theme)?theme:"violet",icon:validIcon(icon),coverStyle:coverTools.normalize(coverStyle),sort:"custom",pinned:false,createdAt:Date.now(),items:[]};
     collections.unshift(created);
     if(!saveCollections()){collections=collections.filter(item=>item.id!==id);render();return {ok:false,reason:"Could not save this collection on your device"}}
     render();
@@ -590,7 +597,7 @@
   });
   createForm?.addEventListener("submit", event => {
     event.preventDefault();
-    const result = createCollection(createName.value, $("collectionTheme").value, $("collectionIcon").value, $("collectionDescription").value);
+    const result = createCollection(createName.value, $("collectionTheme").value, $("collectionIcon").value, $("collectionDescription").value, $("collectionCoverStyle").value);
     $("collectionCreateStatus").textContent = result.ok ? "Collection created. Open a story to add it." : result.reason;
     if (result.ok) {
       createForm.reset();
@@ -678,6 +685,19 @@
     if (!collection) return;
     collection.sort = ["custom","title","recent","rating","year"].includes(event.target.value) ? event.target.value : "custom";
     saveCollections(); render();
+  });
+  $("collectionCoverStyleEdit")?.addEventListener("change", event => {
+    const collection = collections.find(item => item.id === activeCollectionId);
+    if (!collection) return;
+    const previous = coverTools.normalize(collection.coverStyle);
+    collection.coverStyle = coverTools.normalize(event.target.value);
+    if (!saveCollections()) {
+      collection.coverStyle = previous;
+      event.target.value = previous;
+      return;
+    }
+    renderCollectionGrid();
+    if (typeof showToast === "function") showToast("Cover layout updated");
   });
   $("collectionRename")?.addEventListener("click", () => {
     const collection = collections.find(item => item.id === activeCollectionId);

@@ -854,3 +854,16 @@ for(const token of ["pinned","summarize","stable","toggle","reorder","cross-grou
 for(const token of ["legacy backups","stable pinned-first order","toggle pin","cross-group reorder","pinned-only view","pin counts"])if(!collectionPinsRuntime.includes(token))throw Error("Collection pin regression coverage missing: "+token);
 for(const token of [".collection-shelf-pin","[aria-pressed=\"true\"]",".collection-pinned-empty","focus-visible","prefers-reduced-motion"])if(!collectionPinsStyles.includes(token))throw Error("Collection pin responsive/accessibility styles missing: "+token);
 if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<165)throw Error("Collection pins must invalidate the PWA shell cache");
+
+
+// Collection cover personalization: per-shelf persistence, editor and backup compatibility.
+const collectionCoversSource=read("collection-covers.js");
+const collectionCoversRuntime=read("collection-covers-smoke.js");
+const collectionCoverStyles=read("collections.css");
+if(!h.includes('id="collectionCoverStyle"')||!h.includes('id="collectionCoverStyleEdit"'))throw Error("Collection cover creation and edit controls are missing");
+if(!h.includes('<script src="collection-covers.js"></script>')||h.indexOf("collection-covers.js")>h.indexOf("collections.js")||!sw.includes('"./collection-covers.js"'))throw Error("Collection cover helper must load before collections and be cached offline");
+for(const token of ["coverStyle: coverTools.normalize(item.coverStyle)","coverTools.imageLimit(coverStyle)","collectionCoverStyleEdit","$(\"collectionCoverStyle\").value","coverStyle:coverTools.normalize(coverStyle)"])if(!collections.includes(token))throw Error("Collection cover style persistence/render/edit missing: "+token);
+for(const token of ["mosaic","spotlight","triptych","minimal","imageLimit","normalize"])if(!collectionCoversSource.includes(token))throw Error("Collection cover helper missing layout behavior: "+token);
+for(const token of ["legacy backup fallback","spotlight poster limit","triptych poster limit","minimal icon-only layout","invalid layout fallback"])if(!collectionCoversRuntime.includes(token))throw Error("Collection cover regression test missing: "+token);
+for(const token of [".collection-mosaic--spotlight",".collection-mosaic--triptych",".collection-mosaic--minimal",".collection-cover-customizer","focus-visible","prefers-reduced-motion"])if(!collectionCoverStyles.includes(token))throw Error("Collection cover styling/accessibility missing: "+token);
+if(Number((sw.match(/storyspace-shell-v(\d+)/)||[])[1]||0)<166)throw Error("Collection cover layouts must invalidate PWA shell cache");
