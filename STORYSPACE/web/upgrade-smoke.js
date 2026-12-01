@@ -131,7 +131,8 @@ if(!sw.includes(((sw.match(/storyspace-shell-v\d+/)||[])[0]||"")))throw Error("D
 
 // Watch Later and Resume Hub controls, modules and offline assets
 for(const id of ["watchLaterOpen","watchLaterCount","storyspaceWatchLater","watchLaterClose","watchLaterList","resumeHub","resumeHubClose","resumeHubList"])if(!h.includes('id="'+id+'"'))throw Error("Missing personal list/hub interface: "+id);
-for(const asset of ["watch-later.js","watch-later.css","resume-hub.js","resume-hub.css"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Missing Watch Later/Resume Hub asset: "+asset);
+for(const asset of ["watch-later.js","resume-hub.js"])if(!h.includes(asset)||!sw.includes("./"+asset))throw Error("Missing Watch Later/Resume Hub script: "+asset);
+for(const asset of ["watch-later","resume-hub"])if(!c.includes("."+asset+"-"))throw Error("Missing Watch Later/Resume Hub stylesheet rules: "+asset);
 for(const token of ["storyspace.watchLater.v1.","profileKey()","MAX","watchLaterCount","storyspace:profile-updated","toggle(id)","watchLaterOpen"])if(!read("watch-later.js").includes(token))throw Error("Watch Later persistence/control missing: "+token);
 for(const token of ["storyspace.resumePoints","resumeHubList","resumeHubClose","Clear progress","refreshContinueRow","storyspaceResumeHub"])if(!read("resume-hub.js").includes(token))throw Error("Resume Hub behavior missing: "+token);
 if(!e.includes("watch-later")||!e.includes("storyspaceWatchLater.toggle"))throw Error("Discovery Studio Watch Later actions missing");
