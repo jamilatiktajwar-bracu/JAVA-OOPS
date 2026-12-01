@@ -16,6 +16,9 @@ const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(r=>
 const missingHtml=refs.filter(ref=>!fs.existsSync(path.join(root,localRef(ref))));
 if(missingHtml.length)throw Error("Missing local HTML assets: "+missingHtml.join(", "));
 const shell=[...sw.matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]);
+const cacheableRefs=refs.map(localRef).filter(ref=>/\.(?:css|js)$/.test(ref));
+const missingPrecache=cacheableRefs.filter(ref=>!shell.includes(ref));
+if(missingPrecache.length)throw Error("HTML styles/scripts missing from PWA shell cache: "+missingPrecache.join(", "));
 const missingShell=shell.filter(ref=>!fs.existsSync(path.join(root,ref)));
 if(missingShell.length)throw Error("Missing service-worker shell assets: "+missingShell.join(", "));
 const scripts=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]),counts={};
