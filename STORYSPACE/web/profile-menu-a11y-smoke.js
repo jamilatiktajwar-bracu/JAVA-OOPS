@@ -1,0 +1,97 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const read = name => fs.readFileSync(path.join(__dirname, name), "utf8");
+const runtime = read("profile-menu-a11y.js");
+const html = read("index.html");
+const sw = read("sw.js");
+assert.ok(html.indexOf('<script src="app.js"></script>') < html.indexOf('<script src="profile-menu-a11y.js"></script>'), "profile menu keyboard layer must load after the application controller");
+assert.match(html, /id="profileMenu" role="menu"/, "profile panel must retain its menu semantics");
+assert.ok(sw.includes('"./profile-menu-a11y.js"'), "PWA shell must cache the profile menu keyboard layer");
+for (const token of ['"ArrowDown"', '"ArrowUp"', '"Home"', '"End"', 'event.key === "Tab"', 'event.key === "Tab"']) {
+  assert.ok(runtime.includes(token), "keyboard behavior missing: " + token);
+}
+
+const listeners = {};
+const docListeners = {};
+const active = { value: null };
+function makeItem(name, hidden = false) {
+  return {
+    name, hidden, attrs: {}, tabIndex: -1,
+    setAttribute(key, value) { this.attrs[key] = String(value); },
+    getAttribute(key) { return this.attrs[key] ?? null; },
+    focus() { active.value = this; },
+    closest(selector) { return selector === "button" ? this : null; }
+  };
+}
+const first = makeItem("first"), second = makeItem("second"), hidden = makeItem("hidden", true), third = makeItem("third");
+const items = [first, second, hidden, third];
+const menu = {
+  hidden: true, dataset: {}, attrs: {},
+  classList: {
+    open: false,
+    contains(name) { return name === "open" && this.open; }
+  },
+  setAttribute(key, value) { this.attrs[key] = String(value); },
+  querySelectorAll() { return items; },
+  contains(target) { return items.includes(target); },
+  addEventListener(type, fn) { listeners["menu:" + type] = fn; }
+};
+const trigger = {
+  attrs: {},
+  setAttribute(key, value) { this.attrs[key] = String(value); },
+  contains(target) { return target === this; },
+  addEventListener(type, fn) { listeners["trigger:" + type] = fn; },
+  click() {
+    menu.classList.open = !menu.classList.open;
+    menu.hidden = !menu.classList.open;
+    listeners["trigger:click"]?.();
+  }
+};
+const document = {
+  getElementById(id) { return id === "profileMenu" ? menu : trigger; },
+  addEventListener(type, fn) { (docListeners[type] ||= []).push(fn); }
+};
+vm.runInNewContext(runtime, { document }, { filename: "profile-menu-a11y.js" });
+assert.equal(first.attrs.role, "menuitem");
+assert.equal(first.tabIndex, -1);
+trigger.click();
+assert.equal(menu.hidden, false, "trigger should open the menu");
+assert.equal(active.value, first, "opening should focus the first available menu item");
+assert.equal(first.tabIndex, 0);
+assert.equal(hidden.tabIndex, -1, "hidden menu items must not enter the roving tab order");
+
+function key(target, keyName, shiftKey = false) {
+  let prevented = false;
+  listeners["menu:keydown"]({
+    target, key: keyName, shiftKey,
+    preventDefault() { prevented = true; }
+  });
+  return prevented;
+}
+assert.equal(key(first, "ArrowDown"), true);
+assert.equal(active.value, second, "ArrowDown should advance focus");
+assert.equal(key(second, "ArrowDown"), true);
+assert.equal(active.value, third, "hidden items must be skipped");
+assert.equal(key(third, "ArrowDown"), true);
+assert.equal(active.value, first, "ArrowDown should wrap to the first item");
+assert.equal(key(first, "ArrowUp"), true);
+assert.equal(active.value, third, "ArrowUp should wrap to the last item");
+assert.equal(key(third, "Home"), true);
+assert.equal(active.value, first, "Home should focus the first item");
+assert.equal(key(first, "End"), true);
+assert.equal(active.value, third, "End should focus the last item");
+
+key(third, "Tab", true);
+assert.equal(menu.hidden, true, "Shift+Tab should close the menu before returning to its trigger");
+assert.ok(items.every(item => item.tabIndex === -1), "closed menu items must be removed from the tab order");
+
+trigger.click();
+const outside = { closest() { return null; } };
+docListeners.focusin[0]({ target: outside });
+assert.equal(menu.hidden, true, "moving focus outside should close the menu");
+assert.ok(items.every(item => item.tabIndex === -1), "focus dismissal must reset roving tab stops");
+console.log("Storyspace profile menu accessibility tests passed: roving focus, Arrow/Home/End navigation, hidden-item skipping, Shift+Tab dismissal and outside-focus closure.");

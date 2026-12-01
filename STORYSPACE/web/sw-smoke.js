@@ -16,6 +16,7 @@ const vm=require("node:vm");
   };
   const source=fs.readFileSync(path.join(__dirname,"sw.js"),"utf8");
   const activeShell=source.match(/const SHELL_CACHE = "([^"]+)"/)?.[1];
+  assert.ok(source.includes('"./profile-menu-a11y.js"'),"profile menu keyboard support must be part of the offline shell");
   assert.ok(activeShell,"service worker must declare an active shell cache");
   names.push(activeShell);
   vm.runInNewContext(source,{self,caches,Promise,URL,Response,fetch:async()=>new Response("")},{filename:"sw.js"});

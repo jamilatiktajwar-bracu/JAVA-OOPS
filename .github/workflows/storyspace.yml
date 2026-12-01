@@ -58,6 +58,8 @@ jobs:
           node --check STORYSPACE/web/mobile-swipe-tools.js
           node --check STORYSPACE/web/mobile-swipe-tools-smoke.js
           node --check STORYSPACE/web/mobile-bottom-nav.js
+          node --check STORYSPACE/web/profile-menu-a11y.js
+          node --check STORYSPACE/web/profile-menu-a11y-smoke.js
           node --check STORYSPACE/web/discovery-performance.js
           node --check STORYSPACE/web/discovery-performance-smoke.js
           node --check STORYSPACE/web/discovery-presets-tools.js
@@ -158,6 +160,7 @@ jobs:
           node STORYSPACE/web/library-intelligence-smoke.js
           node STORYSPACE/web/social-discovery-smoke.js
           node STORYSPACE/web/mobile-swipe-tools-smoke.js
+          node STORYSPACE/web/profile-menu-a11y-smoke.js
           node STORYSPACE/web/creator-console-smoke.js
           node STORYSPACE/web/discovery-studio-plus-smoke.js
           node --check STORYSPACE/home-media/server.mjs
