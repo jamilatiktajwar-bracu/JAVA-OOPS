@@ -23,7 +23,7 @@
     if(!budgetSelect||!runtimeLabel||!formatLabel||!budgetHint||!playFit)return;
     if(budgetSelect.dataset.ready!=="true"){budgetSelect.value=String(sessionBudget);budgetSelect.dataset.ready="true";}
     const rows=queue.map(entry=>get(entry.id)).filter(Boolean),summary=insights.summarize(rows,sessionBudget);
-    runtimeLabel.textContent=summary.knownCount?insights.formatMinutes(summary.totalMinutes)+" estimated":"Runtime unavailable";
+    runtimeLabel.textContent=summary.knownCount?insights.formatMinutes(summary.totalMinutes)+" estimated"+(summary.unknownCount?" · "+summary.unknownCount+" unknown":""):"Runtime unavailable";
     formatLabel.textContent=[summary.films?summary.films+" films":null,summary.series?summary.series+" series":null,summary.other?summary.other+" other":null].filter(Boolean).join(" · ")||"No titles yet";
     budgetSelect.disabled=!rows.length;
     if(summary.budget){
