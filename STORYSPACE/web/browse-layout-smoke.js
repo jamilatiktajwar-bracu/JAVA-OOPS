@@ -67,4 +67,8 @@ assert.ok(responsiveCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))"
 assert.ok(responsiveCss.includes("aspect-ratio:4/3"),"mobile Browse cards should have a taller readable ratio");
 assert.ok(responsiveCss.includes("width:40px;height:40px;min-width:40px;min-height:40px"),"small-screen quick actions should meet a 40px touch target");
 assert.ok(responsiveCss.includes("@media(max-width:420px) and (hover:none)"),"larger quick actions should only apply to narrow touch devices");
+const visualCss=fs.readFileSync(path.join(__dirname,"browse-visual-refinement.css"),"utf8");
+assert.ok(visualCss.includes(":focus-within"),"Browse cards should expose visible keyboard focus");
+assert.ok(visualCss.includes("@media(hover:hover) and (pointer:fine)"),"poster hover motion should be limited to precise pointer devices");
+assert.ok(visualCss.includes("prefers-reduced-motion:reduce"),"Browse poster motion should respect reduced-motion preferences");
 process.stdout.write("Storyspace browse-layout tests passed: default, toggle, ARIA state, persistence, restore and tab sync.\n");

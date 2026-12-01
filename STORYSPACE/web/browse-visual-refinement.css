@@ -1,0 +1,17 @@
+/* Browse card refinement: stronger hierarchy, resilient hover and visible focus. */
+.movie-grid .movie-card{isolation:isolate;contain:layout paint}
+.movie-grid .movie-card .movie-poster-image{transition:transform .32s cubic-bezier(.2,.7,.2,1),filter .25s ease}
+.movie-grid .movie-card .card-shade{pointer-events:none}
+.movie-grid .movie-card :is(.card-title,.movie-card-title){text-wrap:balance;overflow-wrap:anywhere}
+.movie-grid .movie-card :is(.card-actions,.mini-action){z-index:2}
+.movie-grid .movie-card:focus-within{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){
+  .movie-grid .movie-card:hover .movie-poster-image{transform:scale(1.035);filter:saturate(1.06)}
+}
+@media(max-width:640px){
+  .movie-grid .movie-card .movie-poster-image{transform:none!important;filter:none!important}
+  .movie-grid .movie-card:focus-within{outline-offset:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  .movie-grid .movie-card .movie-poster-image{transition:none!important}
+}

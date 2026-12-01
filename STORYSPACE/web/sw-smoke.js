@@ -7,7 +7,7 @@ const vm=require("node:vm");
 (async()=>{
   const listeners=new Map(),deleted=[];
   let claimed=false,skippedWaiting=false;
-  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-shell-v214","storyspace-shell-v215","storyspace-shell-v216","storyspace-shell-v217","storyspace-shell-v218","storyspace-shell-v219","storyspace-shell-v220","storyspace-shell-v221","storyspace-shell-v222","storyspace-shell-v223","storyspace-shell-v224","storyspace-shell-v225","storyspace-shell-v226","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
+  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-shell-v214","storyspace-shell-v215","storyspace-shell-v216","storyspace-shell-v217","storyspace-shell-v218","storyspace-shell-v219","storyspace-shell-v220","storyspace-shell-v221","storyspace-shell-v222","storyspace-shell-v223","storyspace-shell-v224","storyspace-shell-v225","storyspace-shell-v226","storyspace-shell-v227","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
   const caches={keys:async()=>[...names],delete:async name=>{deleted.push(name);return true}};
   const self={
     addEventListener:(type,listener)=>listeners.set(type,listener),
@@ -19,6 +19,7 @@ const vm=require("node:vm");
   assert.ok(source.includes('"./player-timeline-tools.js"'),"player timeline helpers must be part of the offline shell");
   assert.ok(source.includes('"./profile-menu-a11y.js"'),"profile menu keyboard support must be part of the offline shell");
   assert.ok(source.includes('"./player-mobile-comfort.css"'),"mobile player ergonomics must be part of the offline shell");
+  assert.ok(source.includes('"./browse-visual-refinement.css"'),"Browse visual refinements must be part of the offline shell");
   const index=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
   assert.ok(index.includes('href="player-mobile-comfort.css"'),"mobile player ergonomics stylesheet must be linked");
   const mobileCss=fs.readFileSync(path.join(__dirname,"player-mobile-comfort.css"),"utf8");
