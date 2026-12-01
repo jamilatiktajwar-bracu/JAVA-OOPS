@@ -1086,7 +1086,7 @@ const mobileShellCss=read("mobile-bottom-nav.css"),queueShellJs=read("player-que
 for(const token of ["footerVisible","IntersectionObserver","inputFocused","button.tabIndex=show?0:-1"])if(!polishSource.includes(token))throw Error("Mobile Back-to-Top collision handling missing: "+token);
 for(const token of ["footerVisible=false","inputFocused=false","shouldShowBackToTop"])if(!coreMobileTools.includes(token))throw Error("Mobile Back-to-Top state model missing: "+token);
 if(!coreMobileTests.includes("hide while footer is visible")||!coreMobileTests.includes("hide while an input is focused"))throw Error("Mobile Back-to-Top collision regression tests missing");
-for(const token of ["footer{padding:38px 4%","grid-template-columns:repeat(2,minmax(0,1fr))","calc(84px + env(safe-area-inset-bottom))","landscape"])if(!mobileShellCss.includes(token))throw Error("Mobile footer/navigation safe-area layout missing: "+token);
+for(const token of [".app-shell>footer{padding:38px 4%","grid-template-columns:repeat(2,minmax(0,1fr))","calc(84px + env(safe-area-inset-bottom))","landscape"])if(!mobileShellCss.includes(token))throw Error("Mobile footer/navigation safe-area layout missing: "+token);
 for(const token of ['aria-controls="storyspaceQueue"','role="region" aria-labelledby="queuePanelTitle"','aria-controls="profileMenu"'])if(!h.includes(token))throw Error("Mobile/queue accessibility markup missing: "+token);
 for(const token of ["Open Smart Queue, ","event.key==="Escape""])if(!queueShellJs.includes(token))throw Error("Smart Queue dock accessibility or Escape behavior missing: "+token);
 if(!h.includes('<nav class="footer-links" aria-label="Footer navigation">'))throw Error("Footer navigation landmark is missing");
