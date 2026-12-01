@@ -28,7 +28,7 @@ video.addEventListener("ended",()=>{clearTimeout(stallRecoveryTimer);stalledAt=0
 video.addEventListener("emptied",()=>{clearTimeout(stallRecoveryTimer);stalledAt=0;if(recovering){recoveryId++;stopRecovery()}hide()});
 video.addEventListener("error",()=>{stopRecovery();clearTimeout(waitingTimer);const code=video.error?.code;const reason=code===2?"Network interrupted":code===3?"Video decoding failed":code===4?"This video format or source is unavailable":"Playback could not continue";show((video.dataset.demoStream==="1"?"Sample stream unavailable · ":"")+reason+" · Use Retry playback to try again.",true)});
 window.addEventListener("offline",()=>{if(active())show("You’re offline · Playback will resume when connection returns")});
-window.addEventListener("online",()=>{if(active()){recover({resume:true,autoplay:true})}});
+window.addEventListener("online",()=>{if(active()&&(stalledAt>0||video.error)&&video.readyState<3){recover({resume:true,autoplay:true})}});
 const retry=document.getElementById("playerRetry");
 retry?.addEventListener("click",()=>recover({resume:true,autoplay:true}));
 retryAction?.addEventListener("click",()=>recover({resume:true,autoplay:true}));

@@ -92,6 +92,11 @@ async function createHarness({locks=true}={}) {
 }
 
 (async()=>{
+  // A restored connection must not reload an actively playing, healthy video.
+  const resilienceSource=fs.readFileSync(path.join(__dirname,"player-resilience.js"),"utf8");
+  assert.match(resilienceSource,/online[\s\S]*?active\(\)\s*&&\s*\(stalledAt>0\|\|video\.error\)\s*&&\s*video\.readyState<3/,"online recovery must only restart a stalled or errored video");
+  assert.doesNotMatch(resilienceSource,/online[\s\S]*?if\(active\(\)\)\{recover\(/,"online event must not interrupt healthy playback");
+
   const h=await createHarness();
   const button=h.elements.get("playerOfflineToggle");
   const clear=h.elements.get("playerOfflineClearAll");
