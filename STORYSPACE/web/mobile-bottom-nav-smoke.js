@@ -1,0 +1,141 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+class FakeElement {
+  constructor(name, dataset = {}) {
+    this.name = name;
+    this.dataset = dataset;
+    this.attributes = {};
+    this.listeners = new Map();
+    this.children = [];
+    this.value = "";
+    this.hidden = false;
+    this.tabIndex = 0;
+    this.classList = {
+      values: new Set(),
+      add: value => this.classList.values.add(value),
+      remove: value => this.classList.values.delete(value),
+      contains: value => this.classList.values.has(value),
+      toggle: (value, force) => {
+        const enabled = force === undefined ? !this.classList.values.has(value) : !!force;
+        if (enabled) this.classList.values.add(value);
+        else this.classList.values.delete(value);
+        return enabled;
+      }
+    };
+  }
+  addEventListener(type, callback) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(callback);
+  }
+  dispatch(type, props = {}) {
+    const event = { type, target: this, preventDefault() { this.defaultPrevented = true; }, ...props };
+    for (const callback of this.listeners.get(type) || []) callback(event);
+    return event;
+  }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] ?? null; }
+  removeAttribute(name) { delete this.attributes[name]; }
+  closest(selector) {
+    if (selector === "button" && this.isButton) return this;
+    if (selector === '.profile-wrap' || selector === '[data-mobile-action="profile"]') return null;
+    return null;
+  }
+  contains(target) { return this === target || this.children.includes(target); }
+  querySelectorAll(selector) {
+    if (selector === "[data-mobile-view]") return this.children.filter(child => child.dataset.mobileView);
+    if (selector === "button:not([disabled])") return this.children.filter(child => child.isButton && !child.disabled);
+    return [];
+  }
+  querySelector(selector) {
+    if (selector === '[data-mobile-action="search"]') return this.children.find(child => child.dataset.mobileAction === "search") || null;
+    if (selector === '[data-mobile-action="profile"]') return this.children.find(child => child.dataset.mobileAction === "profile") || null;
+    return null;
+  }
+  focus() { document.activeElement = this; this.dispatch("focus"); }
+  blur() { if (document.activeElement === this) document.activeElement = null; this.dispatch("blur"); }
+  click() {
+    if (this === searchToggle) searchBox.classList.toggle("open");
+    this.dispatch("click");
+  }
+}
+
+const pendingTimers = [];
+const docListeners = new Map();
+const document = {
+  activeElement: null,
+  body: new FakeElement("body"),
+  addEventListener(type, callback) {
+    if (!docListeners.has(type)) docListeners.set(type, []);
+    docListeners.get(type).push(callback);
+  },
+  getElementById(id) { return ({ mobileBottomNav: nav, profileMenu, profileButton, searchInput, searchBox })[id] || null; },
+  querySelector(selector) { return selector === ".search-toggle" ? searchToggle : null; }
+};
+const window = { StoryspaceMobileSwipeTools: null, setTimeout(callback) { pendingTimers.push(callback); } };
+const nav = new FakeElement("mobileBottomNav");
+nav.isNav = true;
+nav.contains = target => nav.children.includes(target);
+const discover = new FakeElement("discover", { mobileView: "home" });
+discover.isButton = true;
+const mobileSearch = new FakeElement("mobileSearch", { mobileAction: "search" });
+mobileSearch.isButton = true;
+const library = new FakeElement("library", { mobileView: "mylist" });
+library.isButton = true;
+const continueButton = new FakeElement("continue", { mobileView: "continue" });
+continueButton.isButton = true;
+const profileNav = new FakeElement("profileNav", { mobileAction: "profile" });
+profileNav.isButton = true;
+nav.children = [discover, mobileSearch, library, continueButton, profileNav];
+const searchBox = new FakeElement("searchBox");
+const searchInput = new FakeElement("searchInput");
+const searchToggle = new FakeElement("searchToggle");
+const profileMenu = new FakeElement("profileMenu");
+const profileButton = new FakeElement("profileButton");
+profileButton.click = function () {
+  profileMenu.classList.toggle("open");
+  profileMenu.hidden = !profileMenu.classList.contains("open");
+  this.dispatch("click");
+};
+
+const source = fs.readFileSync(path.join(__dirname, "mobile-bottom-nav.js"), "utf8");
+vm.runInNewContext(source, { window, document }, { filename: "mobile-bottom-nav.js" });
+const emitDocument = (type, props = {}) => {
+  for (const callback of docListeners.get(type) || []) callback({ type, target: props.target || new FakeElement("outside"), ...props });
+};
+const clickMobileSearch = () => nav.dispatch("click", { target: mobileSearch });
+
+assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "search starts collapsed");
+assert.equal(mobileSearch.getAttribute("aria-pressed"), "false", "search starts unpressed");
+clickMobileSearch();
+assert.equal(searchBox.classList.contains("open"), true, "mobile Search opens the shared search box");
+assert.equal(mobileSearch.getAttribute("aria-expanded"), "true", "mobile Search announces its expanded state");
+assert.equal(mobileSearch.getAttribute("aria-pressed"), "true", "mobile Search announces its pressed state");
+assert.equal(mobileSearch.getAttribute("aria-current"), "page", "open search is the active mobile destination");
+clickMobileSearch();
+assert.equal(searchBox.classList.contains("open"), false, "second mobile Search press closes the search box");
+assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "closed search resets expanded state");
+assert.equal(mobileSearch.getAttribute("aria-pressed"), "false", "closed search resets pressed state");
+assert.equal(discover.getAttribute("aria-current"), "page", "closing an empty search restores the current view");
+
+searchToggle.click();
+assert.equal(mobileSearch.getAttribute("aria-expanded"), "true", "desktop search toggle synchronizes mobile expanded state");
+searchToggle.click();
+assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "desktop search close synchronizes mobile expanded state");
+
+searchInput.value = "star";
+emitDocument("storyspace:view-changed", { detail: { view: "search" } });
+assert.equal(mobileSearch.getAttribute("aria-current"), "page", "search results remain the active destination while a query exists");
+assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "results do not falsely announce the search panel as open");
+searchBox.classList.remove("open");
+searchInput.value = "";
+searchInput.dispatch("keydown", { key: "Escape" });
+assert.equal(mobileSearch.getAttribute("aria-current"), null, "clearing a dismissed search removes its active state");
+
+emitDocument("storyspace:view-changed", { detail: { view: "mylist" } });
+assert.equal(library.getAttribute("aria-current"), "page", "view changes update the active mobile destination");
+assert.equal(window.StoryspaceMobileNavigation.currentView, "mylist", "navigation exposes the latest non-search view");
+console.log("Storyspace mobile navigation tests passed: search toggle symmetry, desktop/mobile ARIA synchronization, query state, Escape cleanup and view changes.");

@@ -58,6 +58,8 @@ jobs:
           node --check STORYSPACE/web/mobile-swipe-tools.js
           node --check STORYSPACE/web/mobile-swipe-tools-smoke.js
           node --check STORYSPACE/web/mobile-bottom-nav.js
+          node --check STORYSPACE/web/mobile-bottom-nav-smoke.js
+          node STORYSPACE/web/mobile-bottom-nav-smoke.js
           node --check STORYSPACE/web/profile-menu-a11y.js
           node --check STORYSPACE/web/profile-menu-a11y-smoke.js
           node --check STORYSPACE/web/discovery-performance.js

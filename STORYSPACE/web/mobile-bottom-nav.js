@@ -2,66 +2,103 @@
   "use strict";
   const nav = document.getElementById("mobileBottomNav");
   if (!nav) return;
+
   const viewButtons = [...nav.querySelectorAll("[data-mobile-view]")];
   const searchButton = nav.querySelector('[data-mobile-action="search"]');
   const profileButton = nav.querySelector('[data-mobile-action="profile"]');
   const profileMenu = document.getElementById("profileMenu");
   const profileTrigger = document.getElementById("profileButton");
   const searchInput = document.getElementById("searchInput");
+  const searchBox = document.getElementById("searchBox");
+  const searchToggle = document.querySelector(".search-toggle");
   const swipeTools = window.StoryspaceMobileSwipeTools;
   const swipeRoutes = viewButtons.map(button => button.dataset.mobileView).filter(Boolean);
-  let swipeStart = null, currentView = "home";
+  let swipeStart = null;
+  let currentView = "home";
+
   function setActive(view) {
-    if(view!=="search"&&view!=="profile")currentView=view==="mood"?"home":view;
+    if (view !== "search" && view !== "profile") currentView = view === "mood" ? "home" : view;
     const activeView = view === "mood" ? "home" : view;
     viewButtons.forEach(button => {
-      const active = button.dataset.mobileView === activeView;
-      if (active) button.setAttribute("aria-current", "page");
+      if (button.dataset.mobileView === activeView) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
     if (view === "search") searchButton?.setAttribute("aria-current", "page");
     else searchButton?.removeAttribute("aria-current");
-    if(view==="profile")profileButton?.setAttribute("aria-current","page");
+    if (view === "profile") profileButton?.setAttribute("aria-current", "page");
     else profileButton?.removeAttribute("aria-current");
   }
+
+  function searchIsOpen() {
+    return !!searchBox?.classList.contains("open");
+  }
+
+  function syncSearchState() {
+    const open = searchIsOpen();
+    const hasQuery = !!searchInput?.value.trim();
+    searchButton?.setAttribute("aria-expanded", String(open));
+    searchButton?.setAttribute("aria-pressed", String(open));
+    if (open || hasQuery) setActive("search");
+    else setActive(currentView === "search" ? "home" : currentView);
+  }
+
   function goToView(view) {
-    currentView=view==="mood"?"home":view;document.body.classList.remove("mobile-search-focused");
-    if(document.activeElement===searchInput)searchInput.blur();
+    currentView = view === "mood" ? "home" : view;
+    document.body.classList.remove("mobile-search-focused");
+    if (document.activeElement === searchInput) searchInput.blur();
     const mainLink = document.querySelector('.nav-link[data-view="' + view + '"]');
     if (mainLink) mainLink.click();
     else if (typeof window.showView === "function") window.showView(view);
     setActive(view);
+    syncSearchState();
   }
-  if(swipeTools&&swipeRoutes.length>1){
-    document.addEventListener("touchstart",event=>{
-      const touch=event.changedTouches?.[0];if(!touch||!swipeTools.shouldTrack(event.target)){swipeStart=null;return}
-      swipeStart={x:touch.clientX,y:touch.clientY};
-    },{passive:true});
-    document.addEventListener("touchend",event=>{
-      if(!swipeStart)return;const touch=event.changedTouches?.[0],start=swipeStart;swipeStart=null;if(!touch)return;
-      const direction=swipeTools.direction(touch.clientX-start.x,touch.clientY-start.y);if(!direction)return;
-      const current=viewButtons.find(button=>button.getAttribute("aria-current")==="page")?.dataset.mobileView||"home";
-      const next=swipeTools.nextView(swipeRoutes,current,direction);if(next)goToView(next);
-    },{passive:true});
-    document.addEventListener("touchcancel",()=>{swipeStart=null},{passive:true});
+
+  if (swipeTools && swipeRoutes.length > 1) {
+    document.addEventListener("touchstart", event => {
+      const touch = event.changedTouches?.[0];
+      if (!touch || !swipeTools.shouldTrack(event.target)) {
+        swipeStart = null;
+        return;
+      }
+      swipeStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    document.addEventListener("touchend", event => {
+      if (!swipeStart) return;
+      const touch = event.changedTouches?.[0];
+      const start = swipeStart;
+      swipeStart = null;
+      if (!touch) return;
+      const direction = swipeTools.direction(touch.clientX - start.x, touch.clientY - start.y);
+      if (!direction) return;
+      const current = viewButtons.find(button => button.getAttribute("aria-current") === "page")?.dataset.mobileView || "home";
+      const next = swipeTools.nextView(swipeRoutes, current, direction);
+      if (next) goToView(next);
+    }, { passive: true });
+    document.addEventListener("touchcancel", () => { swipeStart = null; }, { passive: true });
   }
-  nav.addEventListener("keydown",event=>{
-    if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
-    const buttons=[...nav.querySelectorAll("button:not([disabled])")];
-    const current=buttons.indexOf(event.target.closest("button"));
-    if(current<0)return;
-    const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:(current+(event.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length;
+
+  nav.addEventListener("keydown", event => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const buttons = [...nav.querySelectorAll("button:not([disabled])")];
+    const current = buttons.indexOf(event.target.closest("button"));
+    if (current < 0) return;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
     event.preventDefault();
     buttons[next]?.focus();
   });
+
   nav.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button || !nav.contains(button)) return;
-    if (button.dataset.mobileView) { goToView(button.dataset.mobileView); return; }
+    if (button.dataset.mobileView) {
+      goToView(button.dataset.mobileView);
+      return;
+    }
     if (button.dataset.mobileAction === "search") {
-      const searchBox = document.getElementById("searchBox");
-      if (searchBox && !searchBox.classList.contains("open")) document.querySelector(".search-toggle")?.click();
-      setActive("search");searchInput?.focus();
+      // Reuse the primary search controller so both navigation surfaces behave identically.
+      searchToggle?.click();
+      syncSearchState();
+      if (searchIsOpen()) searchInput?.focus();
       return;
     }
     if (button.dataset.mobileAction === "profile") {
@@ -71,8 +108,29 @@
       button.setAttribute("aria-expanded", String(open));
     }
   });
+
+  searchToggle?.addEventListener("click", syncSearchState);
+  searchInput?.addEventListener("focus", () => {
+    document.body.classList.add("mobile-search-focused");
+    syncSearchState();
+  });
+  searchInput?.addEventListener("input", syncSearchState);
+  searchInput?.addEventListener("keydown", event => {
+    if (event.key === "Escape") syncSearchState();
+  });
+  searchInput?.addEventListener("blur", () => {
+    window.setTimeout(() => {
+      if (document.activeElement !== searchInput) {
+        document.body.classList.remove("mobile-search-focused");
+        syncSearchState();
+      }
+    }, 0);
+  });
+
   document.addEventListener("storyspace:view-changed", event => {
-    currentView=event.detail?.view||"home";setActive(currentView);
+    currentView = event.detail?.view || "home";
+    setActive(currentView);
+    syncSearchState();
     if (profileButton && !profileMenu?.classList.contains("open")) {
       profileButton.setAttribute("aria-pressed", "false");
       profileButton.setAttribute("aria-expanded", "false");
@@ -89,13 +147,14 @@
       profileButton?.setAttribute("aria-expanded", "false");
     }
   });
-  searchInput?.addEventListener("focus", () => {document.body.classList.add("mobile-search-focused");setActive("search");});
-  searchInput?.addEventListener("input",()=>{if(searchInput.value.trim())setActive("search");});
-  searchInput?.addEventListener("blur", () => {
-    window.setTimeout(() => {
-      if (document.activeElement !== searchInput) {document.body.classList.remove("mobile-search-focused");if(!searchInput.value.trim())setActive(currentView);}
-    }, 0);
-  });
+
   setActive("home");
-  window.StoryspaceMobileNavigation = Object.freeze({ setActive, goToView, get currentView(){return currentView;}, swipeRoutes:swipeRoutes.slice() });
+  syncSearchState();
+  window.StoryspaceMobileNavigation = Object.freeze({
+    setActive,
+    goToView,
+    syncSearchState,
+    get currentView() { return currentView; },
+    swipeRoutes: swipeRoutes.slice()
+  });
 })();
