@@ -45,6 +45,15 @@
     },{passive:true});
     document.addEventListener("touchcancel",()=>{swipeStart=null},{passive:true});
   }
+  nav.addEventListener("keydown",event=>{
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+    const buttons=[...nav.querySelectorAll("button:not([disabled])")];
+    const current=buttons.indexOf(event.target.closest("button"));
+    if(current<0)return;
+    const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:(current+(event.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length;
+    event.preventDefault();
+    buttons[next]?.focus();
+  });
   nav.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button || !nav.contains(button)) return;
