@@ -1,0 +1,142 @@
+/* My Universe responsive controls and thumb-safe bulk actions */
+@media(max-width:760px){
+  #mylistSection .universe-controls{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:stretch;
+    gap:9px;
+    padding:12px;
+    border:1px solid rgba(138,244,229,.14);
+    border-radius:15px;
+    background:linear-gradient(145deg,rgba(17,31,50,.82),rgba(9,17,30,.88));
+  }
+  #mylistSection .universe-controls>label{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-end;
+    min-width:0;
+    gap:5px;
+    color:#aabbd0;
+    font-size:10px;
+    font-weight:700;
+  }
+  #mylistSection .universe-controls>label select,
+  #mylistSection .universe-controls>label input{
+    width:100%;
+    max-width:none;
+    min-width:0;
+    min-height:44px;
+    padding:9px 10px;
+    border:1px solid rgba(255,255,255,.17);
+    border-radius:9px;
+    background:#0b1729;
+    color:#eef6ff;
+    font:inherit;
+    font-size:12px;
+  }
+  #mylistSection #universeSearchClear{
+    align-self:end;
+    min-width:0;
+    min-height:44px;
+    padding:8px 12px;
+  }
+  #mylistSection #universeCount{
+    grid-column:1/-1;
+    justify-self:end;
+    min-height:20px;
+    margin:0;
+    color:#8af4e5;
+    font-size:11px;
+    font-variant-numeric:tabular-nums;
+  }
+  #mylistSection #universeSelectToggle,
+  #mylistSection #universeBulkActions,
+  #mylistSection #universeCollectionAssign,
+  #mylistSection #universeLayoutToggle{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0;
+  }
+  #mylistSection #universeSelectToggle,
+  #mylistSection #universeLayoutToggle{
+    min-height:44px;
+    justify-content:center;
+  }
+  #mylistSection .universe-bulk-actions:not([hidden]){
+    position:sticky;
+    z-index:34;
+    bottom:calc(78px + env(safe-area-inset-bottom));
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin:4px 0 8px;
+    padding:10px;
+    border:1px solid rgba(138,244,229,.2);
+    border-radius:13px;
+    background:rgba(7,16,29,.97);
+    box-shadow:0 -8px 28px rgba(0,0,0,.3);
+    backdrop-filter:blur(16px);
+    max-height:min(42vh,320px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  #mylistSection .universe-bulk-actions button{
+    min-width:0;
+    min-height:44px;
+    padding:8px 7px;
+    font-size:10px;
+    line-height:1.3;
+    white-space:normal;
+    justify-content:center;
+  }
+  #mylistSection .universe-bulk-plus-status{
+    grid-column:1/-1;
+    margin:2px 0 0;
+    font-size:10px;
+    line-height:1.45;
+  }
+  #mylistSection #universeCollectionAssign:not([hidden]){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:end;
+    gap:8px;
+    padding:10px;
+    border:1px solid rgba(138,244,229,.16);
+    border-radius:12px;
+    background:rgba(255,255,255,.035);
+  }
+  #mylistSection #universeCollectionAssign label{
+    grid-column:1/-1;
+    color:#aabbd0;
+    font-size:10px;
+  }
+  #mylistSection #universeCollectionAssign select{
+    min-width:0;
+    min-height:44px;
+    width:100%;
+  }
+  #mylistSection #universeCollectionAssign button{
+    min-height:44px;
+    padding-inline:10px;
+    font-size:10px;
+  }
+  #mylistSection .movie-row.universe-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  #mylistSection .movie-row.universe-grid .movie-card{
+    min-width:0;
+    width:100%;
+    aspect-ratio:3/4;
+  }
+}
+@media(max-width:360px){
+  #mylistSection .universe-controls{gap:7px;padding:9px}
+  #mylistSection .universe-controls>label select,
+  #mylistSection .universe-controls>label input{font-size:11px;padding-inline:7px}
+  #mylistSection .universe-bulk-actions button{font-size:9px;padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  #mylistSection .universe-bulk-actions{scroll-behavior:auto}
+}
