@@ -20,4 +20,11 @@ assert.equal(tools.normalizeList(many).length,tools.MAX_PRESETS,"preset history 
 assert.equal(tools.removePreset(list,first.id).length,0,"remove should delete the requested preset");
 assert.match(tools.summarizeFilters(filters),/Sci-Fi.*Films.*13\+.*English.*2026.*newest/);
 assert.equal(tools.normalizePreset({id:"bad",name:"",query:"x"}),null,"invalid persisted entries must be discarded");
-process.stdout.write("Storyspace discovery preset tools passed: validation, profile isolation, normalization, stable updates, limits, filter labels and removal.\\n");
+const backup=tools.createBackup([first],3000),roundTrip=tools.parseBackup(JSON.stringify(backup));
+assert.equal(backup.schema,"storyspace-discovery-presets");assert.equal(backup.version,1);assert.equal(roundTrip.length,1,"backup export and import should round-trip");
+assert.equal(tools.parseBackup(JSON.stringify({...backup,version:2})),null,"unknown backup versions must be rejected");
+assert.equal(tools.parseBackup(JSON.stringify({...backup,presets:[{id:"bad",name:"",query:""}]})),null,"malformed imported presets must be rejected");
+assert.equal(tools.parseBackup(JSON.stringify({...backup,presets:many})),null,"oversized preset bundles must be rejected");
+const merged=tools.mergePresets([first],[tools.createPreset("SPACE NIGHT","imported signal",filters,"compact",5000)]);
+assert.equal(merged.length,1,"import should merge duplicate names instead of duplicating presets");assert.equal(merged[0].query,"imported signal","import should update the matching saved search");
+process.stdout.write("Storyspace discovery preset tools passed: validation, profile isolation, normalization, stable updates, limits, filter labels, removal and backup round-trip/import merge.\\n");

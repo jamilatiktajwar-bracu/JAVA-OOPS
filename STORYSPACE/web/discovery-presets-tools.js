@@ -42,5 +42,21 @@
     if(f.sort!=="recommended")labels.push("Sort: "+f.sort);
     return labels.length?labels.join(" · "):"No extra filters";
   }
-  window.StoryspaceDiscoveryPresetTools=Object.freeze({MAX_PRESETS,normalizeFilters,normalizePreset,normalizeList,createPreset,upsertPreset,removePreset,storageKey,summarizeFilters});
+  function createBackup(list,exportedAt=Date.now()){
+    return {schema:"storyspace-discovery-presets",version:1,exportedAt:Math.max(0,Number(exportedAt)||0),presets:normalizeList(list)};
+  }
+  function parseBackup(value){
+    let data=value;
+    if(typeof value==="string"){try{data=JSON.parse(value)}catch{return null}}
+    if(!data||typeof data!=="object"||data.schema!=="storyspace-discovery-presets"||data.version!==1||!Array.isArray(data.presets)||data.presets.length>MAX_PRESETS)return null;
+    const presets=data.presets.map(normalizePreset);
+    if(presets.some(item=>!item)||normalizeList(presets).length!==presets.length)return null;
+    return normalizeList(presets);
+  }
+  function mergePresets(existing,incoming){
+    const safeIncoming=Array.isArray(incoming)?incoming.map(normalizePreset):[];
+    if(safeIncoming.some(item=>!item))return normalizeList(existing);
+    return safeIncoming.reduce((rows,preset)=>upsertPreset(rows,preset),normalizeList(existing));
+  }
+  window.StoryspaceDiscoveryPresetTools=Object.freeze({MAX_PRESETS,normalizeFilters,normalizePreset,normalizeList,createPreset,upsertPreset,removePreset,storageKey,summarizeFilters,createBackup,parseBackup,mergePresets});
 })();

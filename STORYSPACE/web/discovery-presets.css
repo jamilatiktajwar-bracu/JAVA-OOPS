@@ -10,6 +10,9 @@
 .discovery-preset-form input{min-width:0;flex:1;height:38px;padding:0 12px;border:1px solid #ffffff1d;border-radius:9px;background:#0b1425;color:#edf7ff;font-size:11px}
 .discovery-preset-form button,.discovery-preset-actions button{min-height:36px;padding:0 12px;border:1px solid #8af4e54a;border-radius:9px;background:#8af4e510;color:#c9f9f1;font-size:10px;font-weight:750}
 .discovery-preset-form button:disabled{opacity:.42;cursor:not-allowed}
+.discovery-preset-tools{display:flex;gap:7px;margin:0 0 10px}
+.discovery-preset-tools button{min-height:30px;padding:0 10px;border:1px solid #8af4e534;border-radius:8px;background:#8af4e50b;color:#b9eee5;font-size:9px;font-weight:750}
+.discovery-preset-tools button:disabled{opacity:.4;cursor:not-allowed}
 .discovery-preset-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
 .discovery-preset-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px;border:1px solid #ffffff13;border-radius:10px;background:#ffffff05}
 .discovery-preset-copy{display:grid;gap:4px;min-width:0}
@@ -23,4 +26,4 @@
 #discoveryPresetStatus{min-height:14px;margin:8px 0 0;color:#8ea7bd;font-size:9px}
 #discoveryPresetStatus[data-state="success"]{color:#9df4d9}
 #discoveryPresetStatus[data-state="error"]{color:#ffb6af}
-@media(max-width:640px){.discovery-preset-form{flex-direction:column}.discovery-preset-form button{justify-content:center}.discovery-preset-card{align-items:flex-start;flex-direction:column}.discovery-preset-actions{width:100%}.discovery-preset-actions button{flex:1}}
+@media(max-width:640px){.discovery-preset-tools button{flex:1}.discovery-preset-form{flex-direction:column}.discovery-preset-form button{justify-content:center}.discovery-preset-card{align-items:flex-start;flex-direction:column}.discovery-preset-actions{width:100%}.discovery-preset-actions button{flex:1}}

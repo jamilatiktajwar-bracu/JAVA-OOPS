@@ -1070,10 +1070,10 @@ for(const token of ["publicStoryLimit=24","visibleTitles=titles.slice","catalogB
 
 /* Saved discovery presets: profile-scoped reusable searches and safe offline wiring. */
 const presetTools=read("discovery-presets-tools.js"),presetManager=read("discovery-presets.js"),presetCss=read("discovery-presets.css"),presetTests=read("discovery-presets-tools-smoke.js");
-for(const id of ["discoveryPresets","discoveryPresetForm","discoveryPresetName","discoveryPresetCount","discoveryPresetList","discoveryPresetStatus"])if(!h.includes('id="'+id+'"'))throw Error("Saved discovery preset interface missing: "+id);
-for(const token of ["StoryspaceDiscoveryPresetTools","normalizeList","createPreset","upsertPreset","removePreset","storageKey","MAX_PRESETS"])if(!presetTools.includes(token))throw Error("Saved discovery preset tools missing: "+token);
-for(const token of ["StoryspaceRatingBridge","searchInput.dispatchEvent","StoryspaceBrowseLayout","storyspace:account-updated","storyspace:view-changed"])if(!presetManager.includes(token))throw Error("Saved discovery preset behavior missing: "+token);
-for(const token of [".discovery-preset-card",".discovery-preset-actions",".discovery-presets-empty"])if(!presetCss.includes(token))throw Error("Saved discovery preset styling missing: "+token);
-if(!presetTests.includes("profile isolation")||!presetTests.includes("stable preset ID"))throw Error("Saved discovery preset regression checks missing");
+for(const id of ["discoveryPresets","discoveryPresetForm","discoveryPresetName","discoveryPresetCount","discoveryPresetList","discoveryPresetStatus","discoveryPresetExport","discoveryPresetImport","discoveryPresetFile"])if(!h.includes('id="'+id+'"'))throw Error("Saved discovery preset interface missing: "+id);
+for(const token of ["StoryspaceDiscoveryPresetTools","normalizeList","createPreset","upsertPreset","removePreset","storageKey","MAX_PRESETS","createBackup","parseBackup","mergePresets"])if(!presetTools.includes(token))throw Error("Saved discovery preset tools missing: "+token);
+for(const token of ["StoryspaceRatingBridge","searchInput.dispatchEvent","StoryspaceBrowseLayout","storyspace:account-updated","storyspace:view-changed","downloadBackup","importBackup"])if(!presetManager.includes(token))throw Error("Saved discovery preset behavior missing: "+token);
+for(const token of [".discovery-preset-card",".discovery-preset-actions",".discovery-presets-empty",".discovery-preset-tools"])if(!presetCss.includes(token))throw Error("Saved discovery preset styling missing: "+token);
+if(!presetTests.includes("profile isolation")||!presetTests.includes("stable preset ID")||!presetTests.includes("backup round-trip"))throw Error("Saved discovery preset regression checks missing");
 for(const asset of ["discovery-presets-tools.js","discovery-presets.js","discovery-presets.css"])if(!h.includes(asset)||!sw.includes('"./'+asset+'"'))throw Error("Saved discovery preset asset missing from page or PWA cache: "+asset);
-if(Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<187)throw Error("Saved discovery presets must invalidate PWA shell v187");
+if(Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<188)throw Error("Discovery preset backups must invalidate PWA shell v188");

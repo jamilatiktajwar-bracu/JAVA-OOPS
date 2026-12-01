@@ -4,14 +4,35 @@
   const root=document.getElementById("discoveryPresets"),form=document.getElementById("discoveryPresetForm");
   const host=document.getElementById("discoveryPresetList"),nameInput=document.getElementById("discoveryPresetName");
   const status=document.getElementById("discoveryPresetStatus"),count=document.getElementById("discoveryPresetCount");
+  const exportButton=document.getElementById("discoveryPresetExport"),importButton=document.getElementById("discoveryPresetImport"),importFile=document.getElementById("discoveryPresetFile");
   const searchInput=document.getElementById("searchInput"),searchResults=document.getElementById("searchResultsSection");
-  if(!tools||!root||!form||!host||!nameInput||!status||!count||!searchInput)return;
+  if(!tools||!root||!form||!host||!nameInput||!status||!count||!searchInput||!exportButton||!importButton||!importFile)return;
   const controls={genre:"browseGenre",type:"browseType",rating:"browseRating",language:"browseLanguage",year:"browseYear",sort:"browseSort"};
   const $=id=>document.getElementById(id);
   function profileId(){try{return window.StoryspaceRatingBridge?.profile?.()||"guest"}catch{return"guest"}}
   function key(){return tools.storageKey(profileId())}
   function read(){try{return tools.normalizeList(JSON.parse(window.localStorage.getItem(key())||"[]"))}catch{return[]}}
   function write(rows){try{window.localStorage.setItem(key(),JSON.stringify(tools.normalizeList(rows)));return true}catch{return false}}
+  function downloadBackup(){
+    const rows=read();if(!rows.length){announce("Save at least one discovery preset before exporting.","error");return}
+    try{
+      const blob=new Blob([JSON.stringify(tools.createBackup(rows,Date.now()),null,2)],{type:"application/json"});
+      const objectUrl=window.URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=objectUrl;link.download="storyspace-discovery-presets.json";link.hidden=true;
+      document.body.append(link);link.click();link.remove();window.setTimeout(()=>window.URL.revokeObjectURL(objectUrl),1000);
+      announce("Exported "+rows.length+" discovery preset"+(rows.length===1?"":"s")+".","success");
+    }catch{announce("Could not create the backup file in this browser.","error")}
+  }
+  async function importBackup(file){
+    if(file.size>32768){announce("This backup is too large. Choose a file under 32 KB.","error");return}
+    try{
+      const imported=tools.parseBackup(await file.text());
+      if(!imported||!imported.length){announce("This is not a valid Storyspace discovery preset backup.","error");return}
+      const next=tools.mergePresets(read(),imported);
+      if(!write(next)){announce("Could not import on this device. Check browser storage permissions.","error");return}
+      render();announce("Imported "+imported.length+" preset"+(imported.length===1?"":"s")+". Matching names were updated.","success");
+    }catch{announce("Could not read this backup file.","error")}
+  }
   function snapshot(){
     const filters={};Object.entries(controls).forEach(([name,id])=>{filters[name]=$(id)?.value||(name==="sort"?"recommended":"all")});
     return {query:searchInput.value.trim(),filters,layout:window.StoryspaceBrowseLayout?.current?.()||"comfortable"};
@@ -50,7 +71,7 @@
       control.dispatchEvent(new Event("change",{bubbles:true}));
     });
     window.StoryspaceBrowseLayout?.set?.(preset.layout);
-    root.open=false;announce("Applied “"+preset.name+"”. Your saved search is ready.","success");
+    announce("Applied “"+preset.name+"”. Your saved search is ready.","success");
   }
   form.addEventListener("submit",event=>{
     event.preventDefault();
@@ -73,6 +94,9 @@
       announce("Removed “"+preset.name+"”.","success");render();
     }
   });
+  exportButton.addEventListener("click",downloadBackup);
+  importButton.addEventListener("click",()=>importFile.click());
+  importFile.addEventListener("change",event=>{const file=event.currentTarget.files?.[0];if(file)void importBackup(file);});
   searchInput.addEventListener("input",refreshSaveState);
   document.addEventListener("storyspace:view-changed",render);
   document.addEventListener("storyspace:account-updated",render);
