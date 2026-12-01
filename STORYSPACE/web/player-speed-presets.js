@@ -3,6 +3,7 @@
   const group=document.getElementById("playerSpeedPresets");
   const select=document.getElementById("playerSpeed");
   const video=document.getElementById("previewVideo");
+  const savedNote=document.getElementById("playerSpeedSavedNote");
   if(!group||!select||!video)return;
   const buttons=[...group.querySelectorAll("[data-speed]")];
   const presets=buttons.map(button=>Number(button.dataset.speed)).filter(speed=>Number.isFinite(speed));
@@ -24,13 +25,14 @@
     try{const speed=Number(window.localStorage.getItem(storageKey()));return validRate(speed)?speed:null}catch{return null}
   }
   function save(speed){try{window.localStorage.setItem(storageKey(),String(speed))}catch{}}
+  function announce(speed){if(savedNote)savedNote.textContent="Playback speed "+speed+"× · saved on this profile"}
   function sync(persist=false){
     const current=Number(video.playbackRate);
     const valid=validRate(current);
     if(valid){
       ensureOption(current);
       select.value=String(current);
-      if(persist)save(current);
+      if(persist){save(current);announce(current)}
     }
     buttons.forEach(button=>{
       const active=valid&&Math.abs(Number(button.dataset.speed)-current)<.001;
@@ -44,7 +46,7 @@
     ensureOption(saved);
     select.value=String(saved);
     try{video.playbackRate=saved}catch{}
-    sync();
+    sync();announce(saved);
   }
   buttons.forEach(button=>button.addEventListener("click",()=>{
     const speed=Number(button.dataset.speed);
@@ -53,14 +55,14 @@
     select.value=String(speed);
     select.dispatchEvent(new Event("change",{bubbles:true}));
     try{video.playbackRate=speed}catch{}
-    save(speed);sync();
+    save(speed);sync(true);
   }));
   select.addEventListener("change",()=>{
     const speed=Number(select.value);
     if(!validRate(speed))return;
     ensureOption(speed);
     try{video.playbackRate=speed}catch{}
-    save(speed);sync();
+    save(speed);sync(true);
   });
   video.addEventListener("ratechange",()=>sync(true));
   video.addEventListener("loadedmetadata",applySaved);

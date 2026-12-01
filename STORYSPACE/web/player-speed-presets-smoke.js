@@ -16,12 +16,12 @@ function createEnv(initial={},profile="profile-one"){
     };
   }
   const buttons=[.75,1,1.25,1.5,2].map(speed=>{const button=element();button.dataset.speed=String(speed);return button});
-  const group={querySelectorAll:()=>buttons},select=element(),video=element();
+  const group={querySelectorAll:()=>buttons},select=element(),video=element(),note=element();
   select.options=[.75,1,1.25,1.5,2].map(speed=>({value:String(speed)}));
   select.add=function(option){this.options.push(option)};
   video.playbackRate=1;
   const document={
-    getElementById(id){return id==="playerSpeedPresets"?group:id==="playerSpeed"?select:id==="previewVideo"?video:null},
+    getElementById(id){return id==="playerSpeedPresets"?group:id==="playerSpeed"?select:id==="previewVideo"?video:id==="playerSpeedSavedNote"?note:null},
     createElement(){return element()},
     addEventListener(name,callback){docEvents.set(name,callback)}
   };
@@ -32,7 +32,7 @@ function createEnv(initial={},profile="profile-one"){
   };
   const source=fs.readFileSync(path.join(__dirname,"player-speed-presets.js"),"utf8");
   vm.runInNewContext(source,{window,document,Event:FakeEvent},{filename:"player-speed-presets.js"});
-  return{buttons,select,video,data,api:window.StoryspacePlaybackSpeedPresets,winEvents,docEvents};
+  return{buttons,select,video,note,data,api:window.StoryspacePlaybackSpeedPresets,winEvents,docEvents};
 }
 const first=createEnv();
 assert.equal(first.api.current(),1,"1× should be the default");
@@ -40,6 +40,7 @@ first.buttons.find(button=>button.dataset.speed==="1.5").dispatchEvent({type:"cl
 assert.equal(first.select.value,"1.5","preset should update selector");
 assert.equal(first.video.playbackRate,1.5,"preset should update video playback");
 assert.equal(first.data.get("storyspace.playbackSpeed.v1:profile-one"),"1.5","preset should persist per profile");
+assert.equal(first.note.textContent,"Playback speed 1.5× · saved on this profile","preset changes should be announced accessibly");
 first.select.value="0.75";first.select.dispatchEvent({type:"change"});
 assert.equal(first.video.playbackRate,.75,"native selector changes should update playback");
 assert.equal(first.api.current(),.75,"native selector changes should update selected state");
@@ -53,10 +54,14 @@ assert.equal(first.select.options.some(option=>option.value==="1.75"),true,"non-
 assert.equal(first.buttons.every(button=>button.attributes["aria-pressed"]==="false"),true,"no preset should appear active for a custom speed");
 assert.equal(first.api.current(),1.75,"current speed should report the actual video rate");
 assert.equal(first.data.get("storyspace.playbackSpeed.v1:profile-one"),"1.75","non-preset speed should persist per profile");
+assert.equal(first.note.textContent,"Playback speed 1.75× · saved on this profile","keyboard speed changes should be announced");
 const restored=createEnv({"storyspace.playbackSpeed.v1:profile-one":"1.75"});
 restored.video.dispatchEvent({type:"loadedmetadata"});
 assert.equal(restored.video.playbackRate,1.75,"custom saved profile speed should restore when media metadata loads");
 assert.equal(restored.select.value,"1.75","custom saved speed should restore in selector");
 assert.equal(restored.select.options.some(option=>option.value==="1.75"),true,"custom restored speed should be available in selector");
 assert.equal(restored.buttons.every(button=>button.attributes["aria-pressed"]==="false"),true,"custom restored speed should not falsely activate a preset");
+assert.equal(restored.note.textContent,"Playback speed 1.75× · saved on this profile","restored speed should be announced accessibly");
+const markup=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+assert.match(markup,/id="playerSpeedSavedNote" role="status" aria-live="polite" aria-atomic="true"/,"speed status should expose a polite atomic live region");
 process.stdout.write("Storyspace playback-speed tests passed: preset selection, selector sync, keyboard preset/custom rates, profile persistence and custom-rate restore.\n");
