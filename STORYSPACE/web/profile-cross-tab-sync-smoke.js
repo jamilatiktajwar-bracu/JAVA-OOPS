@@ -8,7 +8,7 @@ const code=listener[0];
 assert.ok(code.includes("const merged=next.map(remote=>"),"merge snapshots per profile");
 assert.ok(code.includes("(Number(local.updatedAt)||0)>(Number(remote.updatedAt)||0)?local:remote"),"protect newer local profile from stale incoming edits");
 assert.ok(code.includes("const activeRemoved=!activeRemote"),"detect active profile removed in another tab");
-assert.ok(code.includes("applyLocalProfile(fallback);refreshProfileOptions()"),"switch to a remaining profile when active profile is removed");
+assert.ok(code.includes("applyLocalProfile(fallback);refreshProfileOptions();\\n  // Persist the fallback selection so reloads and other tabs agree on the active profile.\\n  persistLocalProfiles();"),"persist fallback active profile after remote deletion");
 assert.ok(code.includes("const activeChanged=!!activeRemote"),"detect updated active profile");
 assert.ok(code.includes("if(mergedSnapshot!==event.newValue)storage.set(PROFILE_STORE,mergedSnapshot)"),"propagate reconciled profile snapshot without changing timestamps");
 console.log("Storyspace cross-tab profile sync smoke tests passed: timestamp merge, active-profile removal fallback and reconciled snapshots.");

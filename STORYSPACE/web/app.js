@@ -645,6 +645,8 @@ window.addEventListener("storage",event=>{
   if(!fallback)return;
   activeLocalProfile=fallback;activeProfileId=fallback.id;
   applyLocalProfile(fallback);refreshProfileOptions();
+  // Persist the fallback selection so reloads and other tabs agree on the active profile.
+  persistLocalProfiles();
   showToast("Active profile was removed in another tab · switched to "+fallback.name);
   return;
  }
