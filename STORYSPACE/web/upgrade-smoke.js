@@ -1047,4 +1047,4 @@ const tasteTools=read("social-discovery-tools.js"),tasteCommunity=read("communit
 if(!h.includes("id=\"ssCommunityTasteMatches\"")||!h.includes("id=\"ssCommunityTasteMatchPanel\""))throw Error("Taste-match creator discovery markup missing");
 for(const token of ["rankProfilesByTaste","matchedGenres","profile.following!==true"])if(!tasteTools.includes(token))throw Error("Taste-match ranking rules missing: "+token);
 for(const token of ["function tasteGenres","loadTasteMatches","rankProfilesByTaste"])if(!tasteCommunity.includes(token))throw Error("Taste-match community wiring missing: "+token);if(!h.includes("No private watch history is shared"))throw Error("Taste-match privacy disclosure missing from markup");
-if(!sw.includes("./community.js")||Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<185)throw Error("Community taste-match feature must invalidate PWA shell v185");
+if(!sw.includes("./community.js")||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<185)throw Error("Community taste-match feature must invalidate PWA shell v185");
