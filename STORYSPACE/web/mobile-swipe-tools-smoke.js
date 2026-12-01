@@ -8,7 +8,7 @@ assert.equal(tools.shouldTrack({closest(selector){return selector==="#mainConten
 assert.equal(tools.shouldTrack({closest(selector){return selector==="#mainContent"?{}:selector.includes("button")?{}:null}}),false);
 console.log("Storyspace mobile swipe tests passed: thresholds, direction, route bounds and interactive-target exclusions.");
 
-// Mobile search action must be idempotent: repeated activation should never close an already-open search.
+// Mobile search delegates to the shared toggle; its dedicated smoke test covers open, close and focus behavior.
 const navSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"mobile-bottom-nav.js"),"utf8");
-assert.match(navSource,/searchBox && !searchBox\.classList\.contains\("open"\)[\s\S]*?search-toggle/,"mobile search button must only open a closed search box");
-console.log("Mobile navigation regression passed: search action opens idempotently.");
+assert.match(navSource,/searchToggle\?\.click\(\);[\s\S]*?syncSearchState\(\)/,"mobile search must delegate to the shared toggle and synchronize state");
+console.log("Mobile navigation regression passed: search action delegates to the shared toggle.");
