@@ -1,7 +1,113 @@
-(function attach(root,factory){"use strict";const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root&&root.document){const start=()=>api.mount(root);if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",start,{once:true});else start();}})(typeof window!=="undefined"?window:null,function createOfflineStatus(){"use strict";
-function model(online,pending,signedIn,lastSuccess=0,failed=false){const count=Math.max(0,Number(pending)||0),visible=!online||count>0;let message="";if(!online)message="Local browsing and your private journal remain available.";if(count)message+=(message?" · ":"")+count+" account library update"+(count===1?"":"s")+" waiting to sync.";return{visible,title:online?"Connection restored":"Offline mode",message,retryVisible:!!online&&!!signedIn&&count>0,retryDisabled:!online||!signedIn||count===0,lastSuccessAt:Math.max(0,Number(lastSuccess)||0),failed:!!failed};}
-function mount(win){const doc=win?.document,host=doc?.getElementById("ssNetworkStatus");if(!doc||!host||host.dataset.mounted==="true")return false;host.dataset.mounted="true";const $=id=>doc.getElementById(id),title=$("ssNetworkTitle"),message=$("ssNetworkMessage"),syncMeta=$("ssNetworkSyncMeta"),button=$("ssNetworkRetry");let busy=false,failed=false;
-function render(){const bridge=win.StoryspaceSyncBridge,signed=bridge?.isSignedIn?.()||false,pending=bridge?.pending?.()||0,lastSuccess=bridge?.lastSuccess?.()||0,current=model(win.navigator.onLine!==false,pending,signed,lastSuccess,failed);host.hidden=!current.visible;title.textContent=current.title;message.textContent=current.message;syncMeta.textContent=current.lastSuccessAt?"Last successful account sync · "+new Date(current.lastSuccessAt).toLocaleString():signed?"No successful account sync recorded on this device yet.":"Account sync becomes available after sign-in.";if(current.failed)syncMeta.textContent+=" · Latest attempt failed; changes remain local.";button.hidden=!current.retryVisible;button.disabled=current.retryDisabled||busy;host.dataset.offline=String(win.navigator.onLine===false);host.dataset.pending=String(pending);host.dataset.failed=String(current.failed);}
-async function retry(){if(busy||win.navigator.onLine===false||!win.StoryspaceSyncBridge?.isSignedIn?.())return;busy=true;button.textContent="Syncing…";button.disabled=true;try{failed=(await win.StoryspaceSyncBridge.sync?.())===false;}catch{failed=true;}finally{busy=false;button.textContent="Retry sync";render();}}
-button.addEventListener("click",retry);win.addEventListener("online",()=>{render();if((win.StoryspaceSyncBridge?.pending?.()||0)>0&&win.StoryspaceSyncBridge?.isSignedIn?.())win.setTimeout(retry,700);});win.addEventListener("offline",render);win.addEventListener("storage",render);doc.addEventListener("storyspace:library-sync-state",event=>{if(event.detail?.success===true)failed=false;else if(event.detail?.success===false)failed=true;render();});doc.addEventListener("storyspace:profile-updated",render);doc.addEventListener("visibilitychange",render);render();win.StoryspaceOfflineStatus=Object.freeze({refresh:render,model,pending:()=>win.StoryspaceSyncBridge?.pending?.()||0,lastSuccess:()=>win.StoryspaceSyncBridge?.lastSuccess?.()||0});return true;}
-return Object.freeze({model,mount});});
+(function attach(root,factory){
+"use strict";
+const api=factory();
+if(typeof module==="object"&&module.exports)module.exports=api;
+if(root&&root.document){
+  const start=()=>api.mount(root);
+  if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",start,{once:true});
+  else start();
+}
+})(typeof window!=="undefined"?window:null,function createOfflineStatus(){
+"use strict";
+const CONNECTION_LABELS=Object.freeze({wifi:"Wi-Fi",cellular:"Mobile data",ethernet:"Ethernet",none:"No network"});
+function networkSummary(info={}){
+  const type=String(info.connectionType||info.type||"").toLowerCase();
+  const effective=String(info.effectiveType||"").toLowerCase();
+  const dataSaver=info.saveData===true;
+  const limited=["slow-2g","2g","3g"].includes(effective);
+  const parts=[];
+  if(CONNECTION_LABELS[type])parts.push(CONNECTION_LABELS[type]);
+  if(["slow-2g","2g","3g","4g"].includes(effective))parts.push(effective.toUpperCase());
+  if(dataSaver)parts.push("Data Saver");
+  const hints=[];
+  if(limited)hints.push("Limited connection detected; lower video quality may help.");
+  if(dataSaver)hints.push("Data Saver is enabled; large media downloads may use more data.");
+  return{label:parts.join(" · "),hint:hints.join(" "),limited,dataSaver};
+}
+function model(online,pending,signedIn,lastSuccess=0,failed=false,network={}){
+  const count=Math.max(0,Number(pending)||0),visible=!online||count>0,summary=networkSummary(network);
+  let message="";
+  if(!online)message="Local browsing and your private journal remain available.";
+  if(count)message+=(message?" · ":"")+count+" account library update"+(count===1?"":"s")+" waiting to sync.";
+  if(online&&count&&summary.hint)message+=(message?" · ":"")+summary.hint;
+  return{visible,title:online?"Connection restored":"Offline mode",message,retryVisible:!!online&&!!signedIn&&count>0,retryDisabled:!online||!signedIn||count===0,lastSuccessAt:Math.max(0,Number(lastSuccess)||0),failed:!!failed,networkLabel:summary.label,limitedConnection:summary.limited,dataSaver:summary.dataSaver};
+}
+function mount(win){
+  const doc=win?.document,host=doc?.getElementById("ssNetworkStatus");
+  if(!doc||!host||host.dataset.mounted==="true")return false;
+  host.dataset.mounted="true";
+  const $=id=>doc.getElementById(id);
+  const title=$("ssNetworkTitle"),message=$("ssNetworkMessage"),syncMeta=$("ssNetworkSyncMeta"),networkMeta=$("ssNetworkConnectionMeta"),button=$("ssNetworkRetry");
+  let busy=false,failed=false,nativeOnline=null,nativeNetwork={},retryTimer=null;
+  const connection=win.navigator.connection||win.navigator.mozConnection||win.navigator.webkitConnection;
+  function online(){return nativeOnline===null?win.navigator.onLine!==false:nativeOnline}
+  function networkInfo(){
+    return{...connection,...nativeNetwork,
+      connectionType:nativeNetwork.connectionType||connection?.type,
+      effectiveType:nativeNetwork.effectiveType||connection?.effectiveType,
+      saveData:typeof nativeNetwork.saveData==="boolean"?nativeNetwork.saveData:connection?.saveData===true};
+  }
+  function render(){
+    const bridge=win.StoryspaceSyncBridge,signed=bridge?.isSignedIn?.()||false,pending=bridge?.pending?.()||0,lastSuccess=bridge?.lastSuccess?.()||0;
+    const isOnline=online(),current=model(isOnline,pending,signed,lastSuccess,failed,networkInfo());
+    host.hidden=!current.visible;
+    title.textContent=current.title;
+    message.textContent=current.message;
+    syncMeta.textContent=current.lastSuccessAt?"Last successful account sync · "+new Date(current.lastSuccessAt).toLocaleString():signed?"No successful account sync recorded on this device yet.":"Account sync becomes available after sign-in.";
+    if(current.failed)syncMeta.textContent+=" · Latest attempt failed; changes remain local.";
+    networkMeta.textContent=current.networkLabel;
+    networkMeta.hidden=!current.networkLabel;
+    button.hidden=!current.retryVisible;
+    button.disabled=current.retryDisabled||busy;
+    host.dataset.offline=String(!isOnline);
+    host.dataset.pending=String(pending);
+    host.dataset.failed=String(current.failed);
+    host.dataset.limited=String(current.limitedConnection);
+    host.dataset.dataSaver=String(current.dataSaver);
+  }
+  async function retry(){
+    if(busy||!online()||!win.StoryspaceSyncBridge?.isSignedIn?.())return;
+    busy=true;
+    button.textContent="Syncing…";
+    button.disabled=true;
+    try{failed=(await win.StoryspaceSyncBridge.sync?.())===false;}
+    catch{failed=true;}
+    finally{busy=false;button.textContent="Retry sync";render();}
+  }
+  function clearRetry(){
+    if(retryTimer!==null){win.clearTimeout(retryTimer);retryTimer=null;}
+  }
+  function scheduleRetry(){
+    if(retryTimer!==null||!online())return;
+    retryTimer=win.setTimeout(()=>{retryTimer=null;void retry();},700);
+  }
+  function handleReconnect(){
+    render();
+    if(online()&&(win.StoryspaceSyncBridge?.pending?.()||0)>0&&win.StoryspaceSyncBridge?.isSignedIn?.())scheduleRetry();
+    else clearRetry();
+  }
+  button.addEventListener("click",retry);
+  win.addEventListener("online",()=>{nativeOnline=null;handleReconnect();});
+  win.addEventListener("offline",()=>{nativeOnline=null;clearRetry();render();});
+  win.addEventListener("storyspace:network",event=>{
+    const detail=event.detail||{};
+    if(typeof detail.connected==="boolean")nativeOnline=detail.connected;
+    nativeNetwork=detail;
+    if(!online())clearRetry();
+    handleReconnect();
+  });
+  connection?.addEventListener?.("change",render);
+  win.addEventListener("storage",render);
+  doc.addEventListener("storyspace:library-sync-state",event=>{
+    if(event.detail?.success===true)failed=false;
+    else if(event.detail?.success===false)failed=true;
+    render();
+  });
+  doc.addEventListener("storyspace:profile-updated",render);
+  doc.addEventListener("visibilitychange",render);
+  render();
+  win.StoryspaceOfflineStatus=Object.freeze({refresh:render,model,networkSummary,pending:()=>win.StoryspaceSyncBridge?.pending?.()||0,lastSuccess:()=>win.StoryspaceSyncBridge?.lastSuccess?.()||0,isOnline:online});
+  return true;
+}
+return Object.freeze({model,networkSummary,mount});
+});

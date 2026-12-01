@@ -1069,6 +1069,9 @@ if(!cine.includes("let spatialScheduler=null;")||!cine.includes("function schedu
 for(const token of ["publicStoryLimit=24","visibleTitles=titles.slice","catalogById=new Map","catalogById.get(String(title.id))","shelfFragment=document.createDocumentFragment()"])if(!communitySource.includes(token))throw Error("Public profile shelf bounded rendering/indexing missing: "+token);
 
 /* Saved discovery presets: profile-scoped reusable searches and safe offline wiring. */
+const offlineStatus=read("offline-status.js"),offlineStatusTests=read("offline-status-smoke.js");
+for(const token of ["storyspace:network","networkSummary","nativeOnline","effectiveType","Data Saver","isOnline"])if(!offlineStatus.includes(token))throw Error("Native-aware network status upgrade missing: "+token);
+if(!offlineStatusTests.includes("native network labels")||!h.includes('id="ssNetworkConnectionMeta"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<189)throw Error("Network status markup, tests or PWA cache v189 missing");
 const presetTools=read("discovery-presets-tools.js"),presetManager=read("discovery-presets.js"),presetCss=read("discovery-presets.css"),presetTests=read("discovery-presets-tools-smoke.js");
 for(const id of ["discoveryPresets","discoveryPresetForm","discoveryPresetName","discoveryPresetCount","discoveryPresetList","discoveryPresetStatus","discoveryPresetExport","discoveryPresetImport","discoveryPresetFile"])if(!h.includes('id="'+id+'"'))throw Error("Saved discovery preset interface missing: "+id);
 for(const token of ["StoryspaceDiscoveryPresetTools","normalizeList","createPreset","upsertPreset","removePreset","storageKey","MAX_PRESETS","createBackup","parseBackup","mergePresets"])if(!presetTools.includes(token))throw Error("Saved discovery preset tools missing: "+token);
