@@ -272,7 +272,7 @@
     if(!spatialEnabled||!row.isConnected)return;
     const bounds=row.getBoundingClientRect();if(bounds.bottom<0||bounds.top>window.innerHeight)return;
     const center=bounds.left+bounds.width/2;
-    for(const card of $(".movie-card",row)){
+    for(const card of $$(".movie-card",row)){
       const rect=card.getBoundingClientRect(),relative=(rect.left+rect.width/2-center)/Math.max(1,bounds.width/2);
       const clamped=Math.max(-1.35,Math.min(1.35,relative));
       card.style.setProperty("--spatial-yaw",(clamped*-12).toFixed(2)+"deg");
@@ -281,7 +281,7 @@
     }
   }
   const applySpatialUpdate=()=>{
-    if(!spatialEnabled){$(".movie-card").forEach(card=>["--spatial-yaw","--spatial-z","--spatial-scale"].forEach(key=>card.style.removeProperty(key)));return;}
+    if(!spatialEnabled){$$(".movie-card").forEach(card=>["--spatial-yaw","--spatial-z","--spatial-scale"].forEach(key=>card.style.removeProperty(key)));return;}
     [...visibleSpatialRows].forEach(row=>{if(!row.isConnected){visibleSpatialRows.delete(row);return;}updateSpatialContainer(row);});
   };
   const scheduleSpatialUpdate=window.StoryspacePerformance?.frameScheduler(applySpatialUpdate)||function(){
