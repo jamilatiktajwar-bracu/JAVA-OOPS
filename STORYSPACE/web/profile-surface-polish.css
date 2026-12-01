@@ -15,3 +15,66 @@
 .profile-menu button[data-profile="Sign out"]:hover{background:#ff526012!important;color:#ff9ba7!important}
 @media(max-width:620px){.profile-menu{right:-5px!important;top:48px!important;max-height:min(70vh,520px)!important;overflow-y:auto!important}.profile-button{gap:5px!important;padding:4px 5px!important}}
 @media(prefers-reduced-motion:reduce){.profile-button,.profile-menu button{transition:none!important}}
+
+/* Account menu finishing pass: clearer hierarchy and predictable input states. */
+.profile-menu{
+  width:min(310px,calc(100vw - 24px))!important;
+  max-height:min( min(72vh,620px),calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.profile-menu .profile-row{
+  display:flex!important;
+  align-items:center!important;
+  gap:11px!important;
+  padding:14px 12px!important;
+  margin:0 0 8px!important;
+  border:1px solid #ffffff14!important;
+  border-radius:13px!important;
+  background:linear-gradient(135deg,#ffffff09,#ffffff03)!important;
+}
+.profile-menu .profile-row>div{min-width:0}
+.profile-menu .profile-row b,.profile-menu .profile-row small{display:block!important;overflow-wrap:anywhere}
+.profile-menu button:not(.profile-button){
+  gap:10px!important;
+  justify-content:flex-start!important;
+  min-height:44px!important;
+  border:1px solid transparent!important;
+  text-align:left!important;
+}
+.profile-menu button:disabled,.profile-menu button[aria-disabled="true"]{
+  opacity:.48!important;
+  cursor:not-allowed!important;
+  transform:none!important;
+}
+.profile-menu button:focus-visible{
+  position:relative;
+  z-index:2;
+  outline:2px solid #b7ff45!important;
+  outline-offset:2px!important;
+  background:#b7ff4510!important;
+}
+@media(hover:hover) and (pointer:fine){
+  .profile-menu button:not(:disabled):not([aria-disabled="true"]):hover{
+    border-color:#b7ff4528!important;
+    background:#b7ff4510!important;
+  }
+}
+@media(forced-colors:active){
+  .profile-menu,.profile-menu .profile-row,.profile-menu button:not(.profile-button){
+    border:1px solid CanvasText!important;
+    forced-color-adjust:auto;
+  }
+  .profile-menu button:focus-visible{outline:2px solid Highlight!important}
+}
+@media(max-width:620px){
+  .profile-menu{
+    width:min(340px,calc(100vw - 16px))!important;
+    max-height:calc(100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .profile-menu,.profile-menu *{scroll-behavior:auto!important;transition:none!important}
+}
