@@ -4,7 +4,7 @@ const root=document.getElementById("activeBrowseFilters"); if(!root)return;
 const controls=[["browseGenre","Genre"],["browseType","Format"],["browseRating","Age"],["browseLanguage","Language"],["browseYear","Year"],["browseSort","Sort"]];
 const searchInput=document.getElementById("searchInput"),resetButton=document.getElementById("resetBrowseFilters"),emptyReset=document.getElementById("emptySearchReset");
 const FILTER_TOKEN=/^(genre|mood|language|type|year):(.+)$/i;
-function tokenize(query){return String(query||"").match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\\S+)|"[^"]+"|'[^']+'|\\S+)/gi)||[]}
+function tokenize(query){return String(query||"").match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\S+)|"[^"]+"|'[^']+'|\S+)/gi)||[]}
 function parseFilter(token){const match=String(token||"").match(FILTER_TOKEN);return match?{key:match[1].toLowerCase(),value:match[2].replace(/^["']|["']$/g,"")}:null}
 function makeChip(label,value,remove){const button=document.createElement("button");button.type="button";button.className="active-filter-chip";button.textContent=label+": "+value+"  ×";button.setAttribute("aria-label","Remove "+label+" filter "+value);button.addEventListener("click",remove);return button}
 function clearAll(){
