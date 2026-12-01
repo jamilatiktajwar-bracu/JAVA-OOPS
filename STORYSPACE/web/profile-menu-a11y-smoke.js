@@ -9,10 +9,12 @@ const runtime = read("profile-menu-a11y.js");
 const html = read("index.html");
 const sw = read("sw.js");
 const profileCss = read("profile-mobile-refinement.css");
+const profileSurfaceCss = read("profile-surface-polish.css");
 assert.ok(html.indexOf('<script src="app.js"></script>') < html.indexOf('<script src="profile-menu-a11y.js"></script>'), "profile menu keyboard layer must load after the application controller");
 assert.match(html, /id="profileMenu" role="menu"/, "profile panel must retain its menu semantics");
 assert.ok(sw.includes('"./profile-menu-a11y.js"'), "PWA shell must cache the profile menu keyboard layer");
 assert.ok(html.includes('href="profile-mobile-refinement.css"'), "mobile profile refinements must be linked");
+assert.ok(html.includes('href="profile-surface-polish.css"'), "profile surface accessibility styles must be linked");
 for (const token of ["68dvh", "overscroll-behavior:contain", "min-height:44px", "safe"]) {
   if (token === "safe") continue;
   assert.ok(profileCss.includes(token), "mobile profile refinement missing: " + token);
@@ -106,7 +108,7 @@ assert.equal(menu.hidden, true, "moving focus outside should close the menu");
 assert.ok(items.every(item => item.tabIndex === -1), "focus dismissal must reset roving tab stops");
 console.log("Storyspace profile menu accessibility tests passed: roving focus, Arrow/Home/End navigation, hidden-item skipping, Shift+Tab dismissal and outside-focus closure.");
 
-assert.ok(profileCss.includes("forced-colors:active"), "profile menu must remain legible in high-contrast mode");
-assert.ok(profileCss.includes("aria-disabled"), "disabled profile actions must have a clear non-interactive state");
-assert.ok(profileCss.includes("env(safe-area-inset-bottom)"), "profile menu height must account for device safe areas");
-assert.ok(profileCss.includes("pointer:fine"), "hover styling must be limited to precise pointer devices");
+assert.ok(profileSurfaceCss.includes("forced-colors:active"), "profile menu must remain legible in high-contrast mode");
+assert.ok(profileSurfaceCss.includes("aria-disabled"), "disabled profile actions must have a clear non-interactive state");
+assert.ok(profileSurfaceCss.includes("env(safe-area-inset-bottom)"), "profile menu height must account for device safe areas");
+assert.ok(profileSurfaceCss.includes("pointer:fine"), "hover styling must be limited to precise pointer devices");
