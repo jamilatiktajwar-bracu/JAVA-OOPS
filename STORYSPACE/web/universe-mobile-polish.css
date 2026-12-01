@@ -140,3 +140,26 @@
 @media(prefers-reduced-motion:reduce){
   #mylistSection .universe-bulk-actions{scroll-behavior:auto}
 }
+
+/* Extra-small screens: prioritize readable filter controls over cramped columns. */
+@media(max-width:420px){
+  #mylistSection .universe-controls{grid-template-columns:minmax(0,1fr);gap:10px}
+  #mylistSection .universe-controls>label{font-size:11px}
+  #mylistSection .universe-controls>label select,
+  #mylistSection .universe-controls>label input{min-height:46px;font-size:13px}
+  #mylistSection #universeSearchClear{width:100%;min-height:44px}
+  #mylistSection #universeCount{justify-self:start}
+  #mylistSection .universe-bulk-actions:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));bottom:calc(72px + env(safe-area-inset-bottom));padding:9px}
+  #mylistSection .universe-bulk-actions button{min-height:46px;font-size:11px}
+  #mylistSection #universeCollectionAssign:not([hidden]){grid-template-columns:minmax(0,1fr)}
+  #mylistSection #universeCollectionAssign button{width:100%;min-height:46px}
+}
+#mylistSection .universe-controls :is(button,select,input):focus-visible,
+#mylistSection .universe-bulk-actions button:focus-visible{
+  outline:2px solid var(--cyan,#8af4e5);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  #mylistSection .universe-controls *,
+  #mylistSection .universe-bulk-actions *{scroll-behavior:auto!important;transition:none!important}
+}
