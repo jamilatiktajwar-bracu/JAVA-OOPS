@@ -1102,3 +1102,14 @@ for(const token of ["--ss-accent:#8af4e5","--ss-violet-soft","hero-vignette","mo
 if(!h.includes('href="experience-refresh.css"')||!h.includes('<script src="queue-insights-tools.js"></script>'))throw Error("Experience refresh or queue insight helper is not wired");
 for(const asset of ["experience-refresh.css","queue-insights-tools.js"])if(!sw.includes('"./'+asset+'"'))throw Error("PWA shell is missing a new experience asset: "+asset);
 if(Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<191)throw Error("Experience refresh requires PWA shell v191");
+
+/* First-run onboarding must never trap the user behind a full-screen modal. */
+const recoveryCss=read("interaction-recovery.css"),recoveryTests=read("interaction-recovery-smoke.js");
+if(!h.includes('id="firstRunGuide"')||!h.includes('id="firstRunDismiss"'))throw Error("Non-blocking first-run guide markup missing");
+if(!h.includes('id="preferencesBackdrop" hidden'))throw Error("Preferences backdrop must be hidden on first load");
+if(a.includes('setTimeout(()=>openPreferences(),600)')||!a.includes('storage.set("storyspace.onboarded","1")'))throw Error("First-run preferences must not auto-block the app and must persist dismissal");
+if(!recoveryTests.includes("non-blocking first-run onboarding")||!recoveryTests.includes("manual cinematic opt-in"))throw Error("Interaction recovery regression tests missing");
+for(const token of ["mobilePerformanceMode","cinematicUserChoice","setSpatial(!spatialEnabled,true)","setEffects(!effectsEnabled,true)"])if(!read("cinematic.js").includes(token))throw Error("Touch performance defaults or manual cinematic controls missing: "+token);
+for(const token of ["touch-action:manipulation","@media(pointer:coarse)","first-run-guide[hidden]"])if(!recoveryCss.includes(token))throw Error("Interaction recovery CSS missing: "+token);
+if(!h.includes('href="interaction-recovery.css"')||!sw.includes('"./interaction-recovery.css"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<192)throw Error("Interaction recovery CSS must ship in PWA shell v192");
+if((h.match(/<script src="queue-insights-tools.js"><\/script>/g)||[]).length!==1)throw Error("Queue insights helper must be loaded once");
