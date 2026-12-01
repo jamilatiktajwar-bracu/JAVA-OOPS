@@ -2,6 +2,7 @@
   "use strict";
   const grid = document.getElementById("searchGrid");
   const button = document.getElementById("browseLayoutToggle");
+  const status = document.getElementById("browseLayoutStatus");
   if (!grid || !button) return;
   const STORAGE_KEY = "storyspace.browseLayout.v1";
   function readMode() {
@@ -18,6 +19,7 @@
     button.setAttribute("aria-pressed", String(compact));
     button.textContent = compact ? "Comfortable cards" : "Compact cards";
     button.setAttribute("aria-label", compact ? "Switch to comfortable grid" : "Switch to compact grid");
+    if (status) status.textContent = persist ? (compact ? "Compact cards view enabled." : "Comfortable cards view enabled.") : "";
     if (persist) writeMode(safeMode);
     return safeMode;
   }

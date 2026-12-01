@@ -18,6 +18,7 @@ function createEnvironment(saved = null) {
       contains(name) { return classes.has(name); }
     }
   };
+  const status = { textContent: "" };
   const button = {
     attributes: {},
     textContent: "",
@@ -35,11 +36,11 @@ function createEnvironment(saved = null) {
     dispatchStorage(key, value) { listeners.get("storage")?.({ key, newValue: value }); }
   };
   const document = {
-    getElementById(id) { return id === "searchGrid" ? grid : id === "browseLayoutToggle" ? button : null; }
+    getElementById(id) { return id === "searchGrid" ? grid : id === "browseLayoutToggle" ? button : id === "browseLayoutStatus" ? status : null; }
   };
   const source = fs.readFileSync(path.join(__dirname, "browse-layout.js"), "utf8");
   vm.runInNewContext(source, { window, document }, { filename: "browse-layout.js" });
-  return { window, grid, button, stored, api: window.StoryspaceBrowseLayout };
+  return { window, grid, button, status, stored, api: window.StoryspaceBrowseLayout };
 }
 
 const env = createEnvironment();
@@ -51,8 +52,10 @@ assert.equal(env.api.current(), "compact", "toggle should activate compact grid"
 assert.equal(env.grid.classList.contains("movie-grid-compact"), true, "compact class should be applied");
 assert.equal(env.button.attributes["aria-pressed"], "true", "compact state should be announced");
 assert.equal(env.stored.get("storyspace.browseLayout.v1"), "compact", "layout preference should persist");
+assert.equal(env.status.textContent, "Compact cards view enabled.", "layout changes should be announced to assistive technology");
 env.button.click();
 assert.equal(env.api.current(), "comfortable", "second toggle should restore comfortable grid");
+assert.equal(env.status.textContent, "Comfortable cards view enabled.", "restoring comfortable mode should announce the new state");
 
 const restored = createEnvironment("compact");
 assert.equal(restored.api.current(), "compact", "saved preference should be restored after reload");

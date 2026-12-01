@@ -4,5 +4,9 @@
 .browse-layout-toggle:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}
 .movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:11px}
 .movie-grid.movie-grid-compact .movie-card{aspect-ratio:4/3}
-@media(max-width:600px){.browse-layout-toggle{min-height:40px;padding:7px 10px;font-size:10px}.movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}}
+.movie-grid.movie-grid-compact .card-title{font-size:clamp(11px,1.1vw,13px);left:11px;right:10px;bottom:11px;line-height:1.25}
+.movie-grid.movie-grid-compact .card-topline{left:9px;top:8px;gap:5px}
+.movie-grid.movie-grid-compact .card-badge,.movie-grid.movie-grid-compact .card-demo-badge{font-size:9px;padding:4px 6px}
+.browse-layout-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:600px){.movie-grid.movie-grid-compact .card-title{font-size:11px;left:9px;right:8px;bottom:9px}.browse-layout-toggle{min-height:40px;padding:7px 10px;font-size:10px}.movie-grid.movie-grid-compact{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}}
 @media(prefers-reduced-motion:reduce){.browse-layout-toggle{transition:none}}
