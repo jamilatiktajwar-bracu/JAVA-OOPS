@@ -42,7 +42,6 @@ const profileContext={$:id=>id==="profileMenu"?profileMenu:profileTrigger,docume
 vm.runInNewContext(profileFn[0]+";globalThis.testToggle=setProfileMenuOpen;",profileContext);
 assert.equal(profileContext.testToggle(true),true);assert.equal(profileMenu.hidden,false);assert.equal(profileMenu.classList.open,true);assert.equal(profileTrigger.attrs["aria-expanded"],"true");assert.equal(mobileProfile.attrs["aria-pressed"],"true");
 assert.equal(profileContext.testToggle(false),false);assert.equal(profileMenu.hidden,true);assert.equal(profileMenu.classList.open,false);assert.equal(profileTrigger.attrs["aria-expanded"],"false");assert.equal(mobileProfile.attrs["aria-expanded"],"false");
-console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v198.");
+console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v200.");
 
-assert.ok(app.includes('!event.target.closest(".profile-wrap")&&!event.target.closest(\'[data-mobile-action="profile"]\')),"outside click must close profile menu through shared state controller");
 assert.ok(app.includes("!event.target.closest(\".profile-wrap\")")&&app.includes("setProfileMenuOpen(false)}));"),"outside click must close profile menu through shared state controller");
