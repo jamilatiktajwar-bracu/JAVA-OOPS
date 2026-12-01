@@ -32,3 +32,13 @@
 .details-modal .modal-close{width:44px;height:44px;min-width:44px;min-height:44px}
 .details-modal .modal-close:focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px;box-shadow:0 0 0 5px #8af4e52b}
 @media(max-width:680px){.details-modal .modal-close{right:10px;top:10px}}
+
+
+/* Detail panels behave like a focused, touch-friendly story reader. */
+.details-tabs{overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+.details-tabs::-webkit-scrollbar{display:none}
+.details-tab{flex:0 0 auto;min-width:94px}
+.details-tab[aria-selected="true"]{position:relative}
+.details-tab-panel{scroll-margin-top:72px;outline-offset:-3px}
+.details-modal .details-tab-panel[hidden]{display:none!important}
+@media(max-width:680px){.details-tabs{justify-content:flex-start;padding-inline:13px}.details-tab{min-width:90px;min-height:42px}.details-tab-panel{scroll-margin-top:58px}}

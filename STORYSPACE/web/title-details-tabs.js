@@ -14,7 +14,10 @@
       button.classList.toggle("active", active);
     });
     panels.forEach(panel => { panel.hidden = panel.dataset.detailsPanel !== selected; });
+    const activePanel=panels.find(panel=>panel.dataset.detailsPanel===selected);
+    if(activePanel)activePanel.setAttribute("aria-label",tab.textContent.trim()+" panel");
     if (moveFocus) tab.focus();
+    if(typeof CustomEvent==="function"&&typeof document.dispatchEvent==="function")document.dispatchEvent(new CustomEvent("storyspace:details-tab-changed",{detail:{tab:selected}}));
     return true;
   }
 
@@ -26,6 +29,8 @@
       else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
       else if (event.key === "Home") next = 0;
       else if (event.key === "End") next = tabs.length - 1;
+      else if (event.key === "PageDown") next = Math.min(tabs.length - 1,index + 1);
+      else if (event.key === "PageUp") next = Math.max(0,index - 1);
       else return;
       event.preventDefault();
       activate(tabs[next], true);

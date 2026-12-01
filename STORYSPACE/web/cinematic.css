@@ -60,3 +60,16 @@
  .cinematic-reveal{opacity:1;transform:none}
  .cinematic-stars{display:none}
 }
+
+
+/* Cinematic spotlight and adaptive rendering layer */
+.cinematic-spotlight{position:absolute;z-index:7;right:6%;bottom:31px;display:grid;gap:5px;width:min(290px,28vw);padding:13px 15px;border:1px solid #b7fff02b;border-radius:13px;background:linear-gradient(135deg,#0c172bdc,#11192bd1);box-shadow:0 14px 40px #0007,inset 0 1px #ffffff15;backdrop-filter:blur(18px);pointer-events:none}
+.cinematic-spotlight[hidden]{display:none}
+.cinematic-spotlight-kicker{color:#8af4e5;font-size:8px;font-weight:850;letter-spacing:1.8px}
+.cinematic-spotlight-title{overflow:hidden;color:#f4f9ff;font:650 14px/1.25 var(--display);text-overflow:ellipsis;white-space:nowrap}
+.cinematic-spotlight-meta{overflow:hidden;color:#a8bed0;font-size:9px;line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
+.cinematic-hero-changing .cinematic-spotlight{animation:cinematic-spotlight-in .34s ease-out}
+@keyframes cinematic-spotlight-in{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.movie-section{content-visibility:auto;contain-intrinsic-size:auto 340px}
+@media(max-width:760px){.cinematic-spotlight{right:4%;bottom:54px;width:min(230px,58vw);padding:10px 12px}.cinematic-spotlight-title{font-size:12px}.cinematic-spotlight-meta{font-size:8px}.hero-rating{right:auto;left:5%;bottom:13%}}
+@media(prefers-reduced-motion:reduce){.cinematic-spotlight,.cinematic-spotlight *{animation:none!important;transition:none!important}.movie-section{content-visibility:visible}}

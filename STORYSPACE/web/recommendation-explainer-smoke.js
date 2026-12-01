@@ -23,7 +23,10 @@ vm.runInNewContext(source,{window,document},{filename:"recommendation-explainer.
 listeners.get("storyspace:details-opened")({type:"storyspace:details-opened"});
 assert.equal(root.hidden,false,"recommendation explanation should appear when details open");
 assert.equal(reasons.children.length,2,"all explanation signals should render");
-assert.match(summary.textContent,/profile's preferences and activity/,"explanation should disclose its personalization basis");
+assert.match(summary.textContent,/local profile's preferences and activity/,"explanation should disclose its local personalization basis");
+assert.match(summary.textContent,/not an external AI score/,"the UI should not claim an external AI model");
+assert.ok(reasons.children.every(chip=>chip.children.length===2),"each reason should identify its source and evidence");
+assert.equal(reasons.children[0].attributes["data-signal-source"],"your-preferences","preference signals should be explicitly sourced");
 listeners.get("storyspace:details-closed")({type:"storyspace:details-closed"});
 assert.equal(root.hidden,true,"explanation should hide when details close");
 selected=null;

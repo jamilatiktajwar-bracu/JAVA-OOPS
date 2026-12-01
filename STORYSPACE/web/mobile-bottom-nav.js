@@ -10,8 +10,9 @@
   const searchInput = document.getElementById("searchInput");
   const swipeTools = window.StoryspaceMobileSwipeTools;
   const swipeRoutes = viewButtons.map(button => button.dataset.mobileView).filter(Boolean);
-  let swipeStart = null;
+  let swipeStart = null, currentView = "home";
   function setActive(view) {
+    if(view!=="search"&&view!=="profile")currentView=view==="mood"?"home":view;
     const activeView = view === "mood" ? "home" : view;
     viewButtons.forEach(button => {
       const active = button.dataset.mobileView === activeView;
@@ -20,8 +21,12 @@
     });
     if (view === "search") searchButton?.setAttribute("aria-current", "page");
     else searchButton?.removeAttribute("aria-current");
+    if(view==="profile")profileButton?.setAttribute("aria-current","page");
+    else profileButton?.removeAttribute("aria-current");
   }
   function goToView(view) {
+    currentView=view==="mood"?"home":view;document.body.classList.remove("mobile-search-focused");
+    if(document.activeElement===searchInput)searchInput.blur();
     const mainLink = document.querySelector('.nav-link[data-view="' + view + '"]');
     if (mainLink) mainLink.click();
     else if (typeof window.showView === "function") window.showView(view);
@@ -46,7 +51,7 @@
     if (button.dataset.mobileView) { goToView(button.dataset.mobileView); return; }
     if (button.dataset.mobileAction === "search") {
       document.querySelector(".search-toggle")?.click();
-      searchInput?.focus();
+      setActive("search");searchInput?.focus();
       return;
     }
     if (button.dataset.mobileAction === "profile") {
@@ -57,7 +62,7 @@
     }
   });
   document.addEventListener("storyspace:view-changed", event => {
-    setActive(event.detail?.view || "home");
+    currentView=event.detail?.view||"home";setActive(currentView);
     if (profileButton && !profileMenu?.classList.contains("open")) {
       profileButton.setAttribute("aria-pressed", "false");
       profileButton.setAttribute("aria-expanded", "false");
@@ -74,12 +79,13 @@
       profileButton?.setAttribute("aria-expanded", "false");
     }
   });
-  searchInput?.addEventListener("focus", () => document.body.classList.add("mobile-search-focused"));
+  searchInput?.addEventListener("focus", () => {document.body.classList.add("mobile-search-focused");setActive("search");});
+  searchInput?.addEventListener("input",()=>{if(searchInput.value.trim())setActive("search");});
   searchInput?.addEventListener("blur", () => {
     window.setTimeout(() => {
-      if (document.activeElement !== searchInput) document.body.classList.remove("mobile-search-focused");
+      if (document.activeElement !== searchInput) {document.body.classList.remove("mobile-search-focused");if(!searchInput.value.trim())setActive(currentView);}
     }, 0);
   });
   setActive("home");
-  window.StoryspaceMobileNavigation = Object.freeze({ setActive, goToView, swipeRoutes:swipeRoutes.slice() });
+  window.StoryspaceMobileNavigation = Object.freeze({ setActive, goToView, get currentView(){return currentView;}, swipeRoutes:swipeRoutes.slice() });
 })();

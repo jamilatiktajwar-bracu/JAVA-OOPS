@@ -1048,3 +1048,18 @@ if(!h.includes("id=\"ssCommunityTasteMatches\"")||!h.includes("id=\"ssCommunityT
 for(const token of ["rankProfilesByTaste","matchedGenres","profile.following!==true"])if(!tasteTools.includes(token))throw Error("Taste-match ranking rules missing: "+token);
 for(const token of ["function tasteGenres","loadTasteMatches","rankProfilesByTaste"])if(!tasteCommunity.includes(token))throw Error("Taste-match community wiring missing: "+token);if(!h.includes("No private watch history is shared"))throw Error("Taste-match privacy disclosure missing from markup");
 if(!sw.includes("./community.js")||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<185)throw Error("Community taste-match feature must invalidate PWA shell v185");
+
+/* Coordinated cinematic discovery, local explainability, community cards, mobile routes and detail interactions. */
+const perfLayer=read("discovery-performance.js"),perfTests=read("discovery-performance-smoke.js");
+const mobileNavPlus=read("mobile-bottom-nav.js"),mobileNavPlusCss=read("mobile-bottom-nav.css");
+const communityPlus=read("community.js"),communityPlusCss=read("community.css");
+const explainPlus=read("recommendation-explainer.js"),explainPlusCss=read("recommendation-explainer.css");
+for(const token of ["cinematic-spotlight","FEATURED JOURNEY","visibleSpatialRows","IntersectionObserver","frameScheduler","rootMargin:\"180px 0px\""])if(!cine.includes(token))throw Error("Cinematic discovery enhancement missing: "+token);
+for(const token of ["sourceFor","local profile's preferences and activity","not an external AI score","storyspace:details-tab-changed"])if(!explainPlus.includes(token))throw Error("Local recommendation explainability missing: "+token);
+for(const token of ["profileSummaryCache","profileFragment","ss-community-profile-kicker","ss-community-genre-tags","View public shelf"])if(!communityPlus.includes(token))throw Error("Community public profile card enhancement missing: "+token);
+for(const token of [".ss-community-profile-kicker",".ss-community-genre-tags",".ss-community-profile-actions"])if(!communityPlusCss.includes(token))throw Error("Community profile card styling missing: "+token);
+for(const token of ["currentView","setActive(\"search\")","mobile-search-focused","get currentView"])if(!mobileNavPlus.includes(token))throw Error("Mobile navigation state enhancement missing: "+token);
+for(const token of ["aria-current=\"page\"","safe-area-inset-left","mobile-nav-item:active"])if(!mobileNavPlusCss.includes(token))throw Error("Mobile navigation ergonomics missing: "+token);
+for(const token of ["storyspace:details-tab-changed","PageDown","PageUp","aria-label"])if(!detailsTabs.includes(token))throw Error("Story detail interaction enhancement missing: "+token);
+if(!perfLayer.includes("function memoize")||!perfLayer.includes("function frameScheduler")||!perfTests.includes("LRU eviction"))throw Error("Bounded performance toolkit or its regression tests are missing");
+if(!h.includes('<script src="discovery-performance.js"></script>')||!sw.includes('"./discovery-performance.js"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<186)throw Error("Performance helpers must be wired into PWA shell v186");

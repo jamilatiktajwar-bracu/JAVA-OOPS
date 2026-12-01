@@ -15,6 +15,11 @@
   function status(id,message,state=""){const el=$(id);if(!el)return;el.textContent=message;if(state)el.dataset.state=state;else delete el.dataset.state}
   function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);if(className)el.className=className;return el}
   function signedIn(){return !!bridge()?.account?.()}
+  const profileSummaryCache=window.StoryspacePerformance?.memoize(
+    profile=>[profileId(profile),profile?.displayName,profile?.bio,profile?.followerCount,profile?.followingCount,Array.isArray(profile?.publicTitles)?profile.publicTitles.length:profile?.titleCount,profile?.memberDays,profile?.following].join("|"),
+    profile=>summarizeProfile(profile),160
+  );
+  function summarizeProfile(profile){return profileSummaryCache?profileSummaryCache(profile):window.StoryspaceSocialDiscoveryTools.profileSummary(profile)}
   async function openCommunity(){
     const dialog=$("ssCommunityDialog");if(!dialog)return;
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
@@ -95,8 +100,10 @@
     if(!alreadyFiltered)profileResults=Array.isArray(profiles)?profiles:[];
     const host=$("ssCommunityProfileList");host.replaceChildren();
     if(!profiles.length){host.append(node("p",communityMode==="saved"?"No saved creators in these results yet. Save a public profile to keep it here.":communityMode==="following"?"No followed profiles in these results. Use Following feed to refresh your list.":"No public profiles found yet."));return}
+    const profileFragment=document.createDocumentFragment();
     profiles.forEach(profile=>{
-      const summary=window.StoryspaceSocialDiscoveryTools.profileSummary(profile),card=node("article",undefined,"ss-community-profile-card"),head=node("div",undefined,"ss-community-profile-card-head");
+      const summary=summarizeProfile(profile),card=node("article",undefined,"ss-community-profile-card"),head=node("div",undefined,"ss-community-profile-card-head");
+      card.append(node("span","PUBLIC CREATOR","ss-community-profile-kicker"));
       const avatar=node("span",summary.displayName.slice(0,1).toUpperCase(),"ss-community-avatar");avatar.setAttribute("aria-hidden","true");
       const names=node("div");names.append(node("strong",summary.displayName),node("small",summary.followerCount+" followers · "+summary.followingCount+" following"));
       head.append(avatar,names);
@@ -122,8 +129,9 @@
         });
         actions.append(follow);
       }
-      card.append(head,bio,stats,actions);host.append(card);
+      card.append(head,bio,stats,actions);profileFragment.append(card);
     });
+    host.append(profileFragment);
   }
   async function viewProfile(id,card,button){
     const existing=card.querySelector(".ss-community-profile-expanded");if(existing){existing.remove();button?.setAttribute("aria-expanded","false");return}
@@ -131,20 +139,26 @@
     card.append(panel);
     try{
       const profile=await call("/social/profiles/"+encodeURIComponent(id));panel.replaceChildren();
-      const summary=window.StoryspaceSocialDiscoveryTools.profileSummary(profile);
+      const summary=summarizeProfile(profile);
       const banner=node("div",undefined,"ss-community-profile-banner");banner.append(node("strong",summary.displayName),node("span",summary.bio||"A Storyspace explorer."));
       const stats=node("div",undefined,"ss-community-profile-expanded-stats");
       [[summary.followerCount,"Followers"],[summary.followingCount,"Following"],[summary.titleCount,"Shared stories"],[summary.memberDays,"Days here"]].forEach(([value,label])=>{const item=node("div");item.append(node("strong",value),node("small",label));stats.append(item);});
       panel.append(banner,stats);
       const heading=node("h4","Public story shelf");panel.append(heading);
       const titles=Array.isArray(profile.publicTitles)?profile.publicTitles:[];
+      const publicGenres=[...new Set(titles.flatMap(title=>Array.isArray(title.genres)?title.genres:[]).map(value=>String(value||"").trim()).filter(Boolean))].slice(0,6);
+      if(publicGenres.length){
+        const genreHeading=node("h4","Genres on this public shelf"),genreTags=node("div",undefined,"ss-community-genre-tags");
+        publicGenres.forEach(genre=>genreTags.append(node("span",genre)));
+        panel.append(genreHeading,genreTags);
+      }
       if(!titles.length)panel.append(node("p","This member has not shared any stories yet.","ss-community-no-titles"));
       else{
         const shelf=node("div",undefined,"ss-community-public-story-grid");
         titles.forEach(title=>{
           const item=node("article",undefined,"ss-community-public-story");
           const art=node("div",undefined,"ss-community-public-story-art"),poster=safeImageUrl(title.posterUrl);
-          if(poster){const image=node("img");image.src=poster;image.alt=String(title.name||"Story")+" poster";image.loading="lazy";art.append(image);}
+          if(poster){const image=node("img");image.src=poster;image.alt=String(title.name||"Story")+" poster";image.loading="lazy";image.decoding="async";art.append(image);}
           else art.append(node("span","STORYSPACE"));
           const details=node("div");details.append(node("strong",title.name||"Untitled story"));
           if(Array.isArray(title.genres)&&title.genres.length)details.append(node("small",title.genres.slice(0,3).join(" · ")));
@@ -175,7 +189,12 @@
     catch(error){status("ssCommunitySearchStatus",error.message||"Could not load following list.","error")}
   });
   function tasteGenres(){const values=[];(Array.isArray(libraryCache)?libraryCache:[]).forEach(item=>{const title=item?.title||{},genres=Array.isArray(title.genres)?title.genres:[title.genres||title.genre||""];genres.flatMap(value=>String(value||"").split(/[,|;/]/)).forEach(value=>{const clean=value.trim();if(clean)values.push(clean);});});if(!values.length)followingStories.forEach(entry=>(entry.title?.genres||[]).forEach(value=>values.push(String(value||"").trim())));return [...new Set(values)].slice(0,12);}
-  async function loadTasteMatches(){const request=++tasteMatchRequest,panel=$("ssCommunityTasteMatchPanel"),host=$("ssCommunityTasteMatchList"),statusNode=$("ssCommunityTasteMatchStatus");panel.hidden=false;host.replaceChildren();if(!signedIn()){statusNode.textContent="Sign in to discover creators by shared story genres.";return;}const preferred=tasteGenres();if(!preferred.length){statusNode.textContent="Save a few stories or open Following stories to build genre signals first.";return;}statusNode.textContent="Finding creators with overlapping public shelves…";try{const directory=await call("/social/profiles?q="),candidates=(Array.isArray(directory)?directory:[]).filter(profile=>!profile.following&&profileId(profile)!==String(bridge()?.account()?.id||"")).slice(0,16),detailed=[];for(let start=0;start<candidates.length;start+=4){const batch=candidates.slice(start,start+4),results=await Promise.allSettled(batch.map(profile=>call("/social/profiles/"+encodeURIComponent(profileId(profile)))));results.forEach(result=>{if(result.status==="fulfilled")detailed.push(result.value);});if(request!==tasteMatchRequest)return;}if(request!==tasteMatchRequest)return;const ranked=window.StoryspaceSocialDiscoveryTools.rankProfilesByTaste(detailed,preferred,{accountId:bridge()?.account()?.id,savedIds:savedDirectoryIds(),limit:8});if(!ranked.length){statusNode.textContent="No creator matches found yet. Try sharing a few titles or follow more creators.";return;}ranked.forEach(item=>{const profile=item.profile,summary=window.StoryspaceSocialDiscoveryTools.profileSummary(profile),card=node("article",undefined,"ss-community-taste-match-card"),head=node("div",undefined,"ss-community-taste-match-head"),avatar=node("span",summary.displayName.slice(0,1).toUpperCase(),"ss-community-avatar"),name=node("strong",summary.displayName),overlap=node("small",item.matchedGenres.map(value=>value.charAt(0).toUpperCase()+value.slice(1)).join(" · "));head.append(avatar,name);card.append(head,node("p",summary.bio||"A creator with public stories in your genres."),overlap,node("small",summary.titleCount+" public titles"));const follow=node("button",profile.following?"Following":"Follow");follow.type="button";follow.disabled=!!profile.following;follow.addEventListener("click",async()=>{follow.disabled=true;try{const result=await call("/social/profiles/"+encodeURIComponent(profileId(profile))+"/follow",{method:"POST"});profile.following=!!result.following;follow.textContent=profile.following?"Following":"Follow";follow.disabled=profile.following;statusNode.textContent=profile.following?"Creator followed. Refresh matches for more suggestions.":"Follow action updated.";}catch(error){follow.disabled=false;statusNode.textContent=error.message||"Could not follow creator.";}});card.append(follow);host.append(card);});statusNode.textContent=ranked.length+" creator"+(ranked.length===1?"":"s")+" matched your saved/public genre signals: "+preferred.join(", ")+". These are public-profile matches, not recommendations from private viewing history.";}catch(error){statusNode.textContent=error.message||"Could not load taste matches.";}}
+  async function loadTasteMatches(){const request=++tasteMatchRequest,panel=$("ssCommunityTasteMatchPanel"),host=$("ssCommunityTasteMatchList"),statusNode=$("ssCommunityTasteMatchStatus");panel.hidden=false;host.replaceChildren();if(!signedIn()){statusNode.textContent="Sign in to discover creators by shared story genres.";return;}const preferred=tasteGenres();if(!preferred.length){statusNode.textContent="Save a few stories or open Following stories to build genre signals first.";return;}statusNode.textContent="Finding creators with overlapping public shelves…";try{const directory=await call("/social/profiles?q="),candidates=(Array.isArray(directory)?directory:[]).filter(profile=>!profile.following&&profileId(profile)!==String(bridge()?.account()?.id||"")).slice(0,16),detailed=[];for(let start=0;start<candidates.length;start+=4){const batch=candidates.slice(start,start+4),results=await Promise.allSettled(batch.map(profile=>call("/social/profiles/"+encodeURIComponent(profileId(profile)))));results.forEach(result=>{if(result.status==="fulfilled")detailed.push(result.value);});if(request!==tasteMatchRequest)return;}if(request!==tasteMatchRequest)return;const ranked=window.StoryspaceSocialDiscoveryTools.rankProfilesByTaste(detailed,preferred,{accountId:bridge()?.account()?.id,savedIds:savedDirectoryIds(),limit:8});if(!ranked.length){statusNode.textContent="No creator matches found yet. Try sharing a few titles or follow more creators.";return;}ranked.forEach(item=>{const profile=item.profile,summary=summarizeProfile(profile),card=node("article",undefined,"ss-community-taste-match-card"),head=node("div",undefined,"ss-community-taste-match-head"),avatar=node("span",summary.displayName.slice(0,1).toUpperCase(),"ss-community-avatar"),name=node("strong",summary.displayName);head.append(avatar,name);card.append(head,node("p",summary.bio||"A creator with public stories in your genres."));
+      const matchedTags=node("div",undefined,"ss-community-genre-tags");item.matchedGenres.forEach(genre=>matchedTags.append(node("span",genre)));
+      card.append(matchedTags,node("small",summary.titleCount+" public titles"));
+      const actions=node("div",undefined,"ss-community-profile-actions");
+      const view=node("button","View public shelf");view.type="button";view.setAttribute("aria-expanded","false");view.addEventListener("click",()=>viewProfile(profileId(profile),card,view));actions.append(view);
+      const follow=node("button",profile.following?"Following":"Follow");follow.type="button";follow.disabled=!!profile.following;follow.addEventListener("click",async()=>{follow.disabled=true;try{const result=await call("/social/profiles/"+encodeURIComponent(profileId(profile))+"/follow",{method:"POST"});profile.following=!!result.following;follow.textContent=profile.following?"Following":"Follow";follow.disabled=profile.following;statusNode.textContent=profile.following?"Creator followed. Refresh matches for more suggestions.":"Follow action updated.";}catch(error){follow.disabled=false;statusNode.textContent=error.message||"Could not follow creator.";}});actions.append(follow);card.append(actions);host.append(card);});statusNode.textContent=ranked.length+" creator"+(ranked.length===1?"":"s")+" matched your saved/public genre signals: "+preferred.join(", ")+". These are public-profile matches, not recommendations from private viewing history.";}catch(error){statusNode.textContent=error.message||"Could not load taste matches.";}}
   $("ssCommunityTasteMatches")?.addEventListener("click",loadTasteMatches);
   function renderFollowingShelf(){
     const host=$("ssCommunityFollowingShelfList"),statusNode=$("ssCommunityFollowingShelfStatus"),query=$("ssCommunityFollowingSearch").value,genre=$("ssCommunityFollowingGenre").value,sort=$("ssCommunityFollowingSort").value;

@@ -10,7 +10,7 @@
   };
   let spatialEnabled = storage.get("storyspace.spatialView", "1") === "1";
   let effectsEnabled = storage.get("storyspace.motionEffects", reducedMotion ? "0" : "1") === "1" && !reducedMotion;
-  let heroIndex = 0, heroItems = [], pointerFrame = 0, spatialFrame = 0, suppressCardClickUntil = 0, drag = null;
+  let heroIndex = 0, heroItems = [], pointerFrame = 0, cardPointerFrame = 0, spatialFrame = 0, suppressCardClickUntil = 0, drag = null;
   const hero = $("#hero"), content = $(".content-area");
   if (!hero || !content) return;
 
@@ -95,6 +95,18 @@
     });
   }
 
+  const spotlight=document.createElement("aside");spotlight.className="cinematic-spotlight";spotlight.setAttribute("aria-label","Featured story details");
+  const spotlightKicker=document.createElement("span");spotlightKicker.className="cinematic-spotlight-kicker";
+  const spotlightTitle=document.createElement("strong");spotlightTitle.className="cinematic-spotlight-title";
+  const spotlightMeta=document.createElement("small");spotlightMeta.className="cinematic-spotlight-meta";
+  spotlight.append(spotlightKicker,spotlightTitle,spotlightMeta);hero.append(spotlight);
+  function updateSpotlight(){
+    const item=heroItems[heroIndex];if(!item){spotlight.hidden=true;return}
+    spotlight.hidden=false;spotlightKicker.textContent="FEATURED JOURNEY  ·  "+String(heroIndex+1).padStart(2,"0")+" / "+String(heroItems.length).padStart(2,"0");
+    spotlightTitle.textContent=String(item.title||item.name||"Featured story");
+    const genres=Array.isArray(item.genres)?item.genres.join(" · "):String(item.genre||item.type||"Story");
+    spotlightMeta.textContent=[item.year||item.releaseYear||"",genres].filter(Boolean).join("  /  ");
+  }
   const heroDots=document.createElement("div"); heroDots.className="cinematic-hero-dots";
   heroDots.setAttribute("role","group"); heroDots.setAttribute("aria-label","Featured stories");
   const heroPrev=document.createElement("button"),heroNext=document.createElement("button");
@@ -125,7 +137,7 @@
       dot.setAttribute("aria-pressed",String(index===heroIndex));
       dot.addEventListener("click",()=>showHero(index));heroDots.insertBefore(dot,heroNext);
     });
-    heroDots.hidden=heroItems.length<2;
+    heroDots.hidden=heroItems.length<2;updateSpotlight();
   }
   function showHero(index){
     if(!heroItems.length||typeof setHero!=="function")return;
@@ -180,15 +192,19 @@
     card.style.setProperty("--shine-x","50%");card.style.setProperty("--shine-y","35%");
     card.classList.remove("cinematic-card-active");
   };
+  let pendingCardPointer=null;
   document.addEventListener("pointermove",event=>{
-    const card=event.target.closest?.(".movie-card");
-    if(!card||!effectsEnabled||event.pointerType!=="mouse"||event.buttons)return;
-    const rect=card.getBoundingClientRect(),x=(event.clientX-rect.left)/Math.max(1,rect.width),y=(event.clientY-rect.top)/Math.max(1,rect.height);
-    card.style.setProperty("--tilt-x",((.5-y)*9).toFixed(2)+"deg");
-    card.style.setProperty("--tilt-y",((x-.5)*11).toFixed(2)+"deg");
-    card.style.setProperty("--shine-x",(x*100).toFixed(1)+"%");
-    card.style.setProperty("--shine-y",(y*100).toFixed(1)+"%");
-    card.classList.add("cinematic-card-active");
+    if(event.pointerType!=="mouse"||event.buttons)return;
+    pendingCardPointer=event;if(cardPointerFrame)return;
+    cardPointerFrame=requestAnimationFrame(()=>{
+      cardPointerFrame=0;const point=pendingCardPointer;pendingCardPointer=null;
+      const card=point?.target.closest?.(".movie-card");
+      if(!card||!effectsEnabled)return;
+      const rect=card.getBoundingClientRect(),x=(point.clientX-rect.left)/Math.max(1,rect.width),y=(point.clientY-rect.top)/Math.max(1,rect.height);
+      card.style.setProperty("--tilt-x",((.5-y)*9).toFixed(2)+"deg");card.style.setProperty("--tilt-y",((x-.5)*11).toFixed(2)+"deg");
+      card.style.setProperty("--shine-x",(x*100).toFixed(1)+"%");card.style.setProperty("--shine-y",(y*100).toFixed(1)+"%");
+      card.classList.add("cinematic-card-active");
+    });
   },{passive:true});
   document.addEventListener("pointerout",event=>{
     const card=event.target.closest?.(".movie-card");
@@ -236,11 +252,27 @@
     cards[next].scrollIntoView({block:"nearest",inline:"center",behavior:effectsEnabled?"smooth":"auto"});
   });
 
+  const visibleSpatialRows=new Set();
+  const spatialObserver="IntersectionObserver" in window?new window.IntersectionObserver(entries=>{
+    entries.forEach(entry=>{if(entry.isIntersecting)visibleSpatialRows.add(entry.target);else visibleSpatialRows.delete(entry.target);});
+    scheduleSpatialUpdate();
+  },{rootMargin:"180px 0px"}):null;
+  function registerSpatialRows(root){
+    if(!root)return;const rows=[];
+    if(root.matches?.(".movie-row,.movie-grid"))rows.push(root);
+    if(root.querySelectorAll)rows.push(...root.querySelectorAll(".movie-row,.movie-grid"));
+    rows.forEach(row=>{if(row.dataset.cinematicSpatialTracked)return;row.dataset.cinematicSpatialTracked="1";if(spatialObserver)spatialObserver.observe(row);else visibleSpatialRows.add(row);});
+  }
+  registerSpatialRows(content);
+  if("MutationObserver" in window){
+    const spatialDomObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)registerSpatialRows(node);})));
+    spatialDomObserver.observe(content,{childList:true,subtree:true});
+  }
   function updateSpatialContainer(row){
     if(!spatialEnabled||!row.isConnected)return;
     const bounds=row.getBoundingClientRect();if(bounds.bottom<0||bounds.top>window.innerHeight)return;
     const center=bounds.left+bounds.width/2;
-    for(const card of $$(".movie-card",row)){
+    for(const card of $(".movie-card",row)){
       const rect=card.getBoundingClientRect(),relative=(rect.left+rect.width/2-center)/Math.max(1,bounds.width/2);
       const clamped=Math.max(-1.35,Math.min(1.35,relative));
       card.style.setProperty("--spatial-yaw",(clamped*-12).toFixed(2)+"deg");
@@ -248,17 +280,13 @@
       card.style.setProperty("--spatial-scale",(1-Math.min(1,Math.abs(clamped))*.035).toFixed(3));
     }
   }
-  function scheduleSpatialUpdate(){
-    if(spatialFrame)return;
-    spatialFrame=requestAnimationFrame(()=>{
-      spatialFrame=0;
-      if(!spatialEnabled){
-        $$(".movie-card").forEach(card=>["--spatial-yaw","--spatial-z","--spatial-scale"].forEach(key=>card.style.removeProperty(key)));
-        return;
-      }
-      $$(".movie-row,.movie-grid").forEach(updateSpatialContainer);
-    });
-  }
+  const applySpatialUpdate=()=>{
+    if(!spatialEnabled){$(".movie-card").forEach(card=>["--spatial-yaw","--spatial-z","--spatial-scale"].forEach(key=>card.style.removeProperty(key)));return;}
+    [...visibleSpatialRows].forEach(row=>{if(!row.isConnected){visibleSpatialRows.delete(row);return;}updateSpatialContainer(row);});
+  };
+  const scheduleSpatialUpdate=window.StoryspacePerformance?.frameScheduler(applySpatialUpdate)||function(){
+    if(spatialFrame)return;spatialFrame=requestAnimationFrame(()=>{spatialFrame=0;applySpatialUpdate();});
+  };
   document.addEventListener("scroll",scheduleSpatialUpdate,{passive:true,capture:true});
   window.addEventListener("resize",scheduleSpatialUpdate,{passive:true});
 
