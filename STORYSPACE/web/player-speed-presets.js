@@ -6,7 +6,7 @@
   const savedNote=document.getElementById("playerSpeedSavedNote");
   if(!group||!select||!video)return;
   const buttons=[...group.querySelectorAll("[data-speed]")];
-  const presets=buttons.map(button=>Number(button.dataset.speed)).filter(speed=>Number.isFinite(speed));
+  const allowed=buttons.map(button=>Number(button.dataset.speed)).filter(speed=>Number.isFinite(speed));
   const MIN_RATE=.25,MAX_RATE=2;
   const profileId=()=>{try{return window.localStorage.getItem("storyspace.activeProfile")||"guest"}catch{return "guest"}};
   const storageKey=()=>"storyspace.playbackSpeed.v1:"+encodeURIComponent(profileId());
@@ -50,7 +50,7 @@
   }
   buttons.forEach(button=>button.addEventListener("click",()=>{
     const speed=Number(button.dataset.speed);
-    if(!presets.some(value=>Math.abs(value-speed)<.001))return;
+    if(!allowed.some(value=>Math.abs(value-speed)<.001))return;
     ensureOption(speed);
     select.value=String(speed);
     select.dispatchEvent(new Event("change",{bubbles:true}));
