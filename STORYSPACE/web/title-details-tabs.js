@@ -15,7 +15,7 @@
     });
     panels.forEach(panel => { panel.hidden = panel.dataset.detailsPanel !== selected; });
     const activePanel=panels.find(panel=>panel.dataset.detailsPanel===selected);
-    if(activePanel)activePanel.setAttribute("aria-label",tab.textContent.trim()+" panel");
+    if(activePanel)activePanel.setAttribute("aria-label",String(tab.textContent||tab.getAttribute?.("aria-label")||selected).trim()+" panel");
     if (moveFocus) tab.focus();
     if(typeof CustomEvent==="function"&&typeof document.dispatchEvent==="function")document.dispatchEvent(new CustomEvent("storyspace:details-tab-changed",{detail:{tab:selected}}));
     return true;
