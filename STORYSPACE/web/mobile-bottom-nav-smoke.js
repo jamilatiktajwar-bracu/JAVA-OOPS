@@ -128,6 +128,8 @@ assert.equal(mobileSearch.getAttribute("aria-expanded"), "true", "desktop search
 searchToggle.click();
 assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "desktop search close synchronizes mobile expanded state");
 
+emitDocument("storyspace:view-changed", { detail: { view: "mylist" } });
+assert.equal(library.getAttribute("aria-current"), "page", "underlying view is selected before search");
 searchInput.value = "star";
 emitDocument("storyspace:view-changed", { detail: { view: "search" } });
 assert.equal(mobileSearch.getAttribute("aria-current"), "page", "search results remain the active destination while a query exists");
@@ -135,6 +137,7 @@ assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "results do no
 searchBox.classList.remove("open");
 searchInput.value = "";
 searchInput.dispatch("keydown", { key: "Escape" });
+assert.equal(library.getAttribute("aria-current"), "page", "clearing a dismissed search restores the previous view");
 assert.equal(mobileSearch.getAttribute("aria-current"), null, "clearing a dismissed search removes its active state");
 pendingTimers.splice(0);
 document.activeElement = searchInput;

@@ -155,8 +155,10 @@
   });
 
   document.addEventListener("storyspace:view-changed", event => {
-    currentView = event.detail?.view || "home";
-    setActive(currentView);
+    const nextView = event.detail?.view || "home";
+    // Search is a temporary overlay/destination; preserve the underlying tab for when it closes.
+    if (nextView !== "search" && nextView !== "profile") currentView = nextView;
+    setActive(nextView);
     syncSearchState();
     if (profileButton && !profileMenu?.classList.contains("open")) {
       profileButton.setAttribute("aria-pressed", "false");
