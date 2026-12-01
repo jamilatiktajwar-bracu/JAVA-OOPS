@@ -116,7 +116,13 @@
   });
   searchInput?.addEventListener("input", syncSearchState);
   searchInput?.addEventListener("keydown", event => {
-    if (event.key === "Escape") syncSearchState();
+    if (event.key !== "Escape") return;
+    syncSearchState();
+    // The desktop search toggle may be hidden on narrow screens; return focus to the visible dock control.
+    window.setTimeout(() => {
+      const mobileViewport = typeof window.matchMedia === "function" && window.matchMedia("(max-width: 760px)").matches;
+      if (mobileViewport && !searchIsOpen() && !searchInput?.value.trim()) searchButton?.focus();
+    }, 0);
   });
   searchInput?.addEventListener("blur", () => {
     window.setTimeout(() => {

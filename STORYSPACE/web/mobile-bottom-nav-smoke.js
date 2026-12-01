@@ -134,6 +134,13 @@ searchBox.classList.remove("open");
 searchInput.value = "";
 searchInput.dispatch("keydown", { key: "Escape" });
 assert.equal(mobileSearch.getAttribute("aria-current"), null, "clearing a dismissed search removes its active state");
+pendingTimers.splice(0);
+document.activeElement = searchInput;
+searchInput.value = "";
+searchBox.classList.remove("open");
+searchInput.dispatch("keydown", { key: "Escape" });
+pendingTimers.splice(0).forEach(callback => callback());
+assert.equal(document.activeElement, mobileSearch, "Escape should return focus to the visible mobile Search control");
 
 emitDocument("storyspace:view-changed", { detail: { view: "mylist" } });
 assert.equal(library.getAttribute("aria-current"), "page", "view changes update the active mobile destination");
