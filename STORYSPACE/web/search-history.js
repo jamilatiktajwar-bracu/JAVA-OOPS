@@ -117,6 +117,7 @@
 
   function render() {
     const entries = readEntries();
+    const queryButtons = [];
     list.replaceChildren();
     entries.forEach(entry => {
       const row = document.createElement("div");
@@ -128,6 +129,22 @@
       use.className = "search-history-query";
       use.textContent = entry.query;
       use.setAttribute("aria-label", "Search again for " + entry.query);
+      queryButtons.push(use);
+      use.addEventListener("keydown", event => {
+        const index = queryButtons.indexOf(use);
+        if (event.key === "ArrowDown" && index < queryButtons.length - 1) {
+          event.preventDefault();
+          queryButtons[index + 1].focus();
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          if (index > 0) queryButtons[index - 1].focus();
+          else input.focus();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          hide();
+          input.focus();
+        }
+      });
       use.addEventListener("click", () => {
         input.value = entry.query;
         searchBox.classList.add("has-value");
@@ -192,6 +209,13 @@
   input.addEventListener("keydown", event => {
     if (event.key === "Enter") record(input.value);
     if (event.key === "Escape") hide();
+    if (event.key === "ArrowDown" && !panel.hidden) {
+      const firstQuery = list.children[0] && list.children[0].children[0];
+      if (firstQuery) {
+        event.preventDefault();
+        firstQuery.focus();
+      }
+    }
   });
 
   searchBox.addEventListener("focusout", () => {

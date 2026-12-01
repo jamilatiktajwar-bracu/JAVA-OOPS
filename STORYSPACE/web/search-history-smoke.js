@@ -5,8 +5,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 class MockEvent {
-  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); this.key = options.key; this.newValue = options.newValue; }
+  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); this.key = options.key; this.newValue = options.newValue; this.defaultPrevented = false; }
   stopPropagation() {}
+  preventDefault() { this.defaultPrevented = true; }
 }
 
 class Element {
@@ -143,9 +144,16 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   const panel = searchBox.children.find(child => child.id === "searchHistoryPanel");
   assert.equal(panel.hidden, false, "focusing an empty search box should show recent searches");
   const recentButton = panel.children[1].children[0].children[0];
+  input.dispatchEvent(new MockEvent("keydown", { key: "ArrowDown" }));
+  assert.equal(document.activeElement, recentButton, "ArrowDown from the search field should focus the first recent query");
+  recentButton.dispatchEvent(new MockEvent("keydown", { key: "ArrowUp" }));
+  assert.equal(document.activeElement, input, "ArrowUp from the first recent query should return focus to the search field");
+  input.dispatchEvent(new MockEvent("keydown", { key: "ArrowDown" }));
   recentButton.focus();
+  recentButton.dispatchEvent(new MockEvent("keydown", { key: "Escape" }));
+  assert.equal(document.activeElement, input, "Escape from a history item should close and return focus to search");
   recentButton.dispatchEvent(new MockEvent("click"));
   assert.equal(input.value, "Family adventure", "choosing a recent search should restore its query");
   assert.equal(panel.hidden, true, "choosing a recent search should close the history panel");
-  process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear, profile isolation and live profile-change refresh.\n");
+  process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear, profile isolation, live profile-change refresh and keyboard navigation.\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });
