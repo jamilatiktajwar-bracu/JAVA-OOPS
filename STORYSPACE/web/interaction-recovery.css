@@ -1,0 +1,47 @@
+/* Interaction recovery layer: first-run UI must never cover the application. */
+.first-run-guide{
+  position:relative;
+  z-index:2;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:22px;
+  margin:0 0 24px;
+  padding:19px 22px;
+  border:1px solid rgba(138,244,229,.2);
+  border-radius:17px;
+  background:linear-gradient(115deg,rgba(18,39,57,.94),rgba(23,26,53,.92));
+  box-shadow:0 12px 32px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
+}
+.first-run-guide[hidden]{display:none!important}
+.first-run-guide-copy{min-width:0}
+.first-run-guide-copy h2{margin:5px 0 4px;color:#f0f7ff;font:650 clamp(17px,2vw,22px)/1.2 var(--display);letter-spacing:-.035em}
+.first-run-guide-copy p{max-width:620px;margin:0;color:#a9bad0;font-size:12px;line-height:1.55}
+.first-run-guide-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.first-run-guide-actions button{min-height:44px;padding:10px 14px;font-size:11px;touch-action:manipulation}
+.first-run-guide-actions .secondary-button{background:rgba(255,255,255,.055)!important}
+button,a,[role="button"],input,select,textarea{touch-action:manipulation}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+.hero-vignette,.hero-orbit,.cinematic-stars,.card-shade,.poster-fallback{pointer-events:none}
+.profile-wrap,.profile-button,.profile-menu{pointer-events:auto}
+.profile-menu{z-index:42}
+.mobile-bottom-nav,.main-nav,.queue-dock,.mobile-back-to-top{pointer-events:auto}
+.footer-links a{display:inline-flex;align-items:center;min-height:40px}
+@media(max-width:760px){
+  .first-run-guide{grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 19px;padding:15px;border-radius:14px}
+  .first-run-guide-copy h2{font-size:18px}
+  .first-run-guide-copy p{font-size:11px}
+  .first-run-guide-actions{display:grid;grid-template-columns:1fr 1fr}
+  .first-run-guide-actions button{width:100%;justify-content:center;padding-inline:9px;font-size:10px}
+}
+@media(max-width:360px){
+  .first-run-guide-actions{grid-template-columns:1fr}
+}
+@media(pointer:coarse){
+  .movie-card:hover{transform:none!important}
+  .movie-card:hover .movie-poster,.movie-card:hover .movie-poster-image{transform:none!important;filter:none!important}
+  .primary-button:hover,.secondary-button:hover,.quick-discovery-chip:hover,.cinematic-toggle:hover{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .first-run-guide,.first-run-guide *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
