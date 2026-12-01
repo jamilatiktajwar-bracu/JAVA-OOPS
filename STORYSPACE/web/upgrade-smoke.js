@@ -1112,7 +1112,7 @@ if(a.includes('setTimeout(()=>openPreferences(),600)')||!a.includes('storage.set
 if(!recoveryTests.includes("non-blocking first-run onboarding")||!recoveryTests.includes("manual cinematic opt-in"))throw Error("Interaction recovery regression tests missing");
 for(const token of ["mobilePerformanceMode","cinematicUserChoice","setSpatial(!spatialEnabled,true)","setEffects(!effectsEnabled,true)"])if(!read("cinematic.js").includes(token))throw Error("Touch performance defaults or manual cinematic controls missing: "+token);
 for(const token of ["touch-action:manipulation","@media(pointer:coarse)","first-run-guide[hidden]"])if(!recoveryCss.includes(token))throw Error("Interaction recovery CSS missing: "+token);
-if(!h.includes('href="interaction-recovery.css"')||!sw.includes('"./interaction-recovery.css"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<207)throw Error("Interaction recovery CSS must ship in current PWA shell v207");
+if(!h.includes('href="interaction-recovery.css"')||!sw.includes('"./interaction-recovery.css"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<208)throw Error("Interaction recovery CSS must ship in current PWA shell v208");
 if((h.match(/<script src="queue-insights-tools.js"><\/script>/g)||[]).length!==1)throw Error("Queue insights helper must be loaded once");
 if(!(h.indexOf('id="firstRunGuide"')<h.indexOf('id="welcomeLine"')))throw Error("First-run guide should appear above discovery shelves");
 if(!a.includes("function setProfileMenuOpen(open)")||!a.includes("menu.hidden=!isOpen;")||!a.includes('setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'))throw Error("Profile menu state recovery missing: shared open/close controller, hidden state or toggle behavior");
