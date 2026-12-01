@@ -114,6 +114,8 @@ jobs:
           node --check STORYSPACE/web/player-next.js
           node --check STORYSPACE/web/player-mini.js
           node --check STORYSPACE/web/player-queue.js
+          node --check STORYSPACE/web/player-queue-sync-smoke.js
+          node STORYSPACE/web/player-queue-sync-smoke.js
           node --check STORYSPACE/web/queue-insights-tools.js
           node --check STORYSPACE/web/queue-insights-smoke.js
           node --check STORYSPACE/web/interaction-recovery-smoke.js
