@@ -38,6 +38,12 @@
     viewObserver.observe(welcome,{attributes:true,attributeFilter:["hidden"]});
   }
 
+  let spatialScheduler=null;
+  function scheduleSpatialUpdate(){
+    if(spatialScheduler){spatialScheduler();return;}
+    if(spatialFrame)return;
+    spatialFrame=requestAnimationFrame(()=>{spatialFrame=0;applySpatialUpdate();});
+  }
   const setSpatial = enabled => {
     spatialEnabled = !!enabled; styleRoot.classList.toggle("cinematic-spatial", spatialEnabled);
     spatialToggle.setAttribute("aria-pressed", String(spatialEnabled));
@@ -284,9 +290,7 @@
     if(!spatialEnabled){$$(".movie-card").forEach(card=>["--spatial-yaw","--spatial-z","--spatial-scale"].forEach(key=>card.style.removeProperty(key)));return;}
     [...visibleSpatialRows].forEach(row=>{if(!row.isConnected){visibleSpatialRows.delete(row);return;}updateSpatialContainer(row);});
   };
-  const scheduleSpatialUpdate=window.StoryspacePerformance?.frameScheduler(applySpatialUpdate)||function(){
-    if(spatialFrame)return;spatialFrame=requestAnimationFrame(()=>{spatialFrame=0;applySpatialUpdate();});
-  };
+  spatialScheduler=window.StoryspacePerformance?.frameScheduler(applySpatialUpdate)||null;
   document.addEventListener("scroll",scheduleSpatialUpdate,{passive:true,capture:true});
   window.addEventListener("resize",scheduleSpatialUpdate,{passive:true});
 

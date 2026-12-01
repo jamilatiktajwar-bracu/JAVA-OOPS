@@ -146,6 +146,9 @@
       panel.append(banner,stats);
       const heading=node("h4","Public story shelf");panel.append(heading);
       const titles=Array.isArray(profile.publicTitles)?profile.publicTitles:[];
+      const publicStoryLimit=24,visibleTitles=titles.slice(0,publicStoryLimit);
+      const catalog=bridge()?.catalog?.()||[];
+      const catalogById=new Map(catalog.map(item=>[String(item.apiId??item.id),item]));
       const publicGenres=[...new Set(titles.flatMap(title=>Array.isArray(title.genres)?title.genres:[]).map(value=>String(value||"").trim()).filter(Boolean))].slice(0,6);
       if(publicGenres.length){
         const genreHeading=node("h4","Genres on this public shelf"),genreTags=node("div",undefined,"ss-community-genre-tags");
@@ -155,7 +158,8 @@
       if(!titles.length)panel.append(node("p","This member has not shared any stories yet.","ss-community-no-titles"));
       else{
         const shelf=node("div",undefined,"ss-community-public-story-grid");
-        titles.forEach(title=>{
+        const shelfFragment=document.createDocumentFragment();
+        visibleTitles.forEach(title=>{
           const item=node("article",undefined,"ss-community-public-story");
           const art=node("div",undefined,"ss-community-public-story-art"),poster=safeImageUrl(title.posterUrl);
           if(poster){const image=node("img");image.src=poster;image.alt=String(title.name||"Story")+" poster";image.loading="lazy";image.decoding="async";art.append(image);}
@@ -163,12 +167,13 @@
           const details=node("div");details.append(node("strong",title.name||"Untitled story"));
           if(Array.isArray(title.genres)&&title.genres.length)details.append(node("small",title.genres.slice(0,3).join(" · ")));
           if(title.synopsis)details.append(node("p",String(title.synopsis).slice(0,150)+(String(title.synopsis).length>150?"…":"")));
-          const catalog=(bridge()?.catalog?.()||[]),local=catalog.find(item=>String(item.apiId??item.id)===String(title.id));
+          const local=catalogById.get(String(title.id));
           const open=node("button",local?"Open story":"Not in this catalog");open.type="button";open.disabled=!local;
           open.addEventListener("click",()=>{if(local)bridge()?.selected?.();window.StoryspaceQueueBridge?.openDetails?.(local);});
-          details.append(open);item.append(art,details);shelf.append(item);
+          details.append(open);item.append(art,details);shelfFragment.append(item);
         });
-        panel.append(shelf);
+        shelf.append(shelfFragment);panel.append(shelf);
+        if(titles.length>visibleTitles.length)panel.append(node("p","Showing the first "+visibleTitles.length+" of "+titles.length+" public stories for a faster preview.","ss-community-no-titles"));
       }
     }catch(error){panel.replaceChildren(node("p",error.message||"Could not load public profile.","ss-community-profile-error"));button?.setAttribute("aria-expanded","false");}
   }

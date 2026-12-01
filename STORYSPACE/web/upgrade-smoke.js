@@ -1063,3 +1063,7 @@ for(const token of ["aria-current=\"page\"","safe-area-inset-left","mobile-nav-i
 for(const token of ["storyspace:details-tab-changed","PageDown","PageUp","aria-label"])if(!detailsTabs.includes(token))throw Error("Story detail interaction enhancement missing: "+token);
 if(!perfLayer.includes("function memoize")||!perfLayer.includes("function frameScheduler")||!perfTests.includes("LRU eviction"))throw Error("Bounded performance toolkit or its regression tests are missing");
 if(!h.includes('<script src="discovery-performance.js"></script>')||!sw.includes('"./discovery-performance.js"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<186)throw Error("Performance helpers must be wired into PWA shell v186");
+
+/* Scheduler initialization and bounded public story rendering must remain regression protected. */
+if(!cine.includes("let spatialScheduler=null;")||!cine.includes("function scheduleSpatialUpdate()")||!cine.includes("spatialScheduler=window.StoryspacePerformance")||cine.includes("const scheduleSpatialUpdate="))throw Error("Cinematic scheduler must be safe during initial toggle setup");
+for(const token of ["publicStoryLimit=24","visibleTitles=titles.slice","catalogById=new Map","catalogById.get(String(title.id))","shelfFragment=document.createDocumentFragment()"])if(!communitySource.includes(token))throw Error("Public profile shelf bounded rendering/indexing missing: "+token);
