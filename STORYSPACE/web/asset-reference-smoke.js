@@ -13,6 +13,14 @@ const namelessButtons=staticButtons.filter(([,attrs,inner])=>!inner.replace(/<[^
 if(namelessButtons.length)throw Error("Static buttons without accessible names: "+namelessButtons.length);
 const buttonTags=[...html.matchAll(/<button\b([^>]*)>/gi)],buttonTypeIssues=buttonTags.filter(([,attrs])=>!/\btype\s*=/.test(attrs));
 if(buttonTypeIssues.length)throw Error("Static buttons without explicit type: "+buttonTypeIssues.length);
+const labelRanges=[],labelStack=[];
+for(const tag of html.matchAll(/<\/?label\b[^>]*>/gi)){
+if(tag[0].startsWith("</")){const open=labelStack.pop();if(open)labelRanges.push({start:open.index,end:tag.index,attrs:open.attrs});}
+else{const attrs=(tag[0].match(/<label\b([^>]*)>/i)||[])[1]||"";labelStack.push({index:tag.index,attrs});}
+}
+const controls=[...html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi)];
+const unlabeledControls=controls.filter(([,tag,attrs],index)=>{if(/\btype\s*=\s*["']hidden["']/i.test(attrs)||/\bhidden\b/.test(attrs))return false;const id=(attrs.match(/\bid\s*=\s*["']([^"']+)["']/i)||[])[1];const explicit=id&&labelRanges.some(label=>(label.attrs.match(/\bfor\s*=\s*["']([^"']+)["']/i)||[])[1]===id);const wrapped=labelRanges.some(label=>controls[index].index>label.start&&controls[index].index<label.end);return !explicit&&!wrapped&&!/\b(aria-label|aria-labelledby)\s*=\s*["']/i.test(attrs);});
+if(unlabeledControls.length)throw Error("Form controls without accessible labels: "+unlabeledControls.map(match=>match[0]).join(", "));
 const localRef=ref=>ref.split(/[?#]/,1)[0].replace(/^\.\//,"");
 const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(r=>!r.startsWith("https://")&&!r.startsWith("http://")&&!r.startsWith("#")&&!r.startsWith("data:"));
 const missingHtml=refs.filter(ref=>!fs.existsSync(path.join(root,localRef(ref))));
