@@ -23,7 +23,7 @@
     if (persist) writeMode(safeMode);
     return safeMode;
   }
-  button.addEventListener("click", () => applyMode(readMode() === "compact" ? "comfortable" : "compact", true));
+  button.addEventListener("click", () => applyMode(grid.classList.contains("movie-grid-compact") ? "comfortable" : "compact", true));
   window.addEventListener("storage", event => {
     if (event.key === STORAGE_KEY) applyMode(event.newValue === "compact" ? "compact" : "comfortable");
   });

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function createEnvironment(saved = null) {
+function createEnvironment(saved = null, storageThrows = false) {
   const stored = new Map();
   if (saved) stored.set("storyspace.browseLayout.v1", saved);
   const listeners = new Map();
@@ -29,8 +29,8 @@ function createEnvironment(saved = null) {
   };
   const window = {
     localStorage: {
-      getItem(key) { return stored.has(key) ? stored.get(key) : null; },
-      setItem(key, value) { stored.set(key, String(value)); }
+      getItem(key) { if (storageThrows) throw new Error("storage unavailable"); return stored.has(key) ? stored.get(key) : null; },
+      setItem(key, value) { if (storageThrows) throw new Error("storage unavailable"); stored.set(key, String(value)); }
     },
     addEventListener(name, callback) { listeners.set(name, callback); },
     dispatchStorage(key, value) { listeners.get("storage")?.({ key, newValue: value }); }
@@ -56,6 +56,12 @@ assert.equal(env.status.textContent, "Compact cards view enabled.", "layout chan
 env.button.click();
 assert.equal(env.api.current(), "comfortable", "second toggle should restore comfortable grid");
 assert.equal(env.status.textContent, "Comfortable cards view enabled.", "restoring comfortable mode should announce the new state");
+
+const noStorage = createEnvironment(null, true);
+noStorage.button.click();
+assert.equal(noStorage.api.current(), "compact", "toggle should work even when localStorage is blocked");
+noStorage.button.click();
+assert.equal(noStorage.api.current(), "comfortable", "second toggle should use live UI state without storage");
 
 const restored = createEnvironment("compact");
 assert.equal(restored.api.current(), "compact", "saved preference should be restored after reload");
