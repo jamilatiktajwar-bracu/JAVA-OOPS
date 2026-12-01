@@ -8,8 +8,10 @@
     get(key, fallback) { try { const value=localStorage.getItem(key); return value===null?fallback:value; } catch { return fallback; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch {} }
   };
-  let spatialEnabled = storage.get("storyspace.spatialView", "1") === "1";
-  let effectsEnabled = storage.get("storyspace.motionEffects", reducedMotion ? "0" : "1") === "1" && !reducedMotion;
+  const mobilePerformanceMode = coarsePointer || window.matchMedia?.("(max-width: 760px)")?.matches === true;
+  const userHasChosenCinematicMode = storage.get("storyspace.cinematicUserChoice", "0") === "1";
+  let spatialEnabled = storage.get("storyspace.spatialView", mobilePerformanceMode ? "0" : "1") === "1" && (!mobilePerformanceMode || userHasChosenCinematicMode);
+  let effectsEnabled = storage.get("storyspace.motionEffects", (reducedMotion || mobilePerformanceMode) ? "0" : "1") === "1" && !reducedMotion && (!mobilePerformanceMode || userHasChosenCinematicMode);
   let heroIndex = 0, heroItems = [], pointerFrame = 0, cardPointerFrame = 0, spatialFrame = 0, suppressCardClickUntil = 0, drag = null;
   const hero = $("#hero"), content = $(".content-area");
   if (!hero || !content) return;
@@ -44,21 +46,23 @@
     if(spatialFrame)return;
     spatialFrame=requestAnimationFrame(()=>{spatialFrame=0;applySpatialUpdate();});
   }
-  const setSpatial = enabled => {
-    spatialEnabled = !!enabled; styleRoot.classList.toggle("cinematic-spatial", spatialEnabled);
+  const setSpatial = (enabled, userChoice=false) => {
+    spatialEnabled = !!enabled;
+    if(userChoice)storage.set("storyspace.cinematicUserChoice","1"); styleRoot.classList.toggle("cinematic-spatial", spatialEnabled);
     spatialToggle.setAttribute("aria-pressed", String(spatialEnabled));
     spatialToggle.textContent = spatialEnabled ? "✧ 3D view on" : "▱ 3D view off";
     storage.set("storyspace.spatialView", spatialEnabled ? "1" : "0"); scheduleSpatialUpdate();
   };
-  const setEffects = enabled => {
-    effectsEnabled = !!enabled && !reducedMotion; styleRoot.classList.toggle("cinematic-effects", effectsEnabled);
+  const setEffects = (enabled, userChoice=false) => {
+    effectsEnabled = !!enabled && !reducedMotion;
+    if(userChoice)storage.set("storyspace.cinematicUserChoice","1"); styleRoot.classList.toggle("cinematic-effects", effectsEnabled);
     motionToggle.setAttribute("aria-pressed", String(effectsEnabled));
     motionToggle.textContent = effectsEnabled ? "✦ Effects on" : "◌ Effects off";
     storage.set("storyspace.motionEffects", effectsEnabled ? "1" : "0");
     if (!effectsEnabled) resetHeroTilt();
   };
-  spatialToggle.addEventListener("click", () => setSpatial(!spatialEnabled));
-  motionToggle.addEventListener("click", () => setEffects(!effectsEnabled));
+  spatialToggle.addEventListener("click", () => setSpatial(!spatialEnabled,true));
+  motionToggle.addEventListener("click", () => setEffects(!effectsEnabled,true));
   setSpatial(spatialEnabled); setEffects(effectsEnabled);
 
   // Restrained particle field: CSS 3D does the heavy lifting, without WebGL or external libraries.
