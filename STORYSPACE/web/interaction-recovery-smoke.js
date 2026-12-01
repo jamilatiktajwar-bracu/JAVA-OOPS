@@ -19,7 +19,7 @@ assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery
 assert.equal((html.match(/<script src="queue-insights-tools\.js"><\/script>/g)||[]).length,1,"queue insights helper must load exactly once");
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
 assert.ok(html.includes('aria-haspopup="menu" aria-expanded="false"'),"profile trigger must expose menu state");
-for(const token of ["function setProfileMenuOpen(open)","menu.hidden=!isOpen",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])assert.ok(app.includes(token),"Profile menu interaction state missing: "+token);
+for(const token of ["function setProfileMenuOpen(open)","menu.hidden=!isOpen",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])assert.ok(app.includes(token),"Profile menu interaction state missing: "+token);\nassert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("open")'),"Escape must dismiss the profile menu");\nassert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");\nassert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");\nassert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
 assert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("open")'),"Escape must dismiss the profile menu");
 assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
