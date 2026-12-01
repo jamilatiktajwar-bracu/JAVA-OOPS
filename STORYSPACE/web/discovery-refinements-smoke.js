@@ -1,18 +1,30 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root={hidden:false,children:[],replaceChildren(...items){this.children=items}};
-function button(){const events=new Map();return{textContent:"",attrs:{},listeners:events,addEventListener(t,f){events.set(t,f)},setAttribute(k,v){this.attrs[k]=String(v)},click(){events.get("click")?.({type:"click"})}}}
-const createElement=()=>button();
+function button(){const events=new Map();return{type:"",textContent:"",attrs:{},listeners:events,addEventListener(t,f){events.set(t,f)},setAttribute(k,v){this.attrs[k]=String(v)},click(){events.get("click")?.({type:"click"})}}}
+const controls=new Map();
+function control(value,label){const listeners=new Map();return{value,selectedOptions:[{textContent:label||value}],listeners,addEventListener(t,f){listeners.set(t,f)},dispatchEvent(e){listeners.get(e.type)?.(e)}}}
+controls.set("browseGenre",control("science-fiction","Science Fiction"));
+controls.set("browseType",control("all","All formats"));
+controls.set("browseRating",control("all","All ratings"));
+controls.set("browseLanguage",control("all","All languages"));
+controls.set("browseYear",control("2024","2024"));
+controls.set("browseSort",control("recommended","Recommended"));
 const search={value:'genre:"science fiction" year:2024 mood:cozy title',listeners:new Map(),addEventListener(t,f){this.listeners.set(t,f)},dispatchEvent(e){this.listeners.get(e.type)?.(e)}};
-const document={getElementById(id){return id==="activeBrowseFilters"?root:id==="searchInput"?search:null},createElement,addEventListener(){}};
+const document={getElementById(id){return id==="activeBrowseFilters"?root:id==="searchInput"?search:controls.get(id)||null},createElement:button,addEventListener(){}};
 const window={setTimeout(fn){fn()}};
 class FakeEvent{constructor(type,opts={}){this.type=type;this.bubbles=!!opts.bubbles}}
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),{window,document,Event:FakeEvent},{filename:"discovery-refinements.js"});
 const api=window.StoryspaceDiscoveryRefinements;
 assert.deepEqual(JSON.parse(JSON.stringify(api.tokenize(search.value))),['genre:"science fiction"',"year:2024","mood:cozy","title"]);
 assert.deepEqual(JSON.parse(JSON.stringify(api.parseFilter('genre:"science fiction"'))),{key:"genre",value:"science fiction"});
-assert.equal(root.children.length,3);assert.equal(root.children[0].textContent,"Genre: science fiction  ×");
-root.children[0].click();
-assert.equal(search.value,'year:2024 mood:cozy title');assert.equal(root.children.length,2);
-search.value='type:"limited series" language:"বাংলা"';search.dispatchEvent(new FakeEvent("input"));assert.equal(root.children.length,2);
-process.stdout.write("Storyspace discovery refinement tests passed: quoted filters, removable chips and preserved query tokens.\n");
+assert.equal(root.children.length,6,"three query filters, two dropdown filters and a clear-all action should render");
+assert.equal(root.children[0].textContent,"Genre: Science Fiction  ×");
+root.children[2].click();
+assert.equal(search.value,'year:2024 mood:cozy title');assert.equal(root.children.length,5);
+const clear=root.children[root.children.length-1];assert.equal(clear.textContent,"Clear all");assert.equal(clear.attrs["aria-label"],"Clear all active filters");
+clear.click();
+assert.equal(search.value,"title","clear all should preserve ordinary search terms");
+assert.equal(controls.get("browseGenre").value,"all");assert.equal(controls.get("browseYear").value,"all");assert.equal(controls.get("browseSort").value,"recommended");
+assert.equal(root.children.length,0);assert.equal(root.hidden,true);
+process.stdout.write("Storyspace discovery refinement tests passed: quoted filters, removable chips, preserved keywords, dropdown reset and clear-all action.\n");
