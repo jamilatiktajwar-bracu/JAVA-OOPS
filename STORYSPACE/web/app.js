@@ -629,14 +629,35 @@ window.addEventListener("storage",event=>{
  let incoming;try{incoming=JSON.parse(event.newValue)}catch{return}
  if(!Array.isArray(incoming))return;
  const next=incoming.slice(0,8).map(profileSanitize).filter(profile=>profile.id);
- const current=localProfiles.find(profile=>profile.id===activeProfileId);
- const remote=next.find(profile=>profile.id===activeProfileId);
- localProfiles=next;
- if(!remote||remote.updatedAt<=(Number(current?.updatedAt)||0))return;
- activeLocalProfile=remote;
- applyLocalProfile(remote);
- refreshProfileOptions();
- showToast("Profile and watchlist synced from another tab");
+ const previousActive=localProfiles.find(profile=>profile.id===activeProfileId);
+ // Merge concurrent edits by per-profile timestamp so an older tab snapshot
+ // cannot roll back a profile that this tab has already saved more recently.
+ const merged=next.map(remote=>{
+  const local=localProfiles.find(profile=>profile.id===remote.id);
+  return local&&(Number(local.updatedAt)||0)>(Number(remote.updatedAt)||0)?local:remote;
+ });
+ const activeRemote=merged.find(profile=>profile.id===activeProfileId);
+ const activeChanged=!!activeRemote&&(Number(activeRemote.updatedAt)||0)>(Number(previousActive?.updatedAt)||0);
+ const activeRemoved=!activeRemote;
+ localProfiles=merged;
+ if(activeRemoved){
+  const fallback=localProfiles[0];
+  if(!fallback)return;
+  activeLocalProfile=fallback;activeProfileId=fallback.id;
+  applyLocalProfile(fallback);refreshProfileOptions();
+  showToast("Active profile was removed in another tab · switched to "+fallback.name);
+  return;
+ }
+ if(activeChanged){
+  activeLocalProfile=activeRemote;
+  applyLocalProfile(activeRemote);
+  refreshProfileOptions();
+  showToast("Profile and watchlist synced from another tab");
+ }else refreshProfileOptions();
+ // Share the merged snapshot so a stale writer does not keep reintroducing
+ // older profile data in other open tabs. No timestamp is changed here.
+ const mergedSnapshot=JSON.stringify(localProfiles.slice(0,8));
+ if(mergedSnapshot!==event.newValue)storage.set(PROFILE_STORE,mergedSnapshot);
 });
 async function switchLocalProfile(id){const target=localProfiles.find(p=>p.id===id);if(!target||target===activeLocalProfile)return;if(activeLocalProfile.parentPin&&!(await verifyParentPin())){refreshProfileOptions();return}if(target.profileLock&&!(await verifyProfileAccess(target))){refreshProfileOptions();return}document.documentElement.classList.add("profile-switching");persistLocalProfiles();applyLocalProfile(target);showView(state.view);refreshProfileOptions();closeProfileManager();showToast("Switched to "+target.name);window.setTimeout(()=>document.documentElement.classList.remove("profile-switching"),520)}
 function refreshProfileOptions(){const select=$("profileSelect");if(!select)return;renderScreenTimeDashboard();renderProfilePrivacy();select.replaceChildren(...localProfiles.map(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name+(p.kidsMode?" · Kids":"")+(p.profileLock?" · Locked":"");return o}));select.value=activeLocalProfile?.id||localProfiles[0]?.id||"";const avatarChoice=$("profileAvatarChoice");if(avatarChoice)avatarChoice.value=PROFILE_AVATARS.includes(activeLocalProfile?.avatar)?activeLocalProfile.avatar:"✨";const themeChoice=$("profileThemeChoice");if(themeChoice)themeChoice.value=PROFILE_THEMES.includes(activeLocalProfile?.theme)?activeLocalProfile.theme:"nebula";const rename=$("renameProfile");if(rename)rename.disabled=!activeLocalProfile;const del=$("deleteProfile");if(del)del.disabled=localProfiles.length<=1;const toggle=$("kidsModeToggle");if(toggle){toggle.checked=!!activeLocalProfile?.kidsMode;toggle.setAttribute("aria-checked",String(toggle.checked))}const age=$("kidsAgeBand");if(age){age.value=activeLocalProfile?.kidsAgeBand||"8-12";age.disabled=!activeLocalProfile?.kidsMode}const setPin=$("setParentPin"),removePin=$("removeParentPin");if(setPin)setPin.textContent=activeLocalProfile?.parentPin?"Change parent PIN":"Set parent PIN";if(removePin)removePin.disabled=!activeLocalProfile?.parentPin;const setLock=$("setProfileLock"),removeLock=$("removeProfileLock");if(setLock)setLock.textContent=activeLocalProfile?.profileLock?"Change profile PIN":"Set profile access PIN";if(removeLock)removeLock.disabled=!activeLocalProfile?.profileLock;const start=$("quietHoursStart"),end=$("quietHoursEnd"),breaks=$("breakReminderMinutes");if(start){start.value=normalizeQuietTime(activeLocalProfile?.quietHoursStart);start.disabled=!activeLocalProfile?.kidsMode}if(end){end.value=normalizeQuietTime(activeLocalProfile?.quietHoursEnd);end.disabled=!activeLocalProfile?.kidsMode}if(breaks){breaks.value=String(activeLocalProfile?.breakReminderMinutes||0);breaks.disabled=!activeLocalProfile?.kidsMode}}

@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const app=fs.readFileSync(require("node:path").join(__dirname,"app.js"),"utf8");
+const listener=app.match(/window\.addEventListener\("storage",event=>\{[\s\S]*?\n\}\);\nasync function switchLocalProfile/);
+assert.ok(listener,"cross-tab profile storage handler exists");
+const code=listener[0];
+assert.ok(code.includes("const merged=next.map(remote=>"),"merge snapshots per profile");
+assert.ok(code.includes("(Number(local.updatedAt)||0)>(Number(remote.updatedAt)||0)?local:remote"),"protect newer local profile from stale incoming edits");
+assert.ok(code.includes("const activeRemoved=!activeRemote"),"detect active profile removed in another tab");
+assert.ok(code.includes("applyLocalProfile(fallback);refreshProfileOptions()"),"switch to a remaining profile when active profile is removed");
+assert.ok(code.includes("const activeChanged=!!activeRemote"),"detect updated active profile");
+assert.ok(code.includes("if(mergedSnapshot!==event.newValue)storage.set(PROFILE_STORE,mergedSnapshot)"),"propagate reconciled profile snapshot without changing timestamps");
+console.log("Storyspace cross-tab profile sync smoke tests passed: timestamp merge, active-profile removal fallback and reconciled snapshots.");

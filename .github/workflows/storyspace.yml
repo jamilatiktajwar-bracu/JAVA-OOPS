@@ -171,7 +171,7 @@ jobs:
           node --check STORYSPACE/web/profile-manager-safety-smoke.js
           node STORYSPACE/web/profile-manager-safety-smoke.js
           node --check STORYSPACE/web/profile-backup-restore-smoke.js
-          node STORYSPACE/web/profile-backup-restore-smoke.js
+          node STORYSPACE/web/profile-backup-restore-smoke.js\n          node --check STORYSPACE/web/profile-cross-tab-sync-smoke.js\n          node STORYSPACE/web/profile-cross-tab-sync-smoke.js
           node STORYSPACE/web/creator-console-smoke.js
           node STORYSPACE/web/discovery-studio-plus-smoke.js
           node --check STORYSPACE/home-media/server.mjs
