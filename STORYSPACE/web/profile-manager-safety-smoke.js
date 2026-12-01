@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");
+const handler=app.match(/\$\("deleteProfile"\)\.onclick=async\(\)=>\{[\s\S]*?\};/);
+assert.ok(handler,"profile deletion handler should exist");
+const code=handler[0];
+assert.ok(code.includes("localProfiles.length<=1"),"must prevent deleting the last profile");
+assert.ok(code.includes("verifyParentPin()"),"parent PIN protection must remain");
+assert.ok(code.includes("verifyProfileAccess(activeLocalProfile)"),"profile lock protection must remain");
+assert.ok(code.includes("window.confirm("),"deletion must require explicit confirmation");
+assert.ok(code.includes("saved stories, history, preferences and playback progress"),"confirmation must describe data loss");
+assert.ok(code.includes("removedIndex"),"deletion should retain position for fallback selection");
+assert.ok(code.includes("Math.min(Math.max(removedIndex,0),localProfiles.length-1)"),"switch to the nearest remaining profile, not always the first");
+assert.ok(code.includes("applyLocalProfile(activeLocalProfile)"),"remaining profile data should be applied after deletion");
+console.log("Storyspace profile manager safety tests passed: last-profile guard, PIN checks, deletion confirmation, data-loss warning and predictable fallback selection.");
