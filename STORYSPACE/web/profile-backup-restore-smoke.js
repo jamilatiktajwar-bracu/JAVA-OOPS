@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const app=fs.readFileSync(require("node:path").join(__dirname,"app.js"),"utf8");
+const block=app.match(/function importProfileBackup\(file\)\{[\s\S]*?\n\}/);
+assert.ok(block,"backup import handler exists");
+const code=block[0];
+assert.ok(code.includes("file.size>1024*1024"),"limit import size");
+assert.ok(code.includes("data.profiles.map(profileSanitize)"),"sanitize every imported profile");
+assert.ok(code.includes("existingNames"),"deduplicate profile names");
+assert.ok(code.includes("ids=new Set(localProfiles.map(p=>p.id))"),"prevent collisions with local profile IDs");
+assert.ok(code.includes("while(!profile.id||ids.has(profile.id))"),"guarantee unique, non-empty IDs");
+assert.ok(code.includes("localProfiles.push(...imported)"),"restore only after validation and deduplication");
+assert.ok(code.includes("persistLocalProfiles();refreshProfileOptions()"),"persist and refresh after restoring");
+assert.ok(code.includes("current profile unchanged"),"restore does not activate imported profiles");
+console.log("Storyspace backup restore tests passed: input limit, sanitization, name/ID uniqueness, delayed mutation and active profile preservation.");

@@ -170,6 +170,8 @@ jobs:
           node STORYSPACE/web/profile-menu-a11y-smoke.js
           node --check STORYSPACE/web/profile-manager-safety-smoke.js
           node STORYSPACE/web/profile-manager-safety-smoke.js
+          node --check STORYSPACE/web/profile-backup-restore-smoke.js
+          node STORYSPACE/web/profile-backup-restore-smoke.js
           node STORYSPACE/web/creator-console-smoke.js
           node STORYSPACE/web/discovery-studio-plus-smoke.js
           node --check STORYSPACE/home-media/server.mjs

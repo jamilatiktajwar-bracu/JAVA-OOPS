@@ -584,11 +584,13 @@ function importProfileBackup(file){
     const baseName=profile.name;let name=baseName,suffix=2;
     while(existingNames.has(name.toLowerCase())){const tag=" ("+suffix+++")";name=profileCleanName(baseName.slice(0,Math.max(1,32-tag.length))+tag)}
     profile.name=name;existingNames.add(name.toLowerCase());
-    if(ids.has(profile.id))profile.id=profileCleanId("restore-"+Date.now()+"-"+index+"-"+Math.floor(Math.random()*100000));
-    while(ids.has(profile.id))profile.id=profileCleanId("restore-"+Date.now()+"-"+Math.floor(Math.random()*100000));
+    const originalId=profile.id;
+    if(!profile.id||ids.has(profile.id))profile.id=profileCleanId("restore-"+Date.now()+"-"+index+"-"+Math.floor(Math.random()*100000));
+    while(!profile.id||ids.has(profile.id))profile.id=profileCleanId("restore-"+Date.now()+"-"+Math.floor(Math.random()*100000));
     ids.add(profile.id);
+    if(profile.id!==originalId){profile.updatedAt=Date.now();profile.screenTime=normalizeScreenTime(profile.screenTime,!!profile.kidsMode)}
    });
-   persistLocalProfiles();localProfiles.push(...imported);persistLocalProfiles();refreshProfileOptions();
+   localProfiles.push(...imported);persistLocalProfiles();refreshProfileOptions();
    showToast(imported.length+" profile(s) restored · current profile unchanged");
   }catch(error){showToast(error.message||"Could not restore profile backup")}
  };
