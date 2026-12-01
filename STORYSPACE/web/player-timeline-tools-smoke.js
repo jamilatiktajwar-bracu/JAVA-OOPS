@@ -1,0 +1,18 @@
+"use strict";
+const assert=require("node:assert/strict");
+const tools=require("./player-timeline-tools.js");
+const ranges=items=>({length:items.length,start(index){return items[index][0]},end(index){return items[index][1]}});
+assert.deepEqual(tools.getSeekWindow(120,ranges([[25,117]])),{start:25,end:117,live:true},"finite-duration DVR media should use its actual seekable window");
+assert.deepEqual(tools.getSeekWindow(Infinity,ranges([[32,88]])),{start:32,end:88,live:true},"live media should use the latest seekable range");
+assert.deepEqual(tools.getSeekWindow(120,null),{start:0,end:120,live:false},"VOD should fall back to its full duration");
+assert.equal(tools.getSeekWindow(NaN,null),null,"unknown duration without seekable ranges should disable preview");
+assert.deepEqual(tools.getSeekWindow(90,ranges([[0,0]])),{start:0,end:90,live:false},"empty ranges should fall back to VOD duration");
+assert.equal(tools.getSeekRatio(30,{left:50,width:100}),0,"seek pointer ratio should clamp at the start");
+assert.equal(tools.getSeekRatio(200,{left:50,width:100}),1,"seek pointer ratio should clamp at the end");
+assert.equal(tools.getSeekRatio(100,{left:50,width:100}),0.5,"seek pointer ratio should follow the seek control bounds");
+const seekRect={left:40,width:160},timelineRect={left:20,width:240};
+assert.equal(tools.getTimelineOffset(0,seekRect,timelineRect,64),32,"preview bubble should clamp inside the timeline at its left edge");
+assert.equal(tools.getTimelineOffset(0.5,seekRect,timelineRect,64),100,"preview bubble should account for seek-control inset and width");
+assert.equal(tools.getTimelineOffset(1,seekRect,timelineRect,64),208,"preview bubble should clamp inside the timeline at its right edge");
+assert.equal(tools.getTimelineOffset(0.5,{left:0,width:0},timelineRect),32,"zero-width seek controls should remain safe");
+process.stdout.write("Storyspace player timeline tests passed: VOD/DVR ranges, clamped seek ratios and aligned preview offsets.\n");

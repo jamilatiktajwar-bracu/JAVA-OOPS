@@ -7,7 +7,7 @@ const vm=require("node:vm");
 (async()=>{
   const listeners=new Map(),deleted=[];
   let claimed=false,skippedWaiting=false;
-  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-shell-v214","storyspace-shell-v215","storyspace-shell-v216","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
+  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-shell-v214","storyspace-shell-v215","storyspace-shell-v216","storyspace-shell-v217","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
   const caches={keys:async()=>[...names],delete:async name=>{deleted.push(name);return true}};
   const self={
     addEventListener:(type,listener)=>listeners.set(type,listener),
@@ -16,6 +16,7 @@ const vm=require("node:vm");
   };
   const source=fs.readFileSync(path.join(__dirname,"sw.js"),"utf8");
   const activeShell=source.match(/const SHELL_CACHE = "([^"]+)"/)?.[1];
+  assert.ok(source.includes('"./player-timeline-tools.js"'),"player timeline helpers must be part of the offline shell");
   assert.ok(source.includes('"./profile-menu-a11y.js"'),"profile menu keyboard support must be part of the offline shell");
   assert.ok(activeShell,"service worker must declare an active shell cache");
   names.push(activeShell);
@@ -29,6 +30,7 @@ const vm=require("node:vm");
   assert.equal(skippedWaiting,false,"activation must not unexpectedly trigger install-time skipWaiting");
   assert.equal(deleted.includes("storyspace-shell-v140"),true,"previous shell caches should be removed");
   assert.equal(deleted.includes("storyspace-shell-v214"),true,"previous shell cache should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v217"),true,"previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v215"),true,"latest previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v141"),true,"previous shell caches should be removed");
   assert.equal(deleted.includes("storyspace-shell-v146"),true,"most recent previous shell cache should be removed");

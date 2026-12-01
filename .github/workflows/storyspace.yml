@@ -117,6 +117,9 @@ jobs:
           node --check STORYSPACE/web/queue-insights-tools.js
           node --check STORYSPACE/web/queue-insights-smoke.js
           node --check STORYSPACE/web/interaction-recovery-smoke.js
+          node --check STORYSPACE/web/player-timeline-tools.js
+          node --check STORYSPACE/web/player-timeline-tools-smoke.js
+          node STORYSPACE/web/player-timeline-tools-smoke.js
           node --check STORYSPACE/web/player-ux.js
           node --check STORYSPACE/web/player-resilience.js
           node --check STORYSPACE/web/player-media-info.js
