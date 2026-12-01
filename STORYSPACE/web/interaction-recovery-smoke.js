@@ -20,6 +20,15 @@ assert.equal((html.match(/<script src="queue-insights-tools\.js"><\/script>/g)||
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
 assert.ok(html.includes('aria-haspopup="menu" aria-expanded="false"'),"profile trigger must expose menu state");
 assert.ok(html.includes('class="icon-button search-toggle" aria-label="Search" aria-controls="searchBox" aria-expanded="false"'),"search trigger must expose its controlled panel and initial state");
+const keyboardStart=app.indexOf("// Keyboard-first desktop navigation;");
+const ctrlKPosition=app.indexOf('if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k")',keyboardStart);
+const keyboardEnd=app.indexOf('document.addEventListener("keydown",event=>{',ctrlKPosition+1);
+const keyboardBlock=keyboardStart>=0&&ctrlKPosition>keyboardStart&&keyboardEnd>ctrlKPosition?app.slice(keyboardStart,keyboardEnd):"";
+assert.ok(keyboardBlock,"global keyboard navigation handler must remain present");
+assert.ok(keyboardBlock.indexOf("if(isEditing(event.target))return;")<keyboardBlock.indexOf('if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k")'),"search shortcuts must not intercept editable fields");
+assert.ok(keyboardBlock.indexOf("if(overlayOpen)return;")<keyboardBlock.indexOf('if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k")'),"search shortcuts must respect open dialogs");
+const searchExpandedUpdate='document.querySelector(".search-toggle")?.setAttribute("aria-expanded","true")';
+assert.equal(keyboardBlock.split(searchExpandedUpdate).length-1,2,"both keyboard search shortcuts must synchronize the expanded state");
 assert.match(app,/search-toggle"\)\.addEventListener\("click"[\s\S]*?setAttribute\("aria-expanded",String\(open\)\)/,"search toggle must keep its expanded state synchronized");
 assert.match(app,/searchInput"\)\.addEventListener\("keydown",e=>\{if\(e\.key==="Escape"\)[\s\S]*?setAttribute\("aria-expanded","false"\)[\s\S]*?e\.target\.blur\(\)[\s\S]*?search-toggle"\)\.focus\(\)/,"Escape must close search, release the mobile focus trap and restore a visible focus target");
 for(const token of ["function setProfileMenuOpen(open)","menu.hidden=!isOpen",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])assert.ok(app.includes(token),"Profile menu interaction state missing: "+token);
@@ -32,7 +41,7 @@ assert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("
 assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
-assert.ok(sw.includes("storyspace-shell-v209"),"PWA shell must bump to v200");
+assert.ok(sw.includes("storyspace-shell-v210"),"PWA shell must bump to v200");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 // Execute the profile visibility controller against lightweight DOM doubles.
@@ -44,6 +53,6 @@ const profileContext={$:id=>id==="profileMenu"?profileMenu:profileTrigger,docume
 vm.runInNewContext(profileFn[0]+";globalThis.testToggle=setProfileMenuOpen;",profileContext);
 assert.equal(profileContext.testToggle(true),true);assert.equal(profileMenu.hidden,false);assert.equal(profileMenu.classList.open,true);assert.equal(profileTrigger.attrs["aria-expanded"],"true");assert.equal(mobileProfile.attrs["aria-pressed"],"true");
 assert.equal(profileContext.testToggle(false),false);assert.equal(profileMenu.hidden,true);assert.equal(profileMenu.classList.open,false);assert.equal(profileTrigger.attrs["aria-expanded"],"false");assert.equal(mobileProfile.attrs["aria-expanded"],"false");
-console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v209.");
+console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v210.");
 
 assert.ok(app.includes("document.addEventListener(\"click\"")&&app.includes("setProfileMenuOpen(false)"),"outside click must close profile menu through shared state controller");

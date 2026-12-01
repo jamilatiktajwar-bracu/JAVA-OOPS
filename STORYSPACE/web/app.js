@@ -1423,13 +1423,16 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
   const isEditing=target=>target instanceof HTMLElement&&(
     target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName));
   document.addEventListener("keydown",event=>{
-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();$el("searchBox")?.classList.add("open");$el("searchInput")?.focus();return}
-    if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.defaultPrevented)return;
     if(isEditing(event.target))return;
     const overlayOpen=["modalBackdrop","preferencesBackdrop","authBackdrop","subscriptionBackdrop","adminBackdrop","playerBackdrop"].some(id=>!$el(id)?.hidden);
     if(overlayOpen)return;
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
+      event.preventDefault();$el("searchBox")?.classList.add("open");document.querySelector(".search-toggle")?.setAttribute("aria-expanded","true");$el("searchInput")?.focus();return;
+    }
+    if(event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.key==="/"&&!event.shiftKey){
-      event.preventDefault();$el("searchBox")?.classList.add("open");$el("searchInput")?.focus();
+      event.preventDefault();$el("searchBox")?.classList.add("open");document.querySelector(".search-toggle")?.setAttribute("aria-expanded","true");$el("searchInput")?.focus();
     }else if(event.key==="?" ){
       showToast("Shortcuts: / Search · Esc Close · H Discover · M My Universe");
     }else if(event.key.toLowerCase()==="h"){
