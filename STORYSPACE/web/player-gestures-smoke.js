@@ -9,8 +9,12 @@ assert.match(source,/const target=getSeekTarget\(pointer\.baseTime,delta,range\)
 assert.match(source,/const before = start\.baseTime;[\s\S]*?const next = getSeekTarget\(before, delta, range\)/,"seek completion should use preview's base time");
 assert.match(source,/lostpointercapture/,"lost pointer capture must cancel gesture state");
 assert.match(source,/getSeekDelta,[\s\S]*?getSeekTarget,[\s\S]*?getSeekRange/,"seek helpers should be available for tests");
-const getSeekDelta=(dx,width,range)=>{if(!range||!Number.isFinite(width)||width<=0)return 0;const max=Math.max(20,Math.min(120,(range.end-range.start)*.28));return Math.max(-90,Math.min(90,(dx/width)*max))};
-const getSeekTarget=(base,delta,range)=>range?Math.max(range.start,Math.min(range.end,base+delta)):base;
+const vm=require("node:vm");
+const deltaSource=source.match(/const getSeekDelta = \(dx, width, range\) => \{[\\s\\S]*?\\n  \};/)[0];
+const targetSource=source.match(/const getSeekTarget = \(baseTime, delta, range\) => [^\\n]+;/)[0];
+const helperContext={Math,Number};
+vm.runInNewContext("const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));"+deltaSource+targetSource+";globalThis.delta=getSeekDelta;globalThis.target=getSeekTarget;",helperContext);
+const getSeekDelta=helperContext.delta,getSeekTarget=helperContext.target;
 assert.equal(getSeekDelta(100,500,{start:0,end:1000}),24);
 assert.equal(getSeekDelta(-100,500,{start:0,end:1000}),-24);
 assert.equal(getSeekDelta(100,0,{start:0,end:1000}),0);
