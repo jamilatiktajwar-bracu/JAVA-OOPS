@@ -3,9 +3,9 @@ function parseMinutes(value){
   if(typeof value==="number"&&Number.isFinite(value)&&value>0)return Math.ceil(value);
   const text=String(value||"").trim().toLowerCase();
   if(!text||/season|demo clip|unknown|n\/a/.test(text))return null;
-  const hours=Number(text.match(/(\\d+(?:\\.\\d+)?)\\s*h(?:ours?)?/i)?.[1]||0);
-  const minutes=Number(text.match(/(\\d+(?:\\.\\d+)?)\\s*m(?:in(?:utes?)?)?/i)?.[1]||0);
-  const seconds=Number(text.match(/(\\d+(?:\\.\\d+)?)\\s*s(?:ec(?:onds?)?)?/i)?.[1]||0);
+  const hours=Number(text.match(/(\d+(?:\.\d+)?)\s*h(?:ours?)?/i)?.[1]||0);
+  const minutes=Number(text.match(/(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?/i)?.[1]||0);
+  const seconds=Number(text.match(/(\d+(?:\.\d+)?)\s*s(?:ec(?:onds?)?)?/i)?.[1]||0);
   if(hours||minutes||seconds)return Math.max(1,Math.ceil(hours*60+minutes+seconds/60));
   return null;
 }
