@@ -5,7 +5,7 @@ const html=read("index.html"),js=read("footer-pages.js"),css=read("footer-pages.
 for(const key of ["about","privacy","terms","accessibility","help","faq","contact","feedback"])
   if(!html.includes('data-footer-page="'+key+'"')||!js.includes('"'+key+'":{'))
     throw Error("Footer section missing: "+key);
-for(const token of ["showModal()","history.pushState","popstate","restoreFocus","event.target===dialog","footerPageContent","aria-current","not a formal privacy policy","Not legal advice","Known limitation","footerFaqSearch","footerFeedbackForm","URL.createObjectURL","github.com/jamilatiktajwar-bracu/JAVA-OOPS/issues/new","No data was automatically sent",'].join("\\n)'])
+for(const token of ["showModal()","history.pushState","popstate","restoreFocus","event.target===dialog","footerPageContent","aria-current","not a formal privacy policy","Not legal advice","Known limitation","footerFaqSearch","footerFeedbackForm","URL.createObjectURL","github.com/jamilatiktajwar-bracu/JAVA-OOPS/issues/new","No data was automatically sent"])
   if(!js.includes(token)) throw Error("Footer functionality missing: "+token);
 if(!js.includes('.join("\\n")')) throw Error("Feedback report must use real newline separators");
 for(const token of [".footer-page-dialog","::backdrop",".footer-page-tabs",".footer-page-feature-grid","@media(max-width:600px)","prefers-reduced-motion",".footer-faq-list",".footer-feedback-form"])
