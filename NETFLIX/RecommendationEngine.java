@@ -407,27 +407,47 @@ public class RecommendationEngine {
     }
 
     public double calculateSimilarity(NETFLIX_USER other) {
-        if (other == null) {
-            return 0.0;
-        }
-        if (user == null) {
+        if (user == null || other == null) {
             return 0.0;
         }
         Movies[] thisMovies = user.getFavouriteMovies();
         Movies[] otherMovies = other.getFavouriteMovies();
-        if (thisMovies.length == 0 || otherMovies.length == 0) {
-            return 0.0;
-        }
-        int matches = 0;
-        for (Movies first : thisMovies) {
-            for (Movies second : otherMovies) {
-                if (first == second) {
-                    matches++;
-                }
+        Movies[] uniqueThis = new Movies[thisMovies.length];
+        Movies[] uniqueOther = new Movies[otherMovies.length];
+        int thisCount = 0;
+        int otherCount = 0;
+
+        for (Movies movie : thisMovies) {
+            if (movie != null && !containsIdentity(uniqueThis, thisCount, movie)) {
+                uniqueThis[thisCount++] = movie;
             }
         }
-        int union = thisMovies.length + otherMovies.length - matches;
+        for (Movies movie : otherMovies) {
+            if (movie != null && !containsIdentity(uniqueOther, otherCount, movie)) {
+                uniqueOther[otherCount++] = movie;
+            }
+        }
+        if (thisCount == 0 || otherCount == 0) {
+            return 0.0;
+        }
+
+        int matches = 0;
+        for (int i = 0; i < thisCount; i++) {
+            if (containsIdentity(uniqueOther, otherCount, uniqueThis[i])) {
+                matches++;
+            }
+        }
+        int union = thisCount + otherCount - matches;
         return union == 0 ? 0.0 : (double) matches / union;
+    }
+
+    private boolean containsIdentity(Movies[] items, int count, Movies target) {
+        for (int i = 0; i < count; i++) {
+            if (items[i] == target) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Movies[] getCollaborativeRecommendations(NETFLIX_USER similarUser, int limit) {
