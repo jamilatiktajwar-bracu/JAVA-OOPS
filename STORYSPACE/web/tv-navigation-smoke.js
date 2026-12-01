@@ -41,7 +41,7 @@ class FakeElement {
   getBoundingClientRect(){return this.rect}
   getClientRects(){return this.rect.width>0&&this.rect.height>0?[this.rect]:[]}
   focus(){this.focusCount++;this.doc.activeElement=this}
-  click(){this.clickCount++}
+  click(){this.clickCount++;if(this.name==="profileButton"&&this.doc.profileMenu)this.doc.profileMenu.hidden=true}
   scrollIntoView(options){this.scrollCalls.push(options)}
 }
 function createEnvironment(items=[],{reducedMotion=false}={}) {
@@ -133,10 +133,10 @@ function keyEvent(key,target) {
   const enter=keyEvent("Enter",action);env.doc.dispatch("keydown",enter);
   assert.equal(action.clickCount,1);assert.equal(enter.prevented,true);
   const menu=new FakeElement(env.doc,"menu",{candidate:false});menu.hidden=false;
-  const profileButton=new FakeElement(env.doc,"profileButton",{candidate:false});
+  const profileButton=new FakeElement(env.doc,"profileButton",{candidate:false});env.doc.profileMenu=menu;
   env.items.push(menu,profileButton);
   const escape=keyEvent("Escape",action);env.doc.dispatch("keydown",escape);
-  assert.equal(menu.hidden,true);assert.equal(env.doc.activeElement,profileButton);assert.equal(escape.prevented,true);
+  assert.equal(profileButton.clickCount,1,"Escape must use the shared profile trigger instead of bypassing menu state");assert.equal(menu.hidden,true);assert.equal(env.doc.activeElement,profileButton);assert.equal(escape.prevented,true);
 }
 
 // Dialog overlays suspend remote focus movement, and reduced-motion disables smooth scrolling.
