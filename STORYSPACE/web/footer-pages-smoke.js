@@ -10,6 +10,6 @@ for(const token of ["showModal()","history.pushState","popstate","restoreFocus",
 if(!js.includes('.join("\\n")')) throw Error("Feedback report must use real newline separators");
 for(const token of [".footer-page-dialog","::backdrop",".footer-page-tabs",".footer-page-feature-grid","@media(max-width:600px)","prefers-reduced-motion",".footer-faq-list",".footer-feedback-form"])
   if(!css.includes(token)) throw Error("Footer styles missing: "+token);
-if(!html.includes("footer-pages.css")||!html.includes("footer-pages.js")||!sw.includes("footer-pages.css")||!sw.includes("footer-pages.js")||!sw.includes("storyspace-shell-v195"))
+if(!html.includes("footer-pages.css")||!html.includes("footer-pages.js")||!sw.includes("footer-pages.css")||!sw.includes("footer-pages.js")||!sw.includes("storyspace-shell-v196"))
   throw Error("Footer files/cache not wired");
 console.log("Footer information and support center smoke checks passed");
