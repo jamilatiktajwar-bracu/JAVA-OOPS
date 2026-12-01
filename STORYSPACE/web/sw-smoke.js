@@ -34,7 +34,7 @@ const vm=require("node:vm");
   assert.equal(deleted.includes("storyspace-shell-v220"),true,"previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v221"),true,"previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v222"),true,"previous shell cache should be removed");
-  assert.equal(deleted.includes("storyspace-shell-v223"),true,"latest previous shell cache should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v223"),true,"latest previous shell cache should be removed");\n  assert.equal(deleted.includes("storyspace-shell-v224"),true,"latest previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v218"),true,"previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v217"),true,"previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v215"),true,"latest previous shell cache should be removed");

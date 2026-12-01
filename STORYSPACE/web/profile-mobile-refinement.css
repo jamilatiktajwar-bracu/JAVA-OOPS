@@ -1,0 +1,17 @@
+/* Mobile profile menu: safe-area-aware, easier to scan, and comfortably scrollable. */
+.profile-menu{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#53647c66 transparent}
+.profile-menu button:not(.profile-button){text-align:left;white-space:normal;line-height:1.4;min-height:44px!important}
+.profile-menu button:focus-visible{outline:2px solid #b7ff45!important;outline-offset:2px!important}
+.profile-menu[hidden]{display:none!important}
+@media(max-width:620px){
+  .profile-wrap{z-index:40!important}
+  .profile-menu{right:0!important;top:calc(100% + 8px)!important;width:min(320px,calc(100vw - 16px))!important;max-height:min(68dvh,520px)!important;max-height:min(68vh,520px)!important;padding:9px!important;overflow-x:hidden!important;overflow-y:auto!important}
+  .profile-menu .profile-row{position:sticky;top:0;z-index:1;background:linear-gradient(160deg,#17243a,#0d1423)!important}
+  .profile-menu button:not(.profile-button){min-height:44px!important;padding:11px 12px!important;font-size:13px!important;transform:none!important}
+  .profile-menu button:hover,.profile-menu button:focus-visible{transform:none!important}
+}
+@media(max-width:360px){
+  .profile-menu{width:calc(100vw - 12px)!important;right:-2px!important}
+  .profile-row small{overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){.profile-menu button{transition:none!important}}

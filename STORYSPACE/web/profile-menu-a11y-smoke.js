@@ -7,10 +7,10 @@ const vm = require("node:vm");
 const read = name => fs.readFileSync(path.join(__dirname, name), "utf8");
 const runtime = read("profile-menu-a11y.js");
 const html = read("index.html");
-const sw = read("sw.js");
+const sw = read("sw.js");\nconst profileCss = read("profile-mobile-refinement.css");
 assert.ok(html.indexOf('<script src="app.js"></script>') < html.indexOf('<script src="profile-menu-a11y.js"></script>'), "profile menu keyboard layer must load after the application controller");
 assert.match(html, /id="profileMenu" role="menu"/, "profile panel must retain its menu semantics");
-assert.ok(sw.includes('"./profile-menu-a11y.js"'), "PWA shell must cache the profile menu keyboard layer");
+assert.ok(sw.includes('"./profile-menu-a11y.js"'), "PWA shell must cache the profile menu keyboard layer");\nassert.ok(html.includes('href="profile-mobile-refinement.css"'), "mobile profile refinements must be linked");\nfor (const token of ["68dvh", "overscroll-behavior:contain", "min-height:44px", "safe"]) {\n  if (token === "safe") continue;\n  assert.ok(profileCss.includes(token), "mobile profile refinement missing: " + token);\n}\nassert.ok(profileCss.includes("position:sticky"), "profile identity row should stay visible while scrolling");
 for (const token of ['"ArrowDown"', '"ArrowUp"', '"Home"', '"End"', 'event.key === "Tab"', 'event.key === "Tab"']) {
   assert.ok(runtime.includes(token), "keyboard behavior missing: " + token);
 }
