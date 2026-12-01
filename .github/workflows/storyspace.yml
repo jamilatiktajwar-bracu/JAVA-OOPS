@@ -70,6 +70,8 @@ jobs:
           node STORYSPACE/web/discovery-performance-smoke.js
           node STORYSPACE/web/discovery-presets-tools-smoke.js
           node --check STORYSPACE/web/discovery-refinements.js
+          node --check STORYSPACE/web/discovery-refinements-smoke.js
+          node STORYSPACE/web/discovery-refinements-smoke.js
           node --check STORYSPACE/web/player-speed-presets.js
           node --check STORYSPACE/web/search-suggestions.js
           node --check STORYSPACE/web/search-suggestions-smoke.js
