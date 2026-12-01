@@ -26,6 +26,12 @@
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const isOpen = () => !player.hidden;
+  const getSeekDelta = (dx, width, range) => {
+    if (!range || !Number.isFinite(width) || width <= 0) return 0;
+    const maxSwipeSeconds = Math.max(20, Math.min(120, (range.end - range.start) * 0.28));
+    return clamp((dx / width) * maxSwipeSeconds, -90, 90);
+  };
+  const getSeekTarget = (baseTime, delta, range) => range ? clamp(baseTime + delta, range.start, range.end) : baseTime;
   const formatGestureTime = seconds => {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
     const hours = Math.floor(value / 3600);
@@ -97,24 +103,26 @@
     if (rect.width < 1 || rect.height < 1) return;
     // Leave the browser's native control strip fully interactive.
     if (event.clientY >= rect.bottom - Math.max(44, rect.height * 0.14)) return;
+    if(pointer) return; // Ignore a second finger rather than replacing the active gesture.
     pointer = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       zone: getZone(event.clientX, rect),
       rect,
-      startedAt: performance.now()
+      startedAt: performance.now(),
+      baseTime: Number.isFinite(video.currentTime) ? video.currentTime : 0,
+      seekRange: getSeekRange()
     };
   }
 
   function previewGesture(event) {
     if (!pointer || event.pointerId !== pointer.id || !enabled || !isOpen()) return;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-    if(Math.abs(dx)>=24&&Math.abs(dx)>Math.abs(dy)*1.15&&getSeekRange()&&video.readyState>=1){
-      const range=getSeekRange(),maxSwipeSeconds=Math.max(20,Math.min(120,(range.end-range.start)*0.28));
-      const delta=clamp((dx/pointer.rect.width)*maxSwipeSeconds,-90,90);
-      const target=clamp(video.currentTime+delta,range.start,range.end);
-      showFeedback("Seek preview · "+formatGestureTime(target)+" ("+(target>=video.currentTime?"+":"−")+Math.round(Math.abs(target-video.currentTime))+"s)", false);
+    if(Math.abs(dx)>=24&&Math.abs(dx)>Math.abs(dy)*1.15&&pointer.seekRange&&video.readyState>=1){
+      const range=pointer.seekRange,delta=getSeekDelta(dx,pointer.rect.width,range);
+      const target=getSeekTarget(pointer.baseTime,delta,range);
+      showFeedback("Seek preview · "+formatGestureTime(target)+" ("+(target>=pointer.baseTime?"+":"−")+Math.round(Math.abs(target-pointer.baseTime))+"s)", false);
       return;
     }
     if(Math.abs(dy)>=24&&Math.abs(dy)>Math.abs(dx)*1.15){
@@ -150,12 +158,11 @@
       return;
     }
     if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      const range = getSeekRange();
+      const range = start.seekRange;
       if (!range || video.readyState < 1) return;
-      const maxSwipeSeconds = Math.max(20, Math.min(120, (range.end - range.start) * 0.28));
-      const delta = clamp((dx / start.rect.width) * maxSwipeSeconds, -90, 90);
-      const before = video.currentTime;
-      const next = clamp(before + delta, range.start, range.end);
+      const delta = getSeekDelta(dx, start.rect.width, range);
+      const before = start.baseTime;
+      const next = getSeekTarget(before, delta, range);
       video.currentTime = next;
       lastTap = { at: 0, zone: "" };
       showFeedback((next >= before ? "Forward " : "Back ") +
@@ -191,6 +198,7 @@
   stage.addEventListener("pointermove", previewGesture, { passive: true });
   window.addEventListener("pointerup", finishGesture, { passive: false, capture: true });
   window.addEventListener("pointercancel", cancelGesture, { passive: true, capture: true });
+  stage.addEventListener("lostpointercapture", cancelGesture, { passive: true });
   player.addEventListener("transitionend", () => {
     if (player.hidden) {
       pointer = null;
@@ -206,6 +214,9 @@
   window.StoryspacePlayerGestures = Object.freeze({
     isEnabled: () => enabled,
     formatTime: formatGestureTime,
-    brightness: () => brightness
+    brightness: () => brightness,
+    getSeekDelta,
+    getSeekTarget,
+    getSeekRange
   });
 })();

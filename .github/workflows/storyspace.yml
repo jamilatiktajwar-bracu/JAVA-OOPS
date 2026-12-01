@@ -96,6 +96,8 @@ jobs:
           node --check STORYSPACE/web/enhancements.js
           node --check STORYSPACE/web/cinematic.js
           node --check STORYSPACE/web/player-gestures.js
+          node --check STORYSPACE/web/player-gestures-smoke.js
+          node STORYSPACE/web/player-gestures-smoke.js
           node --check STORYSPACE/web/player-shortcuts.js
           node --check STORYSPACE/web/player-settings.js
           node --check STORYSPACE/web/player-offline.js
