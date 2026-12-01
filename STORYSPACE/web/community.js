@@ -17,7 +17,7 @@
   function signedIn(){return !!bridge()?.account?.()}
   const profileSummaryCache=window.StoryspacePerformance?.memoize(
     profile=>[profileId(profile),profile?.displayName,profile?.bio,profile?.followerCount,profile?.followingCount,Array.isArray(profile?.publicTitles)?profile.publicTitles.length:profile?.titleCount,profile?.memberDays,profile?.following].join("|"),
-    profile=>summarizeProfile(profile),160
+    profile=>window.StoryspaceSocialDiscoveryTools.profileSummary(profile),160
   );
   function summarizeProfile(profile){return profileSummaryCache?profileSummaryCache(profile):window.StoryspaceSocialDiscoveryTools.profileSummary(profile)}
   async function openCommunity(){
