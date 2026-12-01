@@ -1,0 +1,30 @@
+/* Small-screen playback ergonomics: keep controls reachable without squeezing the video. */
+.player-mobile-comfort .player-tools,
+.player-panel .player-tools{min-width:0}
+@media(max-width:700px){
+  .player-panel :is(.player-tools,.player-gesture-row,.player-settings-row){max-width:100%;min-width:0}
+  .player-panel .player-tools{grid-auto-flow:row;align-items:stretch}
+  .player-panel .player-tools button{min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .player-panel .player-gesture-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .player-panel .player-gesture-row button{min-width:44px;min-height:44px}
+  .player-panel .player-settings-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .player-panel .player-settings-row>*{min-width:0;max-width:100%}
+  .player-panel .player-settings-row select{flex:1 1 130px;min-height:44px}
+  .player-panel .player-timeline{margin-inline:0;min-width:0}
+  .player-panel .player-timeline input[type=range]{width:100%;min-height:36px}
+  .player-panel .player-stage{width:100%;min-width:0}
+  .player-panel .player-stage>video{width:100%;height:auto;max-height:55dvh;object-fit:contain}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .player-panel{display:flex;flex-direction:column;gap:6px}
+  .player-panel h2{flex:0 0 auto}
+  .player-panel .player-stage{flex:0 0 auto;max-height:calc(100dvh - 185px)}
+  .player-panel .player-stage>video{max-height:calc(100dvh - 185px);width:100%;height:100%;object-fit:contain}
+  .player-panel .player-tools{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+  .player-panel .player-tools button{min-height:40px;padding:6px}
+  .player-panel .player-settings-row select{min-height:40px}
+  .player-panel .player-gesture-row{gap:4px;margin:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .player-panel .player-tools button,.player-panel .player-gesture-row button{transition:none!important}
+}
