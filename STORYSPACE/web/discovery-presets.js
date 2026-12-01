@@ -44,7 +44,7 @@
     if(!active)nameInput.placeholder="Search first, then name this preset";
   }
   function render(){
-    const rows=read();host.replaceChildren();count.textContent=String(rows.length);
+    const rows=read();host.replaceChildren();count.textContent=String(rows.length);exportButton.disabled=!rows.length;
     if(!rows.length){const empty=document.createElement("p");empty.className="discovery-presets-empty";empty.textContent="No saved searches for this profile yet.";host.append(empty);refreshSaveState();return}
     const fragment=document.createDocumentFragment();
     rows.forEach(preset=>{
@@ -96,7 +96,7 @@
   });
   exportButton.addEventListener("click",downloadBackup);
   importButton.addEventListener("click",()=>importFile.click());
-  importFile.addEventListener("change",event=>{const file=event.currentTarget.files?.[0];if(file)void importBackup(file);});
+  importFile.addEventListener("change",event=>{const input=event.currentTarget,file=input.files?.[0];input.value="";if(file)void importBackup(file);});
   searchInput.addEventListener("input",refreshSaveState);
   document.addEventListener("storyspace:view-changed",render);
   document.addEventListener("storyspace:account-updated",render);
