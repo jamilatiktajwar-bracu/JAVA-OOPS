@@ -23,6 +23,7 @@ public class NETFLIX_SMOKE_TEST {
         testLegacyFavouriteListSafety();
         testNetflixUserHistoryConsistency();
         testRecommendationEngineSafety();
+        testRecommendationSimilarityDeduplicatesLegacyFavorites();
         testGenreRecommendationHistory();
         testRecommendationEngineNullUserPaths();
         testColdStartRecommendationLimit();
@@ -655,6 +656,29 @@ public class NETFLIX_SMOKE_TEST {
         } finally {
             Movies.removeMovie(title);
         }
+    }
+
+    private static void testRecommendationSimilarityDeduplicatesLegacyFavorites() {
+        Movies shared = new Movies("Similarity shared", "Drama", 90);
+        Movies unique = new Movies("Similarity unique", "Comedy", 100);
+        NETFLIX_USER first = new NETFLIX_USER("similarity-legacy-first");
+        NETFLIX_USER second = new NETFLIX_USER("similarity-legacy-second");
+
+        // Simulate malformed duplicate entries written through deprecated public fields.
+        first.favourite_movies = new Movies[] {shared, shared, unique};
+        first.favourite_movies_count = 3;
+        second.favourite_movies = new Movies[] {shared, shared};
+        second.favourite_movies_count = 2;
+
+        RecommendationEngine engine = new RecommendationEngine(first);
+        require(Math.abs(engine.calculateSimilarity(second) - 0.5) < 0.000001,
+                "similarity should use unique favourite identities (Jaccard 1/2)");
+        require(Math.abs(engine.calculateSimilarity(first) - 1.0) < 0.000001,
+                "a user's similarity with duplicate legacy favorites should remain 1.0");
+
+        NETFLIX_USER empty = new NETFLIX_USER("similarity-empty");
+        require(engine.calculateSimilarity(empty) == 0.0,
+                "similarity with no favorites should be zero");
     }
 
     private static void testColdStartRecommendationLimit() {
