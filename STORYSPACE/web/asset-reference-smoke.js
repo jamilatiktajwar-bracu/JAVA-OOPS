@@ -11,7 +11,7 @@ if(missingFragments.length)throw Error("Missing local fragment targets: "+missin
 const staticButtons=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
 const namelessButtons=staticButtons.filter(([,attrs,inner])=>!inner.replace(/<[^>]*>/g,"").trim()&&!/\b(aria-label|title)\s*=/.test(attrs));
 if(namelessButtons.length)throw Error("Static buttons without accessible names: "+namelessButtons.length);
-const buttonTags=[...html.matchAll(/<button\\b([^>]*)>/gi)],buttonTypeIssues=buttonTags.filter(([,attrs])=>!\\btype\\s*=/.test(attrs));
+const buttonTags=[...html.matchAll(/<button\b([^>]*)>/gi)],buttonTypeIssues=buttonTags.filter(([,attrs])=>!/\btype\s*=/.test(attrs));
 if(buttonTypeIssues.length)throw Error("Static buttons without explicit type: "+buttonTypeIssues.length);
 const localRef=ref=>ref.split(/[?#]/,1)[0].replace(/^\.\//,"");
 const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(r=>!r.startsWith("https://")&&!r.startsWith("http://")&&!r.startsWith("#")&&!r.startsWith("data:"));
