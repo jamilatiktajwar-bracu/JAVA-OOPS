@@ -28,6 +28,10 @@ assert.equal(first.data.get("storyspace.playbackSpeed.v1:profile-one"),"1.5","pr
 first.select.value="0.75";first.select.dispatchEvent({type:"change"});
 assert.equal(first.video.playbackRate,.75,"native selector changes should update playback");
 assert.equal(first.api.current(),.75,"native selector changes should update selected state");
+first.video.playbackRate=1.25;first.video.dispatchEvent({type:"ratechange"});
+assert.equal(first.select.value,"1.25","external keyboard speed changes should update the selector");
+assert.equal(first.buttons.find(button=>button.dataset.speed==="1.25").attributes["aria-pressed"],"true","external keyboard speed changes should update the active preset");
+assert.equal(first.data.get("storyspace.playbackSpeed.v1:profile-one"),"1.25","keyboard speed changes should persist the selected preset per profile");
 const restored=createEnv({"storyspace.playbackSpeed.v1:profile-one":"1.25"});
 restored.video.dispatchEvent({type:"loadedmetadata"});
 assert.equal(restored.video.playbackRate,1.25,"saved profile speed should restore when media metadata loads");

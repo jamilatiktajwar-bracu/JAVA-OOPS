@@ -12,9 +12,11 @@
     try{const speed=Number(window.localStorage.getItem(storageKey()));return allowed.some(value=>Math.abs(value-speed)<.001)?speed:null}catch{return null}
   }
   function save(speed){try{window.localStorage.setItem(storageKey(),String(speed))}catch{}}
-  function sync(){
-    const selected=Number(select.value||video.playbackRate||1);
-    buttons.forEach(button=>button.setAttribute("aria-pressed",String(Math.abs(Number(button.dataset.speed)-selected)<.001)));
+  function sync(persist=false){
+    const current=Number(video.playbackRate);
+    const preset=allowed.find(speed=>Math.abs(speed-current)<.001);
+    if(preset!==undefined){select.value=String(preset);if(persist)save(preset)}
+    buttons.forEach(button=>button.setAttribute("aria-pressed",String(preset!==undefined&&Math.abs(Number(button.dataset.speed)-preset)<.001)));
   }
   function applySaved(){
     const saved=readSaved();
@@ -37,7 +39,7 @@
     try{video.playbackRate=speed}catch{}
     save(speed);sync();
   });
-  video.addEventListener("ratechange",sync);
+  video.addEventListener("ratechange",()=>sync(true));
   video.addEventListener("loadedmetadata",applySaved);
   window.addEventListener("storage",event=>{if(event.key==="storyspace.activeProfile"||event.key===storageKey())applySaved()});
   document.addEventListener("storyspace:profile-changed",applySaved);
