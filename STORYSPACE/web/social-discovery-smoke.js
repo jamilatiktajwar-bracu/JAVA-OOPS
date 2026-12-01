@@ -4,6 +4,8 @@ const communitySource=fs.readFileSync(require("node:path").join(__dirname,"commu
 assert.match(communitySource,/followingShelfRequest\+\+;followingShelfLoaded=false;followingStories=\[\]/,"account updates invalidate the following shelf cache and in-flight requests");
 assert.match(communitySource,/if\(shelf\)shelf\.hidden=true/,"account updates hide stale shelf UI");
 assert.match(communitySource,/if\(list\)list\.replaceChildren\(\)/,"account updates clear stale shelf content");
+assert.match(communitySource,/tasteMatchRequest\+\+;const tastePanel=\$\("ssCommunityTasteMatchPanel"\)/,"account updates invalidate and hide stale taste-match suggestions");
+assert.match(communitySource,/if\(request!==tasteMatchRequest\)return/,"taste-match requests cancel on account change");
 assert.deepEqual(tools.normalizeSaved(["a","a",1,null,"","x".repeat(129)]),["a","1"],"saved profile IDs are normalized and bounded");
 assert.deepEqual(tools.toggleSaved(["a","b"],"a"),["b"],"saved profile toggle removes");
 assert.deepEqual(tools.toggleSaved(["a"],"c"),["a","c"],"saved profile toggle adds");
