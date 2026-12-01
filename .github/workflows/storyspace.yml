@@ -191,6 +191,8 @@ jobs:
           node STORYSPACE/web/search-suggestions-smoke.js
           node STORYSPACE/web/recommendation-explainer-smoke.js
           node STORYSPACE/web/player-speed-presets-smoke.js
+          node --check STORYSPACE/web/player-settings-smoke.js
+          node STORYSPACE/web/player-settings-smoke.js
           node STORYSPACE/web/universe-status-filter-smoke.js
           node STORYSPACE/web/universe-pulse-smoke.js
           node STORYSPACE/web/session-planner-smoke.js

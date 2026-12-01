@@ -1,0 +1,26 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+function makeEl(){const events=new Map();return{value:"",textContent:"",attributes:{},options:[],disabled:false,addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},dispatchEvent(e){for(const fn of events.get(e.type)||[])fn(e)},setAttribute(k,v){this.attributes[k]=String(v)},replaceChildren(...items){this.options=items},add(item){this.options.push(item)},classList:{add(){},remove(){}},closest(){return null}}}
+const ids=["previewVideo","playerSpeed","playerCaptionTrack","playerCaptionStyle","playerAudioTrack","playerCaptionSize","playerSettingsNotice","playerStage","playerVolume","playerMuteToggle","playerBackdrop"];
+const els=Object.fromEntries(ids.map(id=>[id,makeEl()])),stored=new Map(),windowListeners=new Map(),documentListeners=new Map();
+const video=els.previewVideo;video.volume=.4;video.muted=false;video.playbackRate=1;video.readyState=0;video.duration=NaN;video.currentTime=0;video.textTracks={length:0,addEventListener(){}};video.audioTracks={length:0,addEventListener(){}};video.addEventListener=makeEl().addEventListener.bind(video);video.dispatchEvent=makeEl().dispatchEvent.bind(video);
+els.playerSpeed.options=[".75","1","1.25","1.5","2"].map(v=>({value:v}));els.playerCaptionTrack.options=[];els.playerCaptionStyle.options=[];els.playerCaptionSize.options=[];
+const document={getElementById:id=>els[id]||null,addEventListener(type,fn){documentListeners.set(type,fn)}};
+const window={addEventListener(type,fn){windowListeners.set(type,fn)}};
+const context={window,document,localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,String(v))},Event:class{constructor(type){this.type=type}},Option:class{constructor(text,value){this.text=text;this.value=value}},Array,Number,String,Math};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"player-settings.js"),"utf8"),context,{filename:"player-settings.js"});
+const api=window.StoryspacePlayerSettings;
+assert.ok(api,"player settings module should initialize");
+windowListeners.get("storage")({key:"storyspace.playerVolume",newValue:"0.83"});
+assert.equal(video.volume,.83,"volume should sync from another tab");
+assert.equal(els.playerVolume.value,"0.83","volume slider should reflect cross-tab update");
+assert.equal(els.playerVolume.attributes["aria-valuetext"],"83%","volume state should announce updated percentage");
+windowListeners.get("storage")({key:"storyspace.playerMuted",newValue:"true"});
+assert.equal(video.muted,true,"mute state should sync across tabs");
+assert.equal(els.playerMuteToggle.textContent,"Unmute","mute button label should update");
+windowListeners.get("storage")({key:"storyspace.playerVolume",newValue:"invalid"});
+assert.equal(video.volume,.83,"invalid storage volume should be ignored");
+video.volume=.27;video.muted=false;video.dispatchEvent({type:"volumechange"});
+assert.equal(stored.get("storyspace.playerVolume"),"0.27","local volume changes should continue persisting");
+assert.equal(stored.get("storyspace.playerMuted"),"false","local mute state should continue persisting");
+console.log("Storyspace player-settings smoke checks passed: cross-tab volume and mute sync, UI state and safe storage parsing.");
