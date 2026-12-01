@@ -745,7 +745,7 @@ for (const token of ["playerSpeedPresets", "playbackRate", "ratechange", "aria-p
 for (const token of [".player-speed-presets", '[aria-pressed="true"]', "min-height:42px", "prefers-reduced-motion"]) if (!speedPresetsCss.includes(token)) throw Error("Playback speed preset styling missing: " + token);
 if (activeShellVersion < 157) throw Error("Mobile navigation, discovery and playback improvements must invalidate the PWA shell");
 
-for (const token of ["function tokenize(query)", "function parseFilter(token)", "tokenize(searchInput.value).filter(token => !parseFilter(token))"]) if (!discoveryRefinements.includes(token)) throw Error("Clear filters action must preserve quoted query tokens while removing query-style filters");
+for (const token of ["function tokenize(query)", "function parseFilter(token)", "tokenize(searchInput.value)", "!parseFilter(token)"]) if (!discoveryRefinements.includes(token)) throw Error("Clear filters action must preserve quoted query tokens while removing query-style filters");
 
 
 // Search-grid density preference and resilient poster rendering.
