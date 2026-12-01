@@ -1,7 +1,11 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path");
 const root=__dirname,html=fs.readFileSync(path.join(root,"index.html"),"utf8"),sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]),idCounts={};\nids.forEach(id=>idCounts[id]=(idCounts[id]||0)+1);\nconst duplicateIds=Object.entries(idCounts).filter(([,count])=>count>1).map(([id,count])=>id+" × "+count);\nif(duplicateIds.length)throw Error("Duplicate static HTML ids: "+duplicateIds.join(", "));\nconst localRef=ref=>ref.split(/[?#]/,1)[0].replace(/^\.\//,"");
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]),idCounts={};
+ids.forEach(id=>idCounts[id]=(idCounts[id]||0)+1);
+const duplicateIds=Object.entries(idCounts).filter(([,count])=>count>1).map(([id,count])=>id+" × "+count);
+if(duplicateIds.length)throw Error("Duplicate static HTML ids: "+duplicateIds.join(", "));
+const localRef=ref=>ref.split(/[?#]/,1)[0].replace(/^\.\//,"");
 const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(r=>!r.startsWith("https://")&&!r.startsWith("http://")&&!r.startsWith("#")&&!r.startsWith("data:"));
 const missingHtml=refs.filter(ref=>!fs.existsSync(path.join(root,localRef(ref))));
 if(missingHtml.length)throw Error("Missing local HTML assets: "+missingHtml.join(", "));
