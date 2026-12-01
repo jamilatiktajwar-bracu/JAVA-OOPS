@@ -32,6 +32,9 @@
     next.focus({ preventScroll: true });
   }
 
+  // Establish menuitem semantics and remove hidden actions from the tab order before first open.
+  setRovingItem(null);
+
   trigger.addEventListener("click", () => {
     if (isOpen()) focusItem(0);
     else setRovingItem(null);
