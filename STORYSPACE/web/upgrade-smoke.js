@@ -539,7 +539,7 @@ if(!playerSettings.includes("trackLabel(ats[i],i,\"audio\")"))throw Error("Audio
 const profileSyncSource=read("app.js");
 if(!profileSyncSource.includes('window.addEventListener("storage",event=>'))throw Error("Cross-tab profile sync must listen for storage updates");
 if(!profileSyncSource.includes('event.key!==PROFILE_STORE||!event.newValue'))throw Error("Cross-tab sync must only consume profile-store changes");
-if(!profileSyncSource.includes('remote.updatedAt<=(Number(current?.updatedAt)||0)'))throw Error("Cross-tab profile sync must reject stale profile snapshots");
+if(!profileSyncSource.includes('(Number(local.updatedAt)||0)>(Number(remote.updatedAt)||0)?local:remote'))throw Error("Cross-tab profile sync must preserve the newer per-profile snapshot");
 if(!profileSyncSource.includes('showToast("Profile and watchlist synced from another tab")'))throw Error("Cross-tab profile sync should announce applied changes");
 if(!profileSyncSource.includes("const LIBRARY_OPS_PREFIX=\"storyspace.libraryOps.v1:\""))throw Error("Cross-device library conflict queue must be versioned");
 if(!profileSyncSource.includes("async function reconcileLibraryOps(serverItems)"))throw Error("Cross-device library changes must be reconciled against server snapshots");
