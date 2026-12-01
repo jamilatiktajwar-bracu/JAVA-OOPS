@@ -34,3 +34,37 @@
 .mobile-bottom-nav{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
 @media(max-width:760px){.mobile-bottom-nav{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}}
 @media(prefers-reduced-motion:reduce){.mobile-nav-item{transition:none}}
+
+
+/* Screenshot-driven footer, dock and navigation spacing for mobile + Android. */
+@media(max-width:760px){
+  body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+  footer{padding:38px 4% calc(154px + env(safe-area-inset-bottom))}
+  .footer-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+  .footer-links a{display:flex;align-items:center;min-width:0;min-height:38px;padding:5px 0;line-height:1.45;overflow-wrap:anywhere}
+  .footer-links a:focus-visible{outline:2px solid #8af4e5;outline-offset:4px;border-radius:4px}
+  .copyright{max-width:760px;margin-top:20px;line-height:1.7;overflow-wrap:anywhere}
+  .mobile-bottom-nav{min-height:72px;padding-top:7px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+  .mobile-nav-item{min-height:56px;touch-action:manipulation}
+  .queue-dock{left:max(12px,env(safe-area-inset-left));right:auto;bottom:calc(84px + env(safe-area-inset-bottom));z-index:56;min-height:42px;max-width:48vw;white-space:nowrap}
+  .queue-dock span{display:inline-grid;place-items:center;min-width:22px;min-height:22px}
+  .storyspace-queue{left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;max-height:min(60dvh,540px);overscroll-behavior:contain;z-index:1150}
+  .storyspace-queue .queue-list{padding-bottom:4px}
+  .queue-item{grid-template-columns:42px minmax(0,1fr) auto;gap:8px}
+}
+@media(max-width:380px){
+  .mobile-nav-item{font-size:8.5px;padding-inline:1px}
+  .mobile-nav-item svg{width:18px;height:18px}
+  .footer-links{gap:8px 14px}
+  .queue-dock{padding-inline:11px;font-size:11px}
+  .storyspace-queue{left:8px;right:8px;padding:12px}
+}
+@media(max-height:460px) and (orientation:landscape){
+  .mobile-bottom-nav{min-height:56px;padding-top:3px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+  .mobile-nav-item{min-height:48px;gap:2px}
+  .mobile-nav-item svg{width:17px;height:17px}
+  .queue-dock{bottom:calc(64px + env(safe-area-inset-bottom));min-height:36px}
+  .storyspace-queue{bottom:calc(64px + env(safe-area-inset-bottom));max-height:52dvh}
+  footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.footer-links a,.mobile-nav-item{scroll-behavior:auto;transition:none}}
