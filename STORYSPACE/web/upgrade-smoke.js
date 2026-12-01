@@ -1091,3 +1091,14 @@ for(const token of ['aria-controls="storyspaceQueue"','role="region" aria-labell
 for(const token of ["Open Smart Queue, ",'event.key==="Escape"'])if(!queueShellJs.includes(token))throw Error("Smart Queue dock accessibility or Escape behavior missing: "+token);
 if(!h.includes('<nav class="footer-links" aria-label="Footer navigation">'))throw Error("Footer navigation landmark is missing");
 if(Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<190)throw Error("Screenshot-driven mobile layout must invalidate PWA shell v190");
+
+/* Smart Queue session planner and unified experience refresh must ship as one tested surface. */
+const queueInsightTools=read("queue-insights-tools.js"),queueInsightTests=read("queue-insights-smoke.js"),experienceRefresh=read("experience-refresh.css");
+for(const token of ["parseMinutes","formatMinutes","summarize","fitIds","unknownCount"])if(!queueInsightTools.includes(token))throw Error("Smart Queue session insight helper missing: "+token);
+for(const token of ["2h 08m","2 Seasons","fitIds","queue order"])if(!queueInsightTests.includes(token))throw Error("Smart Queue runtime/time-fit regression coverage missing: "+token);
+for(const id of ["queueSessionTitle","queueRuntimeSummary","queueFormatSummary","queueBudget","queueBudgetSummary","queuePlayFit"])if(!h.includes('id="'+id+'"'))throw Error("Smart Queue session planner UI missing: "+id);
+for(const token of ["startTimeFitSession","plannedQueue","sessionBudget","updateInsights"])if(!read("player-queue.js").includes(token))throw Error("Smart Queue time-fit playback integration missing: "+token);
+for(const token of ["--ss-accent:#8af4e5","--ss-violet-soft","hero-vignette","movie-card","queue-session-planner","prefers-reduced-motion"])if(!experienceRefresh.includes(token))throw Error("Unified cinematic design system missing: "+token);
+if(!h.includes('href="experience-refresh.css"')||!h.includes('<script src="queue-insights-tools.js"></script>'))throw Error("Experience refresh or queue insight helper is not wired");
+for(const asset of ["experience-refresh.css","queue-insights-tools.js"])if(!sw.includes('"./'+asset+'"'))throw Error("PWA shell is missing a new experience asset: "+asset);
+if(Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<191)throw Error("Experience refresh requires PWA shell v191");
