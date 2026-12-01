@@ -1,0 +1,16 @@
+/* Mobile discovery filters: readable chips, clean wrapping and keyboard-visible states. */
+@media(max-width:620px){
+  .active-browse-filters{display:flex;align-items:stretch;gap:7px;max-width:100%;padding-block:2px}
+  .active-filter-chip{min-height:42px;max-width:100%;padding:8px 11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  .active-filter-clear{min-height:42px;flex:0 0 auto}
+  .active-browse-filters .active-filter-chip{flex:0 1 auto}
+  .empty-search-actions button{min-height:44px}
+}
+@media(max-width:380px){
+  .active-browse-filters{gap:6px}
+  .active-filter-chip{font-size:10px;padding-inline:9px}
+  .active-filter-clear{padding-inline:10px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .active-filter-chip,.active-filter-clear{scroll-behavior:auto}
+}
