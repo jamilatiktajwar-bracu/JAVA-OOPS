@@ -383,7 +383,7 @@ function legacySearch(q){
   state.view="search";$("hero").hidden=true;$("moodSection").hidden=true;
   ["continueSection","trendingSection","originalsSection","topSection","mylistSection"].forEach(id=>$(id).hidden=true);
   $("welcomeLine").hidden=true;$("searchResultsSection").hidden=false;
-  const rawTokens=state.search.match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\\S+)|"[^"]+"|'[^']+'|\\S+)/gi)||[];
+  const rawTokens=state.search.match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\S+)|"[^"]+"|'[^']+'|\S+)/gi)||[];
   const filters={genre:[],mood:[],language:[],type:[],year:[]},terms=[];
   rawTokens.forEach(token=>{
     const match=token.match(/^(genre|mood|language|type|year):(.+)$/i);
