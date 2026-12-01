@@ -5,6 +5,12 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]),idCounts={}
 ids.forEach(id=>idCounts[id]=(idCounts[id]||0)+1);
 const duplicateIds=Object.entries(idCounts).filter(([,count])=>count>1).map(([id,count])=>id+" × "+count);
 if(duplicateIds.length)throw Error("Duplicate static HTML ids: "+duplicateIds.join(", "));
+const fragmentTargets=[...html.matchAll(/href="#([^"]+)"/g)].map(match=>match[1]).filter(Boolean);
+const missingFragments=fragmentTargets.filter(id=>!idCounts[id]&&!/^footer-(about|privacy|terms|accessibility|help|faq|contact|feedback)$/.test(id));
+if(missingFragments.length)throw Error("Missing local fragment targets: "+missingFragments.join(", "));
+const staticButtons=[...html.matchAll(/<button\\b([^>]*)>([\\s\\S]*?)<\\/button>/gi)];
+const namelessButtons=staticButtons.filter(([,attrs,inner])=>!inner.replace(/<[^>]*>/g,"").trim()&&!/\\b(aria-label|title)\\s*=/.test(attrs));
+if(namelessButtons.length)throw Error("Static buttons without accessible names: "+namelessButtons.length);
 const localRef=ref=>ref.split(/[?#]/,1)[0].replace(/^\.\//,"");
 const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(r=>!r.startsWith("https://")&&!r.startsWith("http://")&&!r.startsWith("#")&&!r.startsWith("data:"));
 const missingHtml=refs.filter(ref=>!fs.existsSync(path.join(root,localRef(ref))));
