@@ -17,6 +17,9 @@ assert.match(cinematic,/setEffects\(!effectsEnabled,true\)/,"motion effects must
 for(const token of ["touch-action:manipulation","first-run-guide[hidden]","@media(max-width:760px)","@media(pointer:coarse)","prefers-reduced-motion"])assert.ok(css.includes(token),"interaction recovery styling missing: "+token);
 assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery CSS must be loaded");
 assert.equal((html.match(/<script src="queue-insights-tools\.js"><\/script>/g)||[]).length,1,"queue insights helper must load exactly once");
-assert.ok(sw.includes("storyspace-shell-v192"),"PWA shell must bump to v192");
+assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
+assert.ok(html.includes('aria-haspopup="menu" aria-expanded="false"'),"profile trigger must expose menu state");
+for(const token of ["function setProfileMenuOpen(open)","menu.hidden=false",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])assert.ok(app.includes(token),"Profile menu interaction state missing: "+token);
+assert.ok(sw.includes("storyspace-shell-v193"),"PWA shell must bump to v193");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v192.");
