@@ -163,4 +163,8 @@ document.activeElement = checkboxInput;
 emitDocument("focusin", { target: checkboxInput });
 assert.equal(document.body.classList.contains("mobile-keyboard-focused"), false, "non-text controls should not hide the mobile dock");
 
+const navCss = fs.readFileSync(path.join(__dirname, "mobile-bottom-nav.css"), "utf8");
+for (const token of ["forced-colors:active", "pointer:fine", "orientation:landscape", "safe-area-inset-left", "min-height:44px", "aria-current"]) {
+  assert.ok(navCss.includes(token), "mobile navigation styling missing: " + token);
+}
 console.log("Storyspace mobile navigation tests passed: search toggle symmetry, desktop/mobile ARIA synchronization, query state, Escape cleanup, view changes and keyboard-aware dock visibility.");
