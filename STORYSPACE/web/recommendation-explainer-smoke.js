@@ -6,7 +6,7 @@ const vm=require("node:vm");
 class FakeElement{
   constructor(){this.children=[];this.hidden=true;this.textContent="";this.attributes={}}
   replaceChildren(...nodes){this.children=[...nodes]}
-  append(node){this.children.push(node)}
+  append(...nodes){this.children.push(...nodes)}
   setAttribute(name,value){this.attributes[name]=String(value)}
 }
 const root=new FakeElement(),reasons=new FakeElement(),summary=new FakeElement(),modal={hidden:false};
