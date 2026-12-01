@@ -10,8 +10,8 @@ assert.match(source,/const before = start\.baseTime;[\s\S]*?const next = getSeek
 assert.match(source,/lostpointercapture/,"lost pointer capture must cancel gesture state");
 assert.match(source,/getSeekDelta,[\s\S]*?getSeekTarget,[\s\S]*?getSeekRange/,"seek helpers should be available for tests");
 const vm=require("node:vm");
-const deltaSource=source.match(/const getSeekDelta = \(dx, width, range\) => \{[\\s\\S]*?\\n  \};/)[0];
-const targetSource=source.match(/const getSeekTarget = \(baseTime, delta, range\) => [^\\n]+;/)[0];
+const deltaSource=source.match(/const getSeekDelta = \(dx, width, range\) => \{[\s\S]*?\n  \};/)[0];
+const targetSource=source.match(/const getSeekTarget = \(baseTime, delta, range\) => [^\n]+;/)[0];
 const helperContext={Math,Number};
 vm.runInNewContext("const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));"+deltaSource+targetSource+";globalThis.delta=getSeekDelta;globalThis.target=getSeekTarget;",helperContext);
 const getSeekDelta=helperContext.delta,getSeekTarget=helperContext.target;
