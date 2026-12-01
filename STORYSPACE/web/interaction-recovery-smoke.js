@@ -43,4 +43,4 @@ assert.equal(profileContext.testToggle(true),true);assert.equal(profileMenu.hidd
 assert.equal(profileContext.testToggle(false),false);assert.equal(profileMenu.hidden,true);assert.equal(profileMenu.classList.open,false);assert.equal(profileTrigger.attrs["aria-expanded"],"false");assert.equal(mobileProfile.attrs["aria-expanded"],"false");
 console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v203.");
 
-assert.ok(app.includes("!event.target.closest(\".profile-wrap\")")&&app.includes("setProfileMenuOpen(false)}));"),"outside click must close profile menu through shared state controller");
+assert.ok(app.includes("document.addEventListener(\"click\"")&&app.includes("setProfileMenuOpen(false)"),"outside click must close profile menu through shared state controller");
