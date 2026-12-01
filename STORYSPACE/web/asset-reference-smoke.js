@@ -8,8 +8,8 @@ if(duplicateIds.length)throw Error("Duplicate static HTML ids: "+duplicateIds.jo
 const fragmentTargets=[...html.matchAll(/href="#([^"]+)"/g)].map(match=>match[1]).filter(Boolean);
 const missingFragments=fragmentTargets.filter(id=>!idCounts[id]&&!/^footer-(about|privacy|terms|accessibility|help|faq|contact|feedback)$/.test(id));
 if(missingFragments.length)throw Error("Missing local fragment targets: "+missingFragments.join(", "));
-const staticButtons=[...html.matchAll(/<button\\b([^>]*)>([\\s\\S]*?)<\\/button>/gi)];
-const namelessButtons=staticButtons.filter(([,attrs,inner])=>!inner.replace(/<[^>]*>/g,"").trim()&&!/\\b(aria-label|title)\\s*=/.test(attrs));
+const staticButtons=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
+const namelessButtons=staticButtons.filter(([,attrs,inner])=>!inner.replace(/<[^>]*>/g,"").trim()&&!/\b(aria-label|title)\s*=/.test(attrs));
 if(namelessButtons.length)throw Error("Static buttons without accessible names: "+namelessButtons.length);
 const localRef=ref=>ref.split(/[?#]/,1)[0].replace(/^\.\//,"");
 const refs=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(r=>!r.startsWith("https://")&&!r.startsWith("http://")&&!r.startsWith("#")&&!r.startsWith("data:"));
@@ -18,7 +18,7 @@ if(missingHtml.length)throw Error("Missing local HTML assets: "+missingHtml.join
 const shell=[...sw.matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]);
 const missingShell=shell.filter(ref=>!fs.existsSync(path.join(root,ref)));
 if(missingShell.length)throw Error("Missing service-worker shell assets: "+missingShell.join(", "));
-const scripts=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]),counts={};
+const scripts=[...html.matchAll(/<script src="([^"]+"><\/script>/g)].map(m=>m[1]),counts={};
 scripts.forEach(src=>counts[src]=(counts[src]||0)+1);
 const duplicates=Object.entries(counts).filter(([,count])=>count>1).map(([src,count])=>src+" × "+count);
 if(duplicates.length)throw Error("Duplicate script tags: "+duplicates.join(", "));
