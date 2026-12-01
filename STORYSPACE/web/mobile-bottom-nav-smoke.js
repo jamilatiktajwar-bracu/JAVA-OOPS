@@ -75,7 +75,7 @@ const document = {
   getElementById(id) { return ({ mobileBottomNav: nav, profileMenu, profileButton, searchInput, searchBox })[id] || null; },
   querySelector(selector) { return selector === ".search-toggle" ? searchToggle : null; }
 };
-const window = { StoryspaceMobileSwipeTools: null, setTimeout(callback) { pendingTimers.push(callback); } };
+const window = { StoryspaceMobileSwipeTools: null, matchMedia(query) { return { matches: query === "(max-width: 760px)" }; }, setTimeout(callback) { pendingTimers.push(callback); } };
 const nav = new FakeElement("mobileBottomNav");
 nav.isNav = true;
 nav.contains = target => nav.children.includes(target);
