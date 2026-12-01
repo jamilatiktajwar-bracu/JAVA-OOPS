@@ -5,7 +5,7 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]),idCounts={}
 ids.forEach(id=>idCounts[id]=(idCounts[id]||0)+1);
 const duplicateIds=Object.entries(idCounts).filter(([,count])=>count>1).map(([id,count])=>id+" × "+count);
 if(duplicateIds.length)throw Error("Duplicate static HTML ids: "+duplicateIds.join(", "));
-const currentNav=[...html.matchAll(/<button\b([^>]*)class="[^"]*\bnav-link\b[^"]*"[^>]*>/gi)].filter(([,attrs])=>/\baria-current\s*=\s*["']page["']/i.test(attrs));
+const currentNav=[...html.matchAll(/<button\b([^>]*)>/gi)].filter(([,attrs])=>/\bclass\s*=\s*["'][^"']*\bnav-link\b[^"']*["']/i.test(attrs)&&/\baria-current\s*=\s*["']page["']/i.test(attrs));
 if(currentNav.length!==1||!/\bactive\b/.test(currentNav[0][1]))throw Error("Main navigation must expose exactly one active page with aria-current");
 const fragmentTargets=[...html.matchAll(/href="#([^"]+)"/g)].map(match=>match[1]).filter(Boolean);
 const missingFragments=fragmentTargets.filter(id=>!idCounts[id]&&!/^footer-(about|privacy|terms|accessibility|help|faq|contact|feedback)$/.test(id));
