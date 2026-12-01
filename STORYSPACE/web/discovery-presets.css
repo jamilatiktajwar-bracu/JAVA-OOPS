@@ -1,0 +1,26 @@
+/* Profile-scoped reusable discovery searches */
+.discovery-presets{margin:12px 0 18px;padding:12px 14px;border:1px solid #8af4e52a;border-radius:13px;background:linear-gradient(120deg,#8af4e50c,#ffffff04)}
+.discovery-presets>summary{display:flex;align-items:center;gap:9px;color:#e8f5fb;font:650 12px var(--display);cursor:pointer;list-style:none}
+.discovery-presets>summary::-webkit-details-marker{display:none}
+.discovery-presets>summary:after{content:"＋";margin-left:auto;color:#8af4e5;font-size:15px}
+.discovery-presets[open]>summary:after{content:"−"}
+.discovery-preset-count{display:grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#8af4e518;color:#bafff3;font-size:9px;font-weight:800}
+.discovery-preset-hint{margin:8px 0 10px;color:#93a8bf;font-size:10px;line-height:1.5}
+.discovery-preset-form{display:flex;gap:8px;max-width:620px;margin:0 0 10px}
+.discovery-preset-form input{min-width:0;flex:1;height:38px;padding:0 12px;border:1px solid #ffffff1d;border-radius:9px;background:#0b1425;color:#edf7ff;font-size:11px}
+.discovery-preset-form button,.discovery-preset-actions button{min-height:36px;padding:0 12px;border:1px solid #8af4e54a;border-radius:9px;background:#8af4e510;color:#c9f9f1;font-size:10px;font-weight:750}
+.discovery-preset-form button:disabled{opacity:.42;cursor:not-allowed}
+.discovery-preset-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.discovery-preset-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px;border:1px solid #ffffff13;border-radius:10px;background:#ffffff05}
+.discovery-preset-copy{display:grid;gap:4px;min-width:0}
+.discovery-preset-copy strong{overflow:hidden;color:#eff7ff;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.discovery-preset-copy code{overflow:hidden;color:#8af4e5;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.discovery-preset-copy small{color:#8298b2;font-size:8px;line-height:1.4}
+.discovery-preset-actions{display:flex;flex:0 0 auto;gap:5px}
+.discovery-preset-actions button{min-height:30px;padding:0 9px;font-size:9px}
+.discovery-preset-actions button[data-action="remove"]{border-color:#ffffff1b;background:#ffffff06;color:#a9b6c8}
+.discovery-presets-empty{margin:0;padding:8px;color:#8da0b8;font-size:10px}
+#discoveryPresetStatus{min-height:14px;margin:8px 0 0;color:#8ea7bd;font-size:9px}
+#discoveryPresetStatus[data-state="success"]{color:#9df4d9}
+#discoveryPresetStatus[data-state="error"]{color:#ffb6af}
+@media(max-width:640px){.discovery-preset-form{flex-direction:column}.discovery-preset-form button{justify-content:center}.discovery-preset-card{align-items:flex-start;flex-direction:column}.discovery-preset-actions{width:100%}.discovery-preset-actions button{flex:1}}

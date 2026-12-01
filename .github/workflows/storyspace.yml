@@ -55,7 +55,11 @@ jobs:
           node --check STORYSPACE/web/mobile-bottom-nav.js
           node --check STORYSPACE/web/discovery-performance.js
           node --check STORYSPACE/web/discovery-performance-smoke.js
+          node --check STORYSPACE/web/discovery-presets-tools.js
+          node --check STORYSPACE/web/discovery-presets.js
+          node --check STORYSPACE/web/discovery-presets-tools-smoke.js
           node STORYSPACE/web/discovery-performance-smoke.js
+          node STORYSPACE/web/discovery-presets-tools-smoke.js
           node --check STORYSPACE/web/discovery-refinements.js
           node --check STORYSPACE/web/player-speed-presets.js
           node --check STORYSPACE/web/search-suggestions.js
