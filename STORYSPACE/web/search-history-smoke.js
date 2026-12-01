@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 class MockEvent {
-  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); }
+  constructor(type, options = {}) { this.type = type; this.bubbles = Boolean(options.bubbles); this.key = options.key; this.newValue = options.newValue; }
   stopPropagation() {}
 }
 
@@ -76,13 +76,30 @@ const document = {
   addEventListener(name, listener) {
     if (!this.listeners.has(name)) this.listeners.set(name, []);
     this.listeners.get(name).push(listener);
+  },
+  dispatchEvent(event) {
+    event.target = this;
+    (this.listeners.get(event.type) || []).forEach(listener => listener(event));
   }
 };
+const scheduled = new Map();
+let nextTimerId = 0;
 const window = {
   localStorage: storage,
-  setTimeout,
-  clearTimeout,
-  addEventListener() {}
+  setTimeout(callback, delay) {
+    const id = ++nextTimerId;
+    scheduled.set(id, { callback, delay });
+    return id;
+  },
+  clearTimeout(id) { scheduled.delete(id); },
+  listeners: new Map(),
+  addEventListener(name, listener) {
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(listener);
+  },
+  dispatchEvent(event) {
+    (this.listeners.get(event.type) || []).forEach(listener => listener(event));
+  }
 };
 const source = fs.readFileSync(path.join(__dirname, "search-history.js"), "utf8");
 vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set, String, Number, JSON, encodeURIComponent }, { filename: "search-history.js" });
@@ -109,7 +126,17 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   history.record("Family adventure");
   assert.equal(history.list().length, 1, "active profile should have its own recent searches");
   storage.setItem("storyspace.activeProfile", "guest");
+  document.dispatchEvent(new MockEvent("storyspace:profile-updated"));
   assert.equal(history.list().length, 0, "switching profiles should not expose another profile's searches");
+  assert.equal(searchBox.children.find(child => child.id === "searchHistoryPanel").hidden, true, "local profile changes should close stale search history UI");
+
+  input.value = "old profile secret";
+  input.dispatchEvent(new MockEvent("input"));
+  assert.ok([...scheduled.values()].some(timer => timer.delay === 650), "typing should schedule a profile-scoped history save");
+  storage.setItem("storyspace.activeProfile", "profile-kids");
+  window.dispatchEvent(new MockEvent("storage", { key: "storyspace.activeProfile" }));
+  assert.equal([...scheduled.values()].some(timer => timer.delay === 650), false, "switching profiles in another tab must cancel the pending old-profile search save");
+  assert.equal(history.list()[0].query, "Family adventure", "remote profile changes should refresh the selected profile's history");
   storage.setItem("storyspace.activeProfile", "profile-kids");
   assert.equal(history.list()[0].query, "Family adventure", "profile history should remain available to its owner");
   input.focus();
@@ -120,5 +147,5 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   recentButton.dispatchEvent(new MockEvent("click"));
   assert.equal(input.value, "Family adventure", "choosing a recent search should restore its query");
   assert.equal(panel.hidden, true, "choosing a recent search should close the history panel");
-  process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear and profile isolation.\\n");
+  process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear, profile isolation and live profile-change refresh.\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });

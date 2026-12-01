@@ -204,8 +204,22 @@
     if (!searchBox.contains(event.target)) hide();
   });
 
+  function handleProfileChange() {
+    if (recordTimer) {
+      window.clearTimeout(recordTimer);
+      recordTimer = 0;
+    }
+    historyOpen = false;
+    render();
+  }
+
+  document.addEventListener("storyspace:profile-updated", handleProfileChange);
   window.addEventListener("storage", event => {
-    if (event.key && event.key.startsWith(KEY_PREFIX + "")) render();
+    if (event.key === "storyspace.activeProfile") {
+      handleProfileChange();
+      return;
+    }
+    if (event.key && event.key.startsWith(KEY_PREFIX)) render();
   });
 
   window.StoryspaceSearchHistory = Object.freeze({
