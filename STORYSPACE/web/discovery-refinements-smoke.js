@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
-const root={hidden:false,children:[],replaceChildren(...items){this.children=items}};
-function button(){const events=new Map();return{type:"",textContent:"",attrs:{},listeners:events,addEventListener(t,f){events.set(t,f)},setAttribute(k,v){this.attrs[k]=String(v)},click(){events.get("click")?.({type:"click"})}}}
+const root={hidden:false,children:[],replaceChildren(...items){this.children=items},querySelectorAll(selector){return selector==="button"?this.children.filter(x=>x.type==="button"):[]}};
+function button(){const events=new Map();return{type:"",textContent:"",attrs:{},listeners:events,addEventListener(t,f){events.set(t,f)},setAttribute(k,v){this.attrs[k]=String(v)},focused:false,focus(){this.focused=true},click(){events.get("click")?.({type:"click"})}}}
 const controls=new Map();
 function control(value,label){const listeners=new Map();return{value,selectedOptions:[{textContent:label||value}],listeners,addEventListener(t,f){listeners.set(t,f)},dispatchEvent(e){listeners.get(e.type)?.(e)}}}
 controls.set("browseGenre",control("science-fiction","Science Fiction"));
