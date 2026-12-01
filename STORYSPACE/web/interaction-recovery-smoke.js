@@ -29,7 +29,7 @@ assert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("
 assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
-assert.ok(sw.includes("storyspace-shell-v198"),"PWA shell must bump to v197");
+assert.ok(sw.includes("storyspace-shell-v200"),"PWA shell must bump to v200");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 // Execute the profile visibility controller against lightweight DOM doubles.
@@ -45,3 +45,4 @@ assert.equal(profileContext.testToggle(false),false);assert.equal(profileMenu.hi
 console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v198.");
 
 assert.ok(app.includes('!event.target.closest(".profile-wrap")&&!event.target.closest(\'[data-mobile-action="profile"]\')),"outside click must close profile menu through shared state controller");
+assert.ok(app.includes("!event.target.closest(\".profile-wrap\")")&&app.includes("setProfileMenuOpen(false)}));"),"outside click must close profile menu through shared state controller");
