@@ -523,3 +523,54 @@ html[data-profile-theme="citrus"]{--bg:#17170b;--bg2:#24230e;--surface:#343017;-
   .preferences-panel .preference-group{border:1px solid CanvasText}
   .preferences-panel :is(.choice-chip,.balance-choice):focus-visible{outline:2px solid Highlight}
 }
+
+/* Profile manager: compact, safe-area-aware controls with clear touch feedback. */
+.profiles-backdrop{
+  padding:clamp(12px,3vw,24px)!important;
+  padding-top:max(12px,env(safe-area-inset-top))!important;
+  padding-bottom:max(12px,env(safe-area-inset-bottom))!important;
+  align-items:start!important;
+}
+.profiles-panel{
+  width:min(540px,100%)!important;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  max-height:calc(100vh - 24px)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.profiles-panel :is(input,select,button):focus-visible{
+  outline:2px solid var(--cyan,#8af4e5)!important;
+  outline-offset:3px;
+}
+.profiles-panel .profile-select{width:100%;min-height:46px}
+.profiles-panel .profile-create-row input{min-height:46px}
+.profiles-panel .profile-personalize-row select{min-height:44px}
+.profiles-panel .profile-create-row button,
+.profiles-panel .profile-delete{min-height:44px;touch-action:manipulation}
+.profiles-panel .profile-privacy-panel{padding:clamp(12px,3vw,16px)}
+.profiles-panel .profile-privacy-panel :is(button,select,input){min-height:42px}
+.profiles-panel .profile-delete{border-color:#ff85853b;color:#ffbcbc}
+@media(max-width:600px){
+  .profiles-panel{padding:clamp(16px,4vw,22px)!important;border-radius:16px!important}
+  .profiles-panel h2{font-size:clamp(24px,7vw,30px)!important;line-height:1.12}
+  .profiles-panel .profile-create-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .profiles-panel .profile-create-row button{min-width:96px}
+}
+@media(max-width:380px){
+  .profiles-panel .profile-create-row{grid-template-columns:1fr}
+  .profiles-panel .profile-create-row button{width:100%}
+  .profiles-panel .profile-personalize-row{grid-template-columns:1fr}
+  .profiles-panel .profile-personalize-row #renameProfile{grid-column:auto}
+}
+@media(hover:hover) and (pointer:fine){
+  .profiles-panel button:not(:disabled):hover{filter:brightness(1.08)}
+}
+@media(prefers-reduced-motion:reduce){
+  .profiles-panel,.profiles-panel *{scroll-behavior:auto!important;transition:none!important}
+}
+@media(forced-colors:active){
+  .profiles-panel,.profiles-panel .profile-privacy-panel{border:1px solid CanvasText}
+  .profiles-panel :is(input,select,button):focus-visible{outline:2px solid Highlight!important}
+}
