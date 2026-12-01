@@ -8,10 +8,21 @@
   const libraryList=document.getElementById("playerOfflineLibrary");
   if(!video||!button||!status||!("caches" in window))return;
   const CACHE="storyspace-offline-media-v1",MAX_BYTES=250*1024*1024,OFFLINE_CACHE_LOCK="storyspace-offline-cache:"+CACHE;
+  const CHANGE_KEY="storyspace:offline-library-change",CHANNEL_NAME="storyspace-offline-library";
+  let channel=null,localChangeVersion=0;
+  try{if(typeof BroadcastChannel==="function")channel=new BroadcastChannel(CHANNEL_NAME)}catch{}
   let sourceUrl="",objectUrl="",busy=false,switching=false;
   const supportsSafeCacheWrites=typeof navigator.locks?.request==="function";
   const currentUrl=()=>{try{const value=sourceUrl||video.currentSrc||video.src;const url=new URL(value,location.href);return /^https:$/.test(url.protocol)||url.origin===location.origin?url.href:""}catch{return ""}};
   const announce=value=>{status.textContent=value};
+  function notifyLibraryChange(reason){
+    const update={type:"library-changed",cache:CACHE,reason};
+    if(channel){try{channel.postMessage(update)}catch{}return}
+    try{window.localStorage?.setItem(CHANGE_KEY,JSON.stringify({...update,version:++localChangeVersion,at:Date.now()}))}catch{}
+  }
+  function receiveLibraryChange(update){
+    if(update?.type==="library-changed"&&update.cache===CACHE)void sync();
+  }
   const formatBytes=bytes=>{let value=Math.max(0,Number(bytes)||0),unit=0;const units=["B","KB","MB","GB"];while(value>=1024&&unit<units.length-1){value/=1024;unit++}return value.toFixed(unit===0?0:1)+" "+units[unit]};
   const responseSize=response=>{const size=Number(response?.headers.get("x-storyspace-cached-bytes")||response?.headers.get("content-length"));return Number.isSafeInteger(size)&&size>0?size:0};
   async function withOfflineCacheLock(task){
@@ -30,10 +41,12 @@
     return entries;
   }
   async function removeOfflineEntry(url){
-    return withOfflineCacheLock(async()=>{
+    const removed=await withOfflineCacheLock(async()=>{
       const cache=await caches.open(CACHE);
       return cache.delete(url);
     });
+    if(removed)notifyLibraryChange("removed");
+    return removed;
   }
   async function refreshOfflineLibrary(){
     if(!libraryClear||!libraryStatus)return;
@@ -94,6 +107,7 @@
       const headers=new Headers(response.headers);headers.set("x-storyspace-cached-at",String(Date.now()));
       const size=responseSize(response);if(size)headers.set("x-storyspace-cached-bytes",String(size));
       await cache.put(url,new Response(response.clone().body,{status:response.status,statusText:response.statusText,headers}));
+      notifyLibraryChange("updated");
       return response;
     });
   }
@@ -142,6 +156,7 @@
       }
     });
     sourceUrl=url;
+    notifyLibraryChange("saved");
     announce("Offline copy saved · "+Math.round(size/1024/1024)+" MB");
   }
   async function switchToCached(){
@@ -193,6 +208,7 @@
         for(const request of await cache.keys())if(await cache.delete(request))count++;
         return count;
       });
+      if(removed)notifyLibraryChange("cleared");
       announce("Removed "+removed+" offline video"+(removed===1?"":"s")+" from this device.");
     }catch(error){announce(error.message||"Could not clear saved offline videos.")}
     finally{busy=false;await sync()}
@@ -203,6 +219,12 @@
   document.getElementById("playerClose")?.addEventListener("click",()=>{if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=""}sourceUrl="";switching=false;sync()});
   window.addEventListener("offline",()=>switchToCached().catch(error=>announce(error.message||"Offline recovery failed")));
   window.addEventListener("online",restoreNetwork);
+  channel?.addEventListener("message",event=>receiveLibraryChange(event.data));
+  window.addEventListener("storage",event=>{
+    if(event.key!==CHANGE_KEY||!event.newValue)return;
+    try{receiveLibraryChange(JSON.parse(event.newValue))}catch{}
+  });
+  window.addEventListener("focus",()=>{void sync()});
   sync();
   if(!navigator.onLine)switchToCached().catch(error=>announce(error.message||"Offline recovery failed"));
   window.StoryspaceOfflinePlayback=Object.freeze({sync,switchToCached,restoreNetwork});

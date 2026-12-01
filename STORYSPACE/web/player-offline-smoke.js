@@ -40,14 +40,20 @@ class OfflineCacheMock {
   async keys(){return [...this.entries.keys()].map(url=>({url}))}
 }
 
-async function createHarness({locks=true}={}) {
+async function createHarness({locks=true,cache:sharedCache=null,channelHub=null}={}) {
   const elements=new Map();
   for(const id of ["previewVideo","playerOfflineToggle","playerOfflineStatus","playerOfflineClearAll","playerOfflineLibraryStatus","playerOfflineLibrary","playerClose"])elements.set(id,new FakeElement(id));
   const document={
     getElementById:id=>elements.get(id)||null,
     createElement:tag=>new FakeElement(tag)
   };
-  const cache=new OfflineCacheMock(),caches={open:async()=>cache};
+  const cache=sharedCache||new OfflineCacheMock(),caches={open:async()=>cache};
+  const MockBroadcastChannel=channelHub?class{
+    constructor(name){this.name=name;this.listeners=[];if(!channelHub.has(name))channelHub.set(name,new Set());channelHub.get(name).add(this)}
+    addEventListener(type,listener){if(type==="message")this.listeners.push(listener)}
+    postMessage(data){for(const peer of channelHub.get(this.name)||[])if(peer!==this)queueMicrotask(()=>peer.listeners.forEach(listener=>listener({data})))}
+    close(){channelHub.get(this.name)?.delete(this)}
+  }:undefined;
   let lockCalls=0,activeLocks=0,maxActiveLocks=0,lockTail=Promise.resolve(),fetchCalls=0,confirmResult=true;
   let storageEstimate={quota:1024*1024*1024,usage:0};
   const navigator={onLine:true,storage:{estimate:async()=>({...storageEstimate})}};
@@ -66,7 +72,7 @@ async function createHarness({locks=true}={}) {
   video.src="https://media.example.test/film-one.mp4?access=private-token";
   video.currentSrc=video.src;
   const context={
-    document,window,navigator,caches,location:{href:"https://storyspace.example.test/"},
+    document,window,navigator,caches,BroadcastChannel:MockBroadcastChannel,queueMicrotask,location:{href:"https://storyspace.example.test/"},
     URL,Headers,Blob,Response:MockResponse,console,setTimeout,clearTimeout,
     fetch:async()=>{
       fetchCalls++;
@@ -163,11 +169,26 @@ async function createHarness({locks=true}={}) {
   assert.equal(h.cache.entries.size,retainedBeforeOversize.length,"an oversized offline save must preserve every existing copy");
   for(const url of retainedBeforeOversize)assert.equal(h.cache.entries.has(url),true,"failed oversized save must not remove a retained offline copy");
 
+
+  // Offline library changes in one tab should refresh the other open tab.
+  const channelHub=new Map(),sharedCache=new OfflineCacheMock();
+  const tabA=await createHarness({cache:sharedCache,channelHub});
+  const tabB=await createHarness({cache:sharedCache,channelHub});
+  const flushChannelTasks=async()=>{for(let i=0;i<4;i++)await new Promise(resolve=>setTimeout(resolve,0))};
+  await tabA.elements.get("playerOfflineToggle").trigger("click");
+  await flushChannelTasks();
+  assert.equal(tabB.elements.get("playerOfflineLibrary").children.length,1,"saving in one tab should refresh the other tab's offline library");
+  assert.equal(tabB.elements.get("playerOfflineToggle").textContent,"Remove offline copy","the other tab's current-video action should reflect the newly saved copy");
+  await tabB.elements.get("playerOfflineLibrary").children[0].children[1].trigger("click");
+  await flushChannelTasks();
+  assert.equal(tabA.elements.get("playerOfflineLibrary").children.length,0,"removing in one tab should clear the other tab's stale library entry");
+  assert.equal(tabA.elements.get("playerOfflineToggle").textContent,"Save for offline","the other tab's action should return to the save state");
+
   const legacy=await createHarness({locks:false});
   assert.equal(legacy.elements.get("playerOfflineToggle").disabled,true,"unsafe browsers should not be allowed to mutate offline storage");
   assert.match(legacy.elements.get("playerOfflineStatus").textContent,/Update this browser/);
   await legacy.elements.get("playerOfflineToggle").trigger("click");
   assert.equal(legacy.cache.entries.size,0,"unsupported browsers must fail closed for offline cache writes");
 
-  process.stdout.write("Storyspace offline player runtime tests passed: save, list, private URL redaction, per-item remove, cancel-safe clear-all, exclusive locks, LRU eviction, oversize preservation and unsupported-browser handling.\n");
+  process.stdout.write("Storyspace offline player runtime tests passed: save, list, private URL redaction, per-item remove, cancel-safe clear-all, exclusive locks, LRU eviction, oversize preservation, live cross-tab library refresh and unsupported-browser handling.\n");
 })().catch(error=>{console.error(error);process.exitCode=1});
