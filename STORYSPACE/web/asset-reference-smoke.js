@@ -7,6 +7,9 @@ const duplicateIds=Object.entries(idCounts).filter(([,count])=>count>1).map(([id
 if(duplicateIds.length)throw Error("Duplicate static HTML ids: "+duplicateIds.join(", "));
 const currentNav=[...html.matchAll(/<button\b([^>]*)>/gi)].filter(([,attrs])=>/\bclass\s*=\s*["'][^"']*\bnav-link\b[^"']*["']/i.test(attrs)&&/\baria-current\s*=\s*["']page["']/i.test(attrs));
 if(currentNav.length!==1||!/\bactive\b/.test(currentNav[0][1]))throw Error("Main navigation must expose exactly one active page with aria-current");
+const htmlStart=html.match(/<html\\b([^>]*)>/i)?.[1]||"";if(!/\\blang\\s*=\\s*["']en["']/i.test(htmlStart))throw Error("Document must declare its language for assistive technology");
+if(!/<meta\\b[^>]*name=["']viewport["'][^>]*content=["'][^"']*width=device-width/i.test(html))throw Error("Responsive viewport metadata is required");
+if(!/<a\\b[^>]*class=["'][^"']*\\bskip-link\\b[^"']*["'][^>]*href=["']#mainContent["']/i.test(html)||!/<main\\b[^>]*id=["']mainContent["'][^>]*tabindex=["']-1["']/i.test(html))throw Error("Keyboard skip link must target a focusable main landmark");
 const fragmentTargets=[...html.matchAll(/href="#([^"]+)"/g)].map(match=>match[1]).filter(Boolean);
 const missingFragments=fragmentTargets.filter(id=>!idCounts[id]&&!/^footer-(about|privacy|terms|accessibility|help|faq|contact|feedback)$/.test(id));
 if(missingFragments.length)throw Error("Missing local fragment targets: "+missingFragments.join(", "));
