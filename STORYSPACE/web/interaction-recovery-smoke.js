@@ -23,16 +23,18 @@ for(const token of ["function setProfileMenuOpen(open)","menu.hidden=!isOpen",'s
 assert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("open")'),"Escape must dismiss the profile menu");
 assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
+assert.ok(!app.includes('$("profileMenu").classList.remove("open")')&&!app.includes('$el("profileMenu")?.classList.remove("open")'),"all profile-menu close paths must use the shared state controller");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
 assert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("open")'),"Escape must dismiss the profile menu");
 assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
-assert.ok(sw.includes("storyspace-shell-v197"),"PWA shell must bump to v197");
+assert.ok(sw.includes("storyspace-shell-v198"),"PWA shell must bump to v197");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 // Execute the profile visibility controller against lightweight DOM doubles.
-const profileFn=app.match(/function setProfileMenuOpen\(open\)\{[^\n]+/);
+const profileFn=app.match(/function setProfileMenuOpen\(open\)\{[^
+]+/);
 const profileMenu={hidden:true,classList:{open:false,toggle(name,value){this.open=!!value},contains(name){return this.open}}};
 const profileTrigger={attrs:{},setAttribute(name,value){this.attrs[name]=String(value)},focus(){this.focused=true}};
 const mobileProfile={attrs:{},setAttribute(name,value){this.attrs[name]=String(value)}};
@@ -40,4 +42,4 @@ const profileContext={$:id=>id==="profileMenu"?profileMenu:profileTrigger,docume
 vm.runInNewContext(profileFn[0]+";globalThis.testToggle=setProfileMenuOpen;",profileContext);
 assert.equal(profileContext.testToggle(true),true);assert.equal(profileMenu.hidden,false);assert.equal(profileMenu.classList.open,true);assert.equal(profileTrigger.attrs["aria-expanded"],"true");assert.equal(mobileProfile.attrs["aria-pressed"],"true");
 assert.equal(profileContext.testToggle(false),false);assert.equal(profileMenu.hidden,true);assert.equal(profileMenu.classList.open,false);assert.equal(profileTrigger.attrs["aria-expanded"],"false");assert.equal(mobileProfile.attrs["aria-expanded"],"false");
-console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v197.");
+console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v198.");

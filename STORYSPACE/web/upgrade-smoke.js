@@ -1115,5 +1115,5 @@ for(const token of ["touch-action:manipulation","@media(pointer:coarse)","first-
 if(!h.includes('href="interaction-recovery.css"')||!sw.includes('"./interaction-recovery.css"')||Number((sw.match(/storyspace-shell-v([0-9]+)/)||[])[1]||0)<193)throw Error("Interaction recovery CSS must ship in PWA shell v193");
 if((h.match(/<script src="queue-insights-tools.js"><\/script>/g)||[]).length!==1)throw Error("Queue insights helper must be loaded once");
 if(!(h.indexOf('id="firstRunGuide"')<h.indexOf('id="welcomeLine"')))throw Error("First-run guide should appear above discovery shelves");
-for(const token of ["function setProfileMenuOpen(open)","menu.hidden=!isOpen",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])if(!a.includes(token))throw Error("Profile menu state recovery missing: "+token);
+for(const token of ["function setProfileMenuOpen(open)","menu.hidden=false",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])if(!a.includes(token))throw Error("Profile menu state recovery missing: "+token);
 if(!h.includes('aria-haspopup="menu" aria-expanded="false"'))throw Error("Profile trigger semantics missing");

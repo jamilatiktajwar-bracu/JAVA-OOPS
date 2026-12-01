@@ -952,8 +952,8 @@ function openAuth(mode="register"){if(personalized.account){signOut();return}sta
 function closeAuth(){ $("authBackdrop").hidden=true;document.body.style.overflow=""}
 function drawAuthMode(){const mode=state.authMode||"register";document.querySelectorAll(".auth-tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));$("authTitle").textContent=mode==="register"?"Create your space":"Welcome back";$("authHint").textContent=(mode==="register"?"Sign up to sync your preferences and saved stories.":"Sign in to continue your personalized universe.")+(nativeApiMisconfigured?" Account sync is not configured in this app build yet; browsing and on-device preferences remain available.":""); $("authName").hidden=mode==="login";$("authName").required=mode==="register";$("authPassword").autocomplete=mode==="register"?"new-password":"current-password";$("authForm").querySelector(".auth-submit").textContent=mode==="register"?"Create account":"Sign in";$("authStatus").textContent=""}
 function signOut(){personalized.token="";personalized.account=null;personalized.serverLibrary=[];storage.remove("storyspace.token");storage.remove("storyspace.account");state.list=readList();updateAccountUI();renderHome();showToast("Signed out. Guest preferences stay on this device.");}
-$("preferencesClose").onclick=closePreferences;$("preferencesBackdrop").onclick=e=>{if(e.target===$("preferencesBackdrop"))closePreferences()};$("openPreferences").onclick=()=>{openPreferences();$("profileMenu").classList.remove("open")};$("savePreferences").onclick=savePreferences;$("resetPreferences").onclick=resetPreferences;const firstRunGuide=$("firstRunGuide");if(firstRunGuide)firstRunGuide.hidden=!!storage.get("storyspace.onboarded");$("firstRunTune")?.addEventListener("click",openPreferences);$("firstRunDismiss")?.addEventListener("click",()=>{storage.set("storyspace.onboarded","1");if(firstRunGuide)firstRunGuide.hidden=true;showToast("You’re ready to explore Storyspace")});document.addEventListener("storyspace:view-changed",event=>{if(firstRunGuide)firstRunGuide.hidden=!!storage.get("storyspace.onboarded")||event.detail?.view!=="home"});document.querySelectorAll(".balance-choice").forEach(b=>b.onclick=()=>{personalized.preferences.balance=b.dataset.balance;drawPreferences()});
-$("authClose").onclick=closeAuth;$("authBackdrop").onclick=e=>{if(e.target===$("authBackdrop"))closeAuth()};document.querySelectorAll(".auth-tab").forEach(b=>b.onclick=()=>{state.authMode=b.dataset.mode;drawAuthMode()});$("accountAction").onclick=()=>{ $("profileMenu").classList.remove("open");openAuth(personalized.account?"login":"register")};
+$("preferencesClose").onclick=closePreferences;$("preferencesBackdrop").onclick=e=>{if(e.target===$("preferencesBackdrop"))closePreferences()};$("openPreferences").onclick=()=>{openPreferences();setProfileMenuOpen(false)};$("savePreferences").onclick=savePreferences;$("resetPreferences").onclick=resetPreferences;const firstRunGuide=$("firstRunGuide");if(firstRunGuide)firstRunGuide.hidden=!!storage.get("storyspace.onboarded");$("firstRunTune")?.addEventListener("click",openPreferences);$("firstRunDismiss")?.addEventListener("click",()=>{storage.set("storyspace.onboarded","1");if(firstRunGuide)firstRunGuide.hidden=true;showToast("You’re ready to explore Storyspace")});document.addEventListener("storyspace:view-changed",event=>{if(firstRunGuide)firstRunGuide.hidden=!!storage.get("storyspace.onboarded")||event.detail?.view!=="home"});document.querySelectorAll(".balance-choice").forEach(b=>b.onclick=()=>{personalized.preferences.balance=b.dataset.balance;drawPreferences()});
+$("authClose").onclick=closeAuth;$("authBackdrop").onclick=e=>{if(e.target===$("authBackdrop"))closeAuth()};document.querySelectorAll(".auth-tab").forEach(b=>b.onclick=()=>{state.authMode=b.dataset.mode;drawAuthMode()});$("accountAction").onclick=()=>{ setProfileMenuOpen(false);openAuth(personalized.account?"login":"register")};
 $("authForm").onsubmit=async e=>{
   e.preventDefault();
   const submit=$("authForm").querySelector(".auth-submit");
@@ -1241,8 +1241,8 @@ async function openPlayer(m){
 }
 function closePlayer(){window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();persistPlayerProgress(true);$("playerSeek").disabled=true;$("playerSeek").value="0";$("playerCurrentTime").textContent="0:00";$("playerDuration").textContent="0:00";playerLoadId++;$("playerRestart").disabled=true;["skipBack","skipForward","playerPip"].forEach(id=>{const control=$(id);if(control)control.disabled=true});const v=$("previewVideo");v.pause();v.onerror=null;setPlayerRecovery("");v.removeAttribute("src");v.load();$("playerBackdrop").hidden=true;document.body.style.overflow="";activePlayerTitle=null}
 function playMovie(m){if(!kidsSafe(m)){showToast("This title is hidden by the Kids Mode age guide");return}recordInterest(m,"play");closeDetails();closePreferences();openPlayer(m)}
-$("subscriptionAction").onclick=()=>{$("profileMenu").classList.remove("open");openMembership()};$("subscriptionClose").onclick=closeMembership;$("subscriptionBackdrop").onclick=e=>{if(e.target===$("subscriptionBackdrop"))closeMembership()};$("cancelSubscription").onclick=cancelMembership;
-$("adminAction").onclick=()=>{$("profileMenu").classList.remove("open");openAdmin()};$("adminClose").onclick=closeAdmin;$("adminBackdrop").onclick=e=>{if(e.target===$("adminBackdrop"))closeAdmin()};
+$("subscriptionAction").onclick=()=>{setProfileMenuOpen(false);openMembership()};$("subscriptionClose").onclick=closeMembership;$("subscriptionBackdrop").onclick=e=>{if(e.target===$("subscriptionBackdrop"))closeMembership()};$("cancelSubscription").onclick=cancelMembership;
+$("adminAction").onclick=()=>{setProfileMenuOpen(false);openAdmin()};$("adminClose").onclick=closeAdmin;$("adminBackdrop").onclick=e=>{if(e.target===$("adminBackdrop"))closeAdmin()};
 $("playerClose").onclick=closePlayer;$("playerBackdrop").onclick=e=>{if(e.target===$("playerBackdrop"))closePlayer()};
 $("skipBack").onclick=()=>{if(playerVideo.readyState>=1)playerVideo.currentTime=Math.max(0,playerVideo.currentTime-10)};
 $("skipForward").onclick=()=>{if(playerVideo.readyState>=1)playerVideo.currentTime=Math.min(playerVideo.duration||Infinity,playerVideo.currentTime+10)};
@@ -1291,7 +1291,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
       installPromptEvent=null;installButton.hidden=true;showToast("Storyspace installed on this device");
     });
     installButton.addEventListener("click",async()=>{
-      $el("profileMenu")?.classList.remove("open");
+      setProfileMenuOpen(false);
       if(!installPromptEvent){
         showToast("Use your browser menu: Install app or Add to Home Screen.");
         return;
@@ -1376,13 +1376,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     reader.onerror=()=>showToast("Could not read the selected file");
     reader.readAsText(file);
   }
-  $el("exportDataAction")?.addEventListener("click",()=>{$el("profileMenu")?.classList.remove("open");exportData()});
-  $el("importDataAction")?.addEventListener("click",()=>{$el("profileMenu")?.classList.remove("open");$el("importDataFile")?.click()});
+  $el("exportDataAction")?.addEventListener("click",()=>{setProfileMenuOpen(false);exportData()});
+  $el("importDataAction")?.addEventListener("click",()=>{setProfileMenuOpen(false);$el("importDataFile")?.click()});
   $el("importDataFile")?.addEventListener("change",event=>{importData(event.target.files?.[0]);event.target.value=""});
 
   const accountDeleteDialog=$el("accountDeleteDialog");
   $el("deleteAccountAction")?.addEventListener("click",()=>{
-    $el("profileMenu")?.classList.remove("open");
+    setProfileMenuOpen(false);
     $el("accountDeleteStatus").textContent="";
     $el("accountDeleteForm")?.reset();
     if(!personalized.account){showToast("Sign in before deleting a cloud account");return}
