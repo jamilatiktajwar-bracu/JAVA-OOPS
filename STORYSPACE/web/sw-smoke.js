@@ -7,7 +7,7 @@ const vm=require("node:vm");
 (async()=>{
   const listeners=new Map(),deleted=[];
   let claimed=false,skippedWaiting=false;
-  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
+  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
   const caches={keys:async()=>[...names],delete:async name=>{deleted.push(name);return true}};
   const self={
     addEventListener:(type,listener)=>listeners.set(type,listener),

@@ -46,7 +46,7 @@
     [...listbox.children].forEach((option, position) => {
       const active = position === activeIndex;
       option.setAttribute("aria-selected", String(active));
-      if (active) input.setAttribute("aria-activedescendant", option.id);
+      if (active) { input.setAttribute("aria-activedescendant", option.id); option.scrollIntoView?.({ block: "nearest" }); }
     });
   }
   function choose(index) {
@@ -81,10 +81,15 @@
     render();
   });
   input.addEventListener("focus", render);
+  input.addEventListener("blur", event => {
+    if (!searchBox.contains(event.relatedTarget)) hide();
+  });
   input.addEventListener("keydown", event => {
     if (listbox.hidden) return;
     if (event.key === "ArrowDown") { event.preventDefault(); setActive(activeIndex < 0 ? 0 : (activeIndex + 1) % matches.length); }
     else if (event.key === "ArrowUp") { event.preventDefault(); setActive(activeIndex < 0 ? matches.length - 1 : (activeIndex - 1 + matches.length) % matches.length); }
+    else if (event.key === "Home") { event.preventDefault(); setActive(0); }
+    else if (event.key === "End") { event.preventDefault(); setActive(matches.length - 1); }
     else if (event.key === "Enter" && activeIndex >= 0) { event.preventDefault(); choose(activeIndex); }
     else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); hide(); }
   });

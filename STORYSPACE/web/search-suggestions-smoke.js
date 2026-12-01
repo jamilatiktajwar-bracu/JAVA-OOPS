@@ -14,6 +14,7 @@ class FakeElement {
   dispatchEvent(event){this.dispatch(event.type,event)}
   contains(target){return this===target||this.children.some(child=>child.contains?.(target))}
   focus(){document.activeElement=this;this.dispatch("focus")}
+  scrollIntoView(options){this.lastScroll=options}
 }
 const input=new FakeElement("input"),searchBox=new FakeElement("div");searchBox.append(input);
 const document={activeElement:null,getElementById(id){return id==="searchInput"?input:id==="searchBox"?searchBox:null},createElement(tag){return new FakeElement(tag)},addEventListener(){}};
@@ -30,6 +31,12 @@ assert.equal(listbox.hidden,false,"matching title suggestions should open");
 assert.equal(listbox.children.length,2,"matching titles should be ranked and shown");
 input.dispatch("keydown",{key:"ArrowDown"});
 assert.equal(input.attributes["aria-activedescendant"],"searchSuggestionOption0","ArrowDown should activate first suggestion");
+assert.equal(listbox.children[0].attributes["aria-selected"],"true","active suggestion should expose selected state");
+assert.deepEqual(listbox.children[0].lastScroll,{block:"nearest"},"active item should scroll into view without jumping");
+input.dispatch("keydown",{key:"End"});
+assert.equal(input.attributes["aria-activedescendant"],"searchSuggestionOption1","End should move to the last suggestion");
+input.dispatch("keydown",{key:"Home"});
+assert.equal(input.attributes["aria-activedescendant"],"searchSuggestionOption0","Home should move to the first suggestion");
 input.dispatch("keydown",{key:"Enter"});
 assert.equal(input.value,"Star Voyager","Enter should choose the first ranked suggestion");
 assert.equal(listbox.hidden,true,"choosing a suggestion should close the listbox");
