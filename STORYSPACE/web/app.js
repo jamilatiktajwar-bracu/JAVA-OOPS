@@ -406,11 +406,12 @@ function legacySearch(q){
   renderGrid(results);
   document.dispatchEvent(new CustomEvent("storyspace:view-changed",{detail:{view:"search"}}));
 }
-document.querySelectorAll(".nav-link").forEach(b=>b.addEventListener("click",()=>{if($("searchInput").value){$("searchInput").value="";$("searchBox").classList.remove("has-value")}showView(b.dataset.view)}));
-document.querySelectorAll(".see-all").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
-document.querySelector(".search-toggle").addEventListener("click",()=>{const box=$("searchBox"),open=!box.classList.contains("open");box.classList.toggle("open",open);document.querySelector(".search-toggle").setAttribute("aria-expanded",String(open));if(open)$("searchInput").focus()});
+function setSearchOpen(open,{focusInput=true,returnFocus=false}={}){const box=$("searchBox"),input=$("searchInput"),trigger=document.querySelector(".search-toggle");if(!box||!input||!trigger)return false;const isOpen=!!open;box.classList.toggle("open",isOpen);trigger.setAttribute("aria-expanded",String(isOpen));if(isOpen){if(focusInput)input.focus()}else{if(document.activeElement===input)input.blur();if(returnFocus)trigger.focus()}return isOpen}
+document.querySelectorAll(".nav-link[data-view]").forEach(b=>b.addEventListener("click",()=>{if($("searchInput").value){$("searchInput").value="";$("searchBox").classList.remove("has-value")}setSearchOpen(false,{focusInput:false});showView(b.dataset.view)}));
+document.querySelectorAll(".see-all").forEach(b=>b.addEventListener("click",()=>{setSearchOpen(false,{focusInput:false});showView(b.dataset.view)}));
+document.querySelector(".search-toggle").addEventListener("click",()=>setSearchOpen(!$("searchBox").classList.contains("open")));
 $("searchInput").addEventListener("input",e=>{$("searchBox").classList.toggle("has-value",!!e.target.value);if(e.target.value)search(e.target.value);else showView("home")});
-$("searchInput").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.target.value="";$("searchBox").classList.remove("open","has-value");document.querySelector(".search-toggle").setAttribute("aria-expanded","false");showView("home");e.target.blur();document.querySelector(".search-toggle").focus()}});
+$("searchInput").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.target.value="";$("searchBox").classList.remove("has-value");setSearchOpen(false,{focusInput:false,returnFocus:true});showView("home")}});
 $("clearSearch").addEventListener("click",()=>{$("searchInput").value="";$("searchBox").classList.remove("has-value");showView("home");$("searchInput").focus()});
 document.querySelectorAll(".mood-pill").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".mood-pill").forEach(x=>x.classList.toggle("active",x===b));state.view="mood";$("collectionsSection").hidden=true;$("hero").hidden=true;$("welcomeLine").hidden=true;$("moodSection").hidden=false;["continueSection","trendingSection","originalsSection","topSection","mylistSection"].forEach(id=>$(id).hidden=true);$("searchResultsSection").hidden=false;$("searchHeading").textContent=`Stories for: ${b.textContent}`;renderGrid(movies.filter(m=>m.genre===b.dataset.mood));document.dispatchEvent(new CustomEvent("storyspace:view-changed",{detail:{view:"mood"}}))}));
 function setProfileMenuOpen(open){const menu=$("profileMenu"),trigger=$("profileButton");if(!menu)return false;const isOpen=!!open;menu.hidden=!isOpen;menu.classList.toggle("open",isOpen);trigger?.setAttribute("aria-expanded",String(isOpen));document.querySelectorAll('[data-mobile-action="profile"]').forEach(button=>{button.setAttribute("aria-expanded",String(isOpen));button.setAttribute("aria-pressed",String(isOpen));});return isOpen}
@@ -989,7 +990,7 @@ window.StoryspaceCommunityBridge={api,account:()=>personalized.account,selected:
 const profileFresh=$("profileButton").cloneNode(true);$("profileButton").replaceWith(profileFresh);profileFresh.setAttribute("aria-haspopup","menu");profileFresh.setAttribute("aria-expanded","false");profileFresh.onclick=()=>setProfileMenuOpen(!$("profileMenu").classList.contains("open"));
 function showView(view){legacyShowView(view);const personal=$("personalSection"),collections=$("collectionsSection");if(personal)personal.hidden=view!=="home";if(collections)collections.hidden=view!=="home";if(view==="home")renderHome()}
 function search(q){if($("personalSection"))$("personalSection").hidden=true;if($("collectionsSection"))$("collectionsSection").hidden=true;legacySearch(q)}
-document.addEventListener("click",event=>{const button=event.target.closest("[data-discovery]");if(!button)return;const query=button.dataset.discovery,input=$("searchInput");input.value=query;$("searchBox").classList.add("has-value");search(query);input.focus()});
+document.addEventListener("click",event=>{const button=event.target.closest("[data-discovery]");if(!button)return;const query=button.dataset.discovery,input=$("searchInput");input.value=query;$("searchBox").classList.add("has-value");search(query);setSearchOpen(true)});
 $("universeLayoutToggle").onclick=()=>{storage.set("storyspace.universeLayout",storage.get("storyspace.universeLayout")==="grid"?"rail":"grid");syncUniverseLayout();showToast(storage.get("storyspace.universeLayout")==="grid"?"My Universe grid view":"My Universe rail view")};
 updateAccountUI();drawPreferences();renderHome();setHero(chooseHero());
 loadServerCatalog().then(()=>{renderHome();setHero(chooseHero());document.dispatchEvent(new CustomEvent("storyspace:catalog-updated"));if(personalized.token)syncAccount()});
@@ -1428,11 +1429,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     const overlayOpen=["modalBackdrop","preferencesBackdrop","authBackdrop","subscriptionBackdrop","adminBackdrop","playerBackdrop"].some(id=>!$el(id)?.hidden);
     if(overlayOpen)return;
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
-      event.preventDefault();$el("searchBox")?.classList.add("open");document.querySelector(".search-toggle")?.setAttribute("aria-expanded","true");$el("searchInput")?.focus();return;
+      event.preventDefault();setSearchOpen(true);return;
     }
     if(event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.key==="/"&&!event.shiftKey){
-      event.preventDefault();$el("searchBox")?.classList.add("open");document.querySelector(".search-toggle")?.setAttribute("aria-expanded","true");$el("searchInput")?.focus();
+      event.preventDefault();setSearchOpen(true);
     }else if(event.key==="?" ){
       showToast("Shortcuts: / Search · Esc Close · H Discover · M My Universe");
     }else if(event.key.toLowerCase()==="h"){
