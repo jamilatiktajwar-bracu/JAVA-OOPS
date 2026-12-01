@@ -26,6 +26,8 @@ jobs:
         working-directory: STORYSPACE/backend
       - name: Frontend and native bridge syntax
         run: |
+          node --check STORYSPACE/web/asset-reference-smoke.js
+          node STORYSPACE/web/asset-reference-smoke.js
           node --check STORYSPACE/web/app.js
           node --check STORYSPACE/web/footer-pages.js
           node --check STORYSPACE/web/footer-pages-smoke.js
