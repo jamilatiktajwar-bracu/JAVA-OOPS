@@ -193,6 +193,8 @@ jobs:
           node STORYSPACE/web/player-speed-presets-smoke.js
           node --check STORYSPACE/web/player-settings-smoke.js
           node STORYSPACE/web/player-settings-smoke.js
+          node --check STORYSPACE/web/player-next-smoke.js
+          node STORYSPACE/web/player-next-smoke.js
           node STORYSPACE/web/universe-status-filter-smoke.js
           node STORYSPACE/web/universe-pulse-smoke.js
           node STORYSPACE/web/session-planner-smoke.js

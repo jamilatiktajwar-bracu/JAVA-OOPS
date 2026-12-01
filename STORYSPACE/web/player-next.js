@@ -17,7 +17,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden){stopTimer();if(!panel.hidden&&auto.checked)countdown.textContent="Auto-play paused while this tab is hidden"}else if(!panel.hidden&&auto.checked&&remaining>0)startTimer(false)});
   window.addEventListener("pagehide",clear);
   playButton.addEventListener("click",startNext);dismiss.addEventListener("click",clear);
-  auto.addEventListener("change",()=>{save(auto.checked);if(!panel.hidden){stopTimer();if(auto.checked)startTimer(false);else countdown.textContent="Auto-play is off · choose Play next to continue"}});
+  auto.addEventListener("change",()=>{save(auto.checked);if(!panel.hidden){stopTimer();if(auto.checked)startTimer(false);else countdown.textContent="Auto-play is off · choose Play next to continue"}});window.addEventListener("storage",event=>{if(event.key!==KEY)return;auto.checked=event.newValue==="1";if(panel.hidden)return;stopTimer();if(auto.checked)startTimer(false);else countdown.textContent="Auto-play is off · choose Play next to continue"});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden){clear();event.stopPropagation()}});
   window.StoryspacePlayerNext=Object.freeze({setContext(item,items,callback){clear();current=item;catalog=Array.isArray(items)?items:[];launch=callback},reset(){clear();current=null;launch=null},show});
 })();
