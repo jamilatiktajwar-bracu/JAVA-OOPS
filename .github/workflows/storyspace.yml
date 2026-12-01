@@ -36,6 +36,8 @@ jobs:
           node --check STORYSPACE/web/library-intelligence.js
           node --check STORYSPACE/web/social-discovery-tools.js
           node --check STORYSPACE/web/social-discovery-smoke.js
+          node --check STORYSPACE/web/discovery-studio-plus-smoke.js
+          node --check STORYSPACE/web/social-discovery-smoke.js
           node --check STORYSPACE/web/creator-console-tools.js
           node --check STORYSPACE/web/creator-console-smoke.js
           node --check STORYSPACE/web/library-intelligence-smoke.js

@@ -1041,3 +1041,10 @@ for(const token of ['focus==="artwork"','focus==="stale"','focus==="incomplete"'
 for(const token of ["function recommendations","Complete metadata","Add poster artwork","Refresh older drafts","template"])if(!advancedAnalyticsTools.includes(token))throw Error("Creator recommendation engine missing: "+token);
 for(const token of ["creatorStudioFocusFilter","Review drafts","Start a draft"])if(!advancedAnalytics.includes(token))throw Error("Creator recommendation actions are not connected to the workbench");
 if(!advancedAnalyticsTests.includes("Creator Analytics recommendations tests passed")||!read("creator-studio-smoke.js").includes("Creator Studio focus filters passed"))throw Error("Creator recommendation regression tests are missing");
+
+// Taste-match creator discovery uses only explicit public profile titles and local saved genres.
+const tasteTools=read("social-discovery-tools.js"),tasteCommunity=read("community.js");
+if(!h.includes("id=\"ssCommunityTasteMatches\"")||!h.includes("id=\"ssCommunityTasteMatchPanel\""))throw Error("Taste-match creator discovery markup missing");
+for(const token of ["rankProfilesByTaste","matchedGenres","profile.following!==true"])if(!tasteTools.includes(token))throw Error("Taste-match ranking rules missing: "+token);
+for(const token of ["function tasteGenres","loadTasteMatches","No private watch history is shared"])if(!tasteCommunity.includes(token))throw Error("Taste-match community wiring/disclosure missing: "+token);
+if(!sw.includes("./community.js")||Number((sw.match(/storyspace-shell-v(\\d+)/)||[])[1]||0)<185)throw Error("Community taste-match feature must invalidate PWA shell v185");

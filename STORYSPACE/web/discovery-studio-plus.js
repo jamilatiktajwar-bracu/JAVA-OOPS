@@ -169,9 +169,9 @@
       const taste=analyzeTaste({catalog:catalog(),events,history,savedIds});
       return {events,history,savedIds,taste,allowed};
     }
-    function makeChip(label,lane,type){
+    function makeChip(label,lane,type,count){
       const button=doc.createElement("button");button.type="button";button.className="discovery-plus-chip";
-      button.textContent=label;button.title=type==="familiar"?"Explore this familiar genre":"Explore a less-visited genre";
+      button.textContent=label+(count>0?" · "+count:"");button.title=type==="familiar"?"Explore this familiar genre · "+count+" unseen stories":"Explore a less-visited genre · "+count+" unseen stories";
       button.addEventListener("click",()=>{
         const input=doc.getElementById("searchInput");
         if(input&&typeof search==="function"){input.value="genre:"+label.toLocaleLowerCase();search(input.value);input.focus();}
@@ -211,8 +211,8 @@
         open.disabled=true;save.disabled=true;skip.disabled=true;status.textContent="No eligible picks in this lane right now.";
       }
       familiarChips.replaceChildren();freshChips.replaceChildren();
-      (taste.familiar.length?taste.familiar.slice(0,4):taste.lanes.slice(0,3)).forEach(item=>makeChip(item.name,familiarChips,"familiar"));
-      taste.fresh.slice(0,4).forEach(item=>makeChip(item.name,freshChips,"fresh"));
+      (taste.familiar.length?taste.familiar.slice(0,4):taste.lanes.slice(0,3)).forEach(item=>makeChip(item.name,familiarChips,"familiar",item.unseen));
+      taste.fresh.slice(0,4).forEach(item=>makeChip(item.name,freshChips,"fresh",item.unseen));
       familiarLane.hidden=!familiarChips.childElementCount;freshLane.hidden=!freshChips.childElementCount;
       if(!familiarChips.childElementCount)familiarChips.append(Object.assign(doc.createElement("p"),{className:"discovery-plus-empty",textContent:"Your taste map will grow as you explore."}));
       if(!freshChips.childElementCount)freshChips.append(Object.assign(doc.createElement("p"),{className:"discovery-plus-empty",textContent:"You have explored the available lanes. Check back as the catalog grows."}));

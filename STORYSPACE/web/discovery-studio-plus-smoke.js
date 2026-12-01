@@ -43,3 +43,7 @@ assert.equal(normalizeSavedAt("not-a-date"),null,"invalid saved dates export as 
 
 assert.equal(JSON.stringify(exported).includes("token"),false,"selection exports do not include authentication data");
 console.log("Storyspace Discovery Studio Plus tests passed: taste weighting, fresh lanes, continue ranking, demo exclusion, visibility filters, dismissals and safe bulk export.");
+const tasteMap=analyzeTaste({catalog,events:[{id:101},{id:4}],savedIds:[1]});
+assert.ok(tasteMap.familiar.every(item=>Number.isFinite(item.unseen)&&item.unseen>=0),"taste lanes report unseen catalog counts");
+assert.ok(tasteMap.fresh.every(item=>item.unseen>0),"fresh lanes are backed by unseen titles");
+console.log("Discovery Studio taste map tests passed: unseen-title lane counts and fresh-lane validity.");

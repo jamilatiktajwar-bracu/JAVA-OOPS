@@ -25,7 +25,7 @@
 .discovery-plus-lane[hidden]{display:none}
 .discovery-plus-lane h4{margin:0 0 9px;color:#e2edf8;font:600 12px var(--display)}
 .discovery-plus-chips{display:flex;flex-wrap:wrap;gap:6px}
-.discovery-plus-chip{min-height:34px;padding:7px 10px;border:1px solid rgba(138,244,229,.17);border-radius:999px;background:rgba(138,244,229,.055);color:#b6d9d7;font:600 10px var(--sans);cursor:pointer}
+.discovery-plus-chip{min-height:34px;padding:7px 10px;border:1px solid rgba(138,244,229,.17);border-radius:999px;background:rgba(138,244,229,.055);color:#b6d9d7;font:600 10px var(--sans);cursor:pointer;font-variant-numeric:tabular-nums}
 .discovery-plus-lane:nth-child(2) .discovery-plus-chip{border-color:rgba(155,157,255,.2);background:rgba(155,157,255,.06);color:#c4c9ff}
 .discovery-plus-empty{margin:0;color:#7f92aa;font-size:10px;line-height:1.45}
 .discovery-studio-plus :where(button):focus-visible{outline:2px solid var(--cyan,#8af4e5);outline-offset:3px}

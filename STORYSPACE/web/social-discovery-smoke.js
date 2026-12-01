@@ -35,3 +35,10 @@ console.log("Storyspace following shelf tests passed: profile-aware filtering, g
 const storyShelf=tools.selectFollowingStories([{profileName:"A",followOrder:0,title:{name:"Orbit",genres:["Sci-Fi"]}},{profileName:"B",followOrder:1,title:{name:"Garden",genres:["Drama"]}}],{genre:"sci-fi"});
 assert.equal(storyShelf.length,1);assert.equal(storyShelf[0].title.name,"Orbit");
 
+
+const tasteCandidates=[{id:"f",displayName:"Followed",following:true,followerCount:100,publicTitles:[{genres:["Drama","Sci-Fi"]}]},{id:"self",displayName:"Me",publicTitles:[{genres:["Drama"]}]},{id:"saved",displayName:"Saved",publicTitles:[{genres:["Drama"]}]},{id:"match",displayName:"Nova",followerCount:12,publicTitles:[{genres:["Drama","Sci-Fi"]},{genres:["Drama"]}]},{id:"weak",displayName:"Mira",followerCount:5,publicTitles:[{genres:["Drama"]}]},{id:"none",displayName:"No match",publicTitles:[{genres:["Comedy"]}]}];
+const tasteMatches=tools.rankProfilesByTaste(tasteCandidates,["Drama","Sci-Fi"],{accountId:"self",savedIds:["saved"],limit:5});
+assert.deepEqual(tasteMatches.map(item=>item.profile.id),["match","weak"],"taste suggestions exclude followed, self, saved and no-overlap profiles");
+assert.deepEqual(tasteMatches[0].matchedGenres,["drama","sci-fi"],"matched public genres are transparent");
+assert.equal(tools.rankProfilesByTaste(tasteCandidates,[],{accountId:"self"}).length,0,"empty taste signals do not invent matches");
+console.log("Storyspace taste-match suggestions passed: genre overlap, saved/following/self exclusion and deterministic ordering.");
