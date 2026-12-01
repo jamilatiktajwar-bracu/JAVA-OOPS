@@ -13,6 +13,7 @@ assert.equal(tools.getSeekRatio(100,{left:50,width:100}),0.5,"seek pointer ratio
 const seekRect={left:40,width:160},timelineRect={left:20,width:240};
 assert.equal(tools.getTimelineOffset(0,seekRect,timelineRect,64),32,"preview bubble should clamp inside the timeline at its left edge");
 assert.equal(tools.getTimelineOffset(0.5,seekRect,timelineRect,64),100,"preview bubble should account for seek-control inset and width");
-assert.equal(tools.getTimelineOffset(1,seekRect,timelineRect,64),208,"preview bubble should clamp inside the timeline at its right edge");
+assert.equal(tools.getTimelineOffset(1,seekRect,timelineRect,64),180,"preview bubble should remain aligned to the seek track endpoint");
+assert.equal(tools.getTimelineOffset(1,{left:20,width:240},timelineRect,64),208,"preview bubble should clamp at the timeline right edge");
 assert.equal(tools.getTimelineOffset(0.5,{left:0,width:0},timelineRect),32,"zero-width seek controls should remain safe");
 process.stdout.write("Storyspace player timeline tests passed: VOD/DVR ranges, clamped seek ratios and aligned preview offsets.\n");
