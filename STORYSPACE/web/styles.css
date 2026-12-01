@@ -448,3 +448,78 @@ html[data-profile-theme="arctic"]{--bg:#071522;--bg2:#0b2032;--surface:#122b40;-
 html[data-profile-theme="midnight"]{--bg:#080b16;--bg2:#101427;--surface:#191e34;--surface2:#242b47;--cyan:#c8d2ff;--aqua:#8f9df5;--violet:#b28cff}
 html[data-profile-theme="citrus"]{--bg:#17170b;--bg2:#24230e;--surface:#343017;--surface2:#48401a;--cyan:#f4ff9c;--aqua:#c8e65b;--violet:#f2bf69}
 
+
+/* Preferences panel: resilient viewport, keyboard, and touch ergonomics. */
+.preferences-backdrop{
+  padding:clamp(10px,3vw,24px)!important;
+  padding-top:max(clamp(10px,3vw,24px),env(safe-area-inset-top))!important;
+  padding-bottom:max(clamp(10px,3vw,24px),env(safe-area-inset-bottom))!important;
+  align-items:start!important;
+}
+.preferences-panel{
+  width:min(680px,100%)!important;
+  max-height:min(88dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px))!important;
+  max-height:min(88vh,calc(100vh - 24px))!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.preferences-panel .preference-group{
+  padding:15px 14px;
+  border:1px solid #ffffff12;
+  border-radius:14px;
+  background:#ffffff04;
+}
+.preferences-panel .preference-group>label{
+  margin-bottom:12px!important;
+  font-size:13px!important;
+  letter-spacing:.015em;
+}
+.preferences-panel :is(.choice-chip,.balance-choice){
+  min-height:42px;
+  padding:10px 14px;
+  line-height:1.25;
+  touch-action:manipulation;
+}
+.preferences-panel :is(button,input,select):focus-visible{
+  outline:2px solid var(--cyan,#8af4e5);
+  outline-offset:3px;
+}
+.preferences-panel .preferences-footer{
+  position:sticky;
+  bottom:-1px;
+  z-index:2;
+  margin:24px -4px -4px;
+  padding:14px 4px 4px;
+  background:linear-gradient(180deg,transparent,#0c1426 24%);
+}
+@media(max-width:620px){
+  .preferences-backdrop{padding-inline:10px!important}
+  .preferences-panel{
+    padding:clamp(18px,5vw,26px)!important;
+    border-radius:16px!important;
+    max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  }
+  .preferences-panel h2{font-size:clamp(24px,7vw,30px)!important;line-height:1.12}
+  .preferences-panel .preferences-footer{
+    gap:8px;
+    margin-top:16px;
+  }
+  .preferences-panel .preferences-footer button{min-height:44px;padding-inline:14px}
+  .preferences-panel .preference-group{margin:14px 0;padding:12px}
+  .preferences-panel .choice-chips,.preferences-panel .balance-controls{gap:7px}
+}
+@media(max-width:360px){
+  .preferences-panel .preferences-footer{flex-wrap:wrap}
+  .preferences-panel .preferences-footer button{flex:1 1 120px}
+}
+@media(hover:hover) and (pointer:fine){
+  .preferences-panel :is(.choice-chip,.balance-choice):hover{border-color:#8af4e57a;color:#e4fcf8}
+}
+@media(prefers-reduced-motion:reduce){
+  .preferences-panel *{scroll-behavior:auto!important;transition:none!important}
+}
+@media(forced-colors:active){
+  .preferences-panel .preference-group{border:1px solid CanvasText}
+  .preferences-panel :is(.choice-chip,.balance-choice):focus-visible{outline:2px solid Highlight}
+}
