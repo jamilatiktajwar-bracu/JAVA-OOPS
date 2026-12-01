@@ -33,8 +33,7 @@ assert.ok(sw.includes("storyspace-shell-v200"),"PWA shell must bump to v200");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 // Execute the profile visibility controller against lightweight DOM doubles.
-const profileFn=app.match(/function setProfileMenuOpen\(open\)\{[^
-]+/);
+const profileFn=app.match(/function setProfileMenuOpen\(open\)\{[^\n]+/);
 const profileMenu={hidden:true,classList:{open:false,toggle(name,value){this.open=!!value},contains(name){return this.open}}};
 const profileTrigger={attrs:{},setAttribute(name,value){this.attrs[name]=String(value)},focus(){this.focused=true}};
 const mobileProfile={attrs:{},setAttribute(name,value){this.attrs[name]=String(value)}};
