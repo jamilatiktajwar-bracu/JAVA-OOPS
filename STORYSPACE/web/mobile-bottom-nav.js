@@ -59,7 +59,8 @@
     if (!button || !nav.contains(button)) return;
     if (button.dataset.mobileView) { goToView(button.dataset.mobileView); return; }
     if (button.dataset.mobileAction === "search") {
-      document.querySelector(".search-toggle")?.click();
+      const searchBox = document.getElementById("searchBox");
+      if (searchBox && !searchBox.classList.contains("open")) document.querySelector(".search-toggle")?.click();
       setActive("search");searchInput?.focus();
       return;
     }
