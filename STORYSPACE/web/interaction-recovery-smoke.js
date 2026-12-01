@@ -19,7 +19,7 @@ assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery
 assert.equal((html.match(/<script src="queue-insights-tools\.js"><\/script>/g)||[]).length,1,"queue insights helper must load exactly once");
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
 assert.ok(html.includes('aria-haspopup="menu" aria-expanded="false"'),"profile trigger must expose menu state");
-for(const token of ["function setProfileMenuOpen(open)","menu.hidden=false",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])assert.ok(app.includes(token),"Profile menu interaction state missing: "+token);
-assert.ok(sw.includes("storyspace-shell-v196"),"PWA shell must bump to v193");
+for(const token of ["function setProfileMenuOpen(open)","menu.hidden=!isOpen",'setProfileMenuOpen(!$("profileMenu").classList.contains("open"))'])assert.ok(app.includes(token),"Profile menu interaction state missing: "+token);\nassert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("open")'),"Escape must dismiss the profile menu");\nassert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");\nassert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");\nassert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
+assert.ok(sw.includes("storyspace-shell-v197"),"PWA shell must bump to v197");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
-console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v192.");
+console.log("Storyspace interaction recovery tests passed: non-blocking first-run onboarding, safe modal dismissal, touch performance defaults, manual cinematic opt-in, accessible touch targets, duplicate script cleanup and PWA cache v197.");
