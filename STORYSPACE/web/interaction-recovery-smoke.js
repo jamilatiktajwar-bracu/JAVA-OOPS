@@ -46,7 +46,8 @@ assert.ok(app.includes('e.key==="Escape"&&$("profileMenu")?.classList.contains("
 assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must restore trigger focus");
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
-const shellVersion=Number(sw.match(/const SHELL_CACHE = "storyspace-shell-v(\\d+)"/)?.[1]||0);\nassert.ok(shellVersion>=211,"PWA shell must include the interaction recovery cache update (found v"+shellVersion+")");
+const shellVersion=Number(sw.match(/const SHELL_CACHE = "storyspace-shell-v(\d+)"/)?.[1]||0);
+assert.ok(shellVersion>=211,"PWA shell must include the interaction recovery cache update (found v"+shellVersion+")");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 
