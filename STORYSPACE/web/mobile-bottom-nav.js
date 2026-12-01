@@ -12,9 +12,30 @@
   const searchBox = document.getElementById("searchBox");
   const searchToggle = document.querySelector(".search-toggle");
   const swipeTools = window.StoryspaceMobileSwipeTools;
+  const mobileViewport = window.matchMedia?.("(max-width: 760px)");
   const swipeRoutes = viewButtons.map(button => button.dataset.mobileView).filter(Boolean);
   let swipeStart = null;
   let currentView = "home";
+
+
+  function isTextEntry(target) {
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    const tag = String(target.tagName || "").toUpperCase();
+    if (tag === "TEXTAREA") return true;
+    if (tag !== "INPUT") return false;
+    const type = String(target.type || "text").toLowerCase();
+    return !["button", "submit", "reset", "checkbox", "radio", "range", "file", "color", "image"].includes(type);
+  }
+
+  function syncKeyboardVisibility() {
+    const isMobile = mobileViewport ? mobileViewport.matches : false;
+    document.body.classList.toggle("mobile-keyboard-focused", isMobile && isTextEntry(document.activeElement));
+  }
+
+  document.addEventListener("focusin", syncKeyboardVisibility);
+  document.addEventListener("focusout", () => window.setTimeout(syncKeyboardVisibility, 0));
+  mobileViewport?.addEventListener?.("change", syncKeyboardVisibility);
 
   function setActive(view) {
     if (view !== "search" && view !== "profile") currentView = view === "mood" ? "home" : view;
@@ -160,6 +181,7 @@
     setActive,
     goToView,
     syncSearchState,
+    syncKeyboardVisibility,
     get currentView() { return currentView; },
     swipeRoutes: swipeRoutes.slice()
   });

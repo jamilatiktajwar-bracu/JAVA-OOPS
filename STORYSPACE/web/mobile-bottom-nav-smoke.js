@@ -12,6 +12,8 @@ class FakeElement {
     this.listeners = new Map();
     this.children = [];
     this.value = "";
+    this.tagName = "";
+    this.type = "";
     this.hidden = false;
     this.tabIndex = 0;
     this.classList = {
@@ -145,4 +147,20 @@ assert.equal(document.activeElement, mobileSearch, "Escape should return focus t
 emitDocument("storyspace:view-changed", { detail: { view: "mylist" } });
 assert.equal(library.getAttribute("aria-current"), "page", "view changes update the active mobile destination");
 assert.equal(window.StoryspaceMobileNavigation.currentView, "mylist", "navigation exposes the latest non-search view");
-console.log("Storyspace mobile navigation tests passed: search toggle symmetry, desktop/mobile ARIA synchronization, query state, Escape cleanup and view changes.");
+document.activeElement = searchInput;
+searchInput.tagName = "INPUT";
+searchInput.type = "search";
+emitDocument("focusin", { target: searchInput });
+assert.equal(document.body.classList.contains("mobile-keyboard-focused"), true, "text entry focus should hide the mobile dock while the keyboard is open");
+document.activeElement = discover;
+emitDocument("focusout", { target: searchInput });
+pendingTimers.splice(0).forEach(callback => callback());
+assert.equal(document.body.classList.contains("mobile-keyboard-focused"), false, "dock should return after focus leaves text entry");
+const checkboxInput = new FakeElement("checkbox");
+checkboxInput.tagName = "INPUT";
+checkboxInput.type = "checkbox";
+document.activeElement = checkboxInput;
+emitDocument("focusin", { target: checkboxInput });
+assert.equal(document.body.classList.contains("mobile-keyboard-focused"), false, "non-text controls should not hide the mobile dock");
+
+console.log("Storyspace mobile navigation tests passed: search toggle symmetry, desktop/mobile ARIA synchronization, query state, Escape cleanup, view changes and keyboard-aware dock visibility.");

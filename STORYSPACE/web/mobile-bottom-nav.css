@@ -9,6 +9,7 @@
   .mobile-nav-item[aria-current="page"] svg{color:#8af4e5}
   .mobile-nav-item:focus-visible{outline:2px solid #8af4e5;outline-offset:2px}
   body.mobile-search-focused .mobile-bottom-nav{transform:translateY(110%);pointer-events:none}
+  body.mobile-keyboard-focused .mobile-bottom-nav{transform:translateY(110%);pointer-events:none;visibility:hidden}
   .mobile-bottom-nav{transition:transform .18s ease}
   html.tv-mode .mobile-bottom-nav{display:none}
 }
