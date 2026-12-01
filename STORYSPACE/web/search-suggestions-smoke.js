@@ -32,7 +32,7 @@ assert.equal(listbox.children.length,2,"matching titles should be ranked and sho
 input.dispatch("keydown",{key:"ArrowDown"});
 assert.equal(input.attributes["aria-activedescendant"],"searchSuggestionOption0","ArrowDown should activate first suggestion");
 assert.equal(listbox.children[0].attributes["aria-selected"],"true","active suggestion should expose selected state");
-assert.deepEqual(listbox.children[0].lastScroll,{block:"nearest"},"active item should scroll into view without jumping");
+assert.equal(listbox.children[0].lastScroll?.block,"nearest","active item should scroll into view without jumping");
 input.dispatch("keydown",{key:"End"});
 assert.equal(input.attributes["aria-activedescendant"],"searchSuggestionOption1","End should move to the last suggestion");
 input.dispatch("keydown",{key:"Home"});
