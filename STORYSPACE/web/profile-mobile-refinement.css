@@ -15,3 +15,30 @@
   .profile-row small{overflow-wrap:anywhere}
 }
 @media(prefers-reduced-motion:reduce){.profile-menu button{transition:none!important}}
+
+/* Final mobile ergonomics: keep the profile panel inside the visible safe area. */
+@media(max-width:620px){
+  .profile-menu{
+    max-height:min(68dvh,calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-gutter:stable;
+  }
+  .profile-menu button:not(.profile-button){
+    min-height:46px!important;
+    padding-block:12px!important;
+    touch-action:manipulation;
+  }
+  .profile-menu .profile-row{scroll-margin-top:0}
+}
+@media(max-width:360px){
+  .profile-menu{max-height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}
+}
+.profile-menu :is(button,a,[tabindex="0"]):focus-visible{
+  outline:2px solid #b7ff45!important;
+  outline-offset:2px!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .profile-menu{scroll-behavior:auto!important}
+  .profile-menu :is(button,a){transition:none!important}
+}
