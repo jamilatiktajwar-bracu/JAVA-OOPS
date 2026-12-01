@@ -21,6 +21,7 @@ const missingPrecache=cacheableRefs.filter(ref=>!shell.includes(ref));
 if(missingPrecache.length)throw Error("HTML styles/scripts missing from PWA shell cache: "+missingPrecache.join(", "));
 const missingShell=shell.filter(ref=>!fs.existsSync(path.join(root,ref)));
 if(missingShell.length)throw Error("Missing service-worker shell assets: "+missingShell.join(", "));
+const stylesheets=[...html.matchAll(/<link\b[^>]*href="([^"]+\.css(?:[?#][^"]*)?)"[^>]*>/gi)].map(m=>m[1]),stylesheetCounts={};stylesheets.forEach(href=>stylesheetCounts[href]=(stylesheetCounts[href]||0)+1);const duplicateStylesheets=Object.entries(stylesheetCounts).filter(([,count])=>count>1).map(([href,count])=>href+" × "+count);if(duplicateStylesheets.length)throw Error("Duplicate stylesheet links: "+duplicateStylesheets.join(", "));
 const scripts=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]),counts={};
 scripts.forEach(src=>counts[src]=(counts[src]||0)+1);
 const duplicates=Object.entries(counts).filter(([,count])=>count>1).map(([src,count])=>src+" × "+count);
