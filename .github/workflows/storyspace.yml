@@ -103,6 +103,7 @@ jobs:
           node --check STORYSPACE/web/player-queue.js
           node --check STORYSPACE/web/queue-insights-tools.js
           node --check STORYSPACE/web/queue-insights-smoke.js
+          node --check STORYSPACE/web/interaction-recovery-smoke.js
           node --check STORYSPACE/web/player-ux.js
           node --check STORYSPACE/web/player-resilience.js
           node --check STORYSPACE/web/player-media-info.js
@@ -145,6 +146,7 @@ jobs:
           node STORYSPACE/web/mobile-polish-tools-smoke.js
           node STORYSPACE/web/offline-status-smoke.js
           node STORYSPACE/web/queue-insights-smoke.js
+          node STORYSPACE/web/interaction-recovery-smoke.js
           node STORYSPACE/web/story-companion-smoke.js
           node STORYSPACE/web/library-intelligence-smoke.js
           node STORYSPACE/web/social-discovery-smoke.js
