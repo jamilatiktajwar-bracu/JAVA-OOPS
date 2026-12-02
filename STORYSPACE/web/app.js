@@ -464,7 +464,7 @@ function legacySearch(q){
     const matchesType=filters.type.every(term=>normalizeSearchText(m.type||m.format||"").includes(term));
     const matchesYear=filters.year.every(term=>String(m.year||m.releaseYear||"").includes(term));
     return matchesTerms&&matchesGenre&&matchesMood&&matchesLanguage&&matchesType&&matchesYear;
-  }).sort((a,b)=>searchRelevance(b,normalizedQuery,terms)-searchRelevance(a,normalizedQuery,terms));
+  }).sort((a,b)=>{const base=searchRelevance(b,normalizedQuery,terms)-searchRelevance(a,normalizedQuery,terms);if(base)return base;const rank=window.StoryspaceRecommendationBridge?.rank;return (Number(rank?.(b))||0)-(Number(rank?.(a))||0)});
   $("searchHeading").textContent=results.length+" stories matching “"+state.search+"”";
   renderGrid(results);
   document.dispatchEvent(new CustomEvent("storyspace:view-changed",{detail:{view:"search"}}));
