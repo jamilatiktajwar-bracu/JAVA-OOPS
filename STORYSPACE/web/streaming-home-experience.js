@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const sections=["continueSection","topSection","trendingSection","originalsSection","demoCinemaSection"];
+const sections=["continueSection","trendingSection","freshSection","popularFilmsSection","popularSeriesSection","topSection","originalsSection","demoCinemaSection"];
 const labels={continueSection:"Continue watching",topSection:"Top 10 on StorySpace",trendingSection:"Trending this week",originalsSection:"Only on StorySpace"};
 function updateShelf(section){
  const row=section.querySelector(".movie-row");if(!row)return;
