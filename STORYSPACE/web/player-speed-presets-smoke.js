@@ -75,6 +75,7 @@ profileSwitch.data.clear();
 profileSwitch.winEvents.get("storage")?.({key:null,newValue:null});
 assert.equal(profileSwitch.video.playbackRate,1,"clearing browser storage in another tab should reset playback speed");
 assert.equal(profileSwitch.select.value,"1","storage clear should reset the visible speed selector");
-\nconst markup=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+
+const markup=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 assert.match(markup,/id="playerSpeedSavedNote" role="status" aria-live="polite" aria-atomic="true"/,"speed status should expose a polite atomic live region");
 process.stdout.write("Storyspace playback-speed tests passed: preset selection, selector sync, keyboard preset/custom rates, profile persistence and custom-rate restore.\n");
