@@ -12,3 +12,8 @@ console.log("Storyspace mobile swipe tests passed: thresholds, direction, route 
 const navSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"mobile-bottom-nav.js"),"utf8");
 assert.match(navSource,/searchToggle\?\.click\(\);[\s\S]*?syncSearchState\(\)/,"mobile search must delegate to the shared toggle and synchronize state");
 console.log("Mobile navigation regression passed: search action delegates to the shared toggle.");
+
+const navSourceForMultiTouch = fs.readFileSync(path.join(__dirname, "mobile-bottom-nav.js"), "utf8");
+assert.match(navSourceForMultiTouch,/event\.touches\?\.length !== 1[\s\S]*?swipeStart = null/,"multi-touch start must cancel swipe navigation");
+assert.match(navSourceForMultiTouch,/event\.changedTouches\?\.length !== 1 \|\| \(event\.touches\?\.length \|\| 0\) !== 0[\s\S]*?swipeStart = null/,"multi-touch end must cancel swipe navigation");
+console.log("Multi-touch navigation safety assertions passed.");

@@ -76,7 +76,11 @@
 
   if (swipeTools && swipeRoutes.length > 1) {
     document.addEventListener("touchstart", event => {
-      const touch = event.changedTouches?.[0];
+      if (event.touches?.length !== 1 || event.changedTouches?.length !== 1) {
+        swipeStart = null;
+        return;
+      }
+      const touch = event.changedTouches[0];
       if (!touch || !swipeTools.shouldTrack(event.target)) {
         swipeStart = null;
         return;
@@ -85,7 +89,11 @@
     }, { passive: true });
     document.addEventListener("touchend", event => {
       if (!swipeStart) return;
-      const touch = event.changedTouches?.[0];
+      if (event.changedTouches?.length !== 1 || (event.touches?.length || 0) !== 0) {
+        swipeStart = null;
+        return;
+      }
+      const touch = event.changedTouches[0];
       const start = swipeStart;
       swipeStart = null;
       if (!touch) return;
