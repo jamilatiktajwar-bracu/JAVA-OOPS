@@ -3,15 +3,18 @@
 const root=document.getElementById("activeBrowseFilters"); if(!root)return;
 const controls=[["browseGenre","Genre"],["browseType","Format"],["browseRating","Age"],["browseLanguage","Language"],["browseYear","Year"],["browseSort","Sort"]];
 const searchInput=document.getElementById("searchInput"),resetButton=document.getElementById("resetBrowseFilters"),emptyReset=document.getElementById("emptySearchReset");
-const FILTER_TOKEN=/^(genre|mood|language|type|year):(.+)$/i;
+const FILTER_TOKEN=/^(genre|mood|language|type|year):(.+)$/i;\nlet isClearing=false;
 function tokenize(query){return String(query||"").match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\S+)|"[^"]+"|'[^']+'|\S+)/gi)||[]}
 function parseFilter(token){const match=String(token||"").match(FILTER_TOKEN);return match?{key:match[1].toLowerCase(),value:match[2].replace(/^["']|["']$/g,"")}:null}
 function removeAndRefocus(remove,index){remove();window.setTimeout(()=>{const remaining=root.querySelectorAll("button");(remaining[Math.min(index,remaining.length-1)]||searchInput)?.focus?.()},0)}
 function makeChip(label,value,remove,index){const button=document.createElement("button");button.type="button";button.className="active-filter-chip";button.textContent=label+": "+value+"  ×";button.setAttribute("aria-label","Remove "+label+" filter "+value);button.addEventListener("click",()=>removeAndRefocus(remove,index));return button}
 function clearAll(){
+ isClearing=true;
  controls.forEach(([id])=>{const control=document.getElementById(id);if(!control)return;const next=id==="browseSort"?"recommended":"all";if(control.value!==next){control.value=next;control.dispatchEvent(new Event("change",{bubbles:true}))}});
  if(searchInput){const next=tokenize(searchInput.value).filter(token=>!parseFilter(token)).join(" ");if(next!==searchInput.value){searchInput.value=next;searchInput.dispatchEvent(new Event("input",{bubbles:true}))}}
- window.setTimeout(()=>{render();searchInput?.focus?.()},0);
+ isClearing=false;
+ render();
+ window.setTimeout(()=>searchInput?.focus?.(),0);
 }
 function render(){
  const chips=[];
@@ -22,8 +25,8 @@ function render(){
  root.replaceChildren(...chips);root.hidden=chips.length===0;
  if(emptyReset)emptyReset.hidden=chips.length===0;
 }
-controls.forEach(([id])=>document.getElementById(id)?.addEventListener("change",render));
-searchInput?.addEventListener("input",render);resetButton?.addEventListener("click",()=>window.setTimeout(render,0));
+controls.forEach(([id])=>document.getElementById(id)?.addEventListener("change",()=>{if(!isClearing)render()}));
+searchInput?.addEventListener("input",()=>{if(!isClearing)render()});resetButton?.addEventListener("click",()=>window.setTimeout(render,0));
 emptyReset?.addEventListener("click",clearAll);
 document.addEventListener("storyspace:view-changed",render);render();
 window.StoryspaceDiscoveryRefinements=Object.freeze({refresh:render,tokenize,parseFilter,clearAll});

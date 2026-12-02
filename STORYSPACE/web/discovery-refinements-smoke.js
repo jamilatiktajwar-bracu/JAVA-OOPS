@@ -28,3 +28,6 @@ assert.equal(search.value,"title","clear all should preserve ordinary search ter
 assert.equal(controls.get("browseGenre").value,"all");assert.equal(controls.get("browseYear").value,"all");assert.equal(controls.get("browseSort").value,"recommended");
 assert.equal(root.children.length,0);assert.equal(root.hidden,true);assert.equal(search.focused,true,"clear all should return keyboard focus to search");
 process.stdout.write("Storyspace discovery refinement tests passed: quoted filters, removable chips, preserved keywords, dropdown reset and clear-all action.\n");
+
+assert.match(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),/function clearAll\(\)[\s\S]*?isClearing=true[\s\S]*?isClearing=false[\s\S]*?render\(\)/,"clear-all should batch filter changes and render the chips once");
+assert.match(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),/addEventListener\("change",\(\)=>\{if\(!isClearing\)render\(\)\}\)/,"filter change events should not repeatedly rebuild chips during clear-all");
