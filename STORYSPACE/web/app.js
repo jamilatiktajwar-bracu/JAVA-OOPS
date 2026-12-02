@@ -355,6 +355,14 @@ function renderGrid(items){
   else if(sort==="newest")visible.sort((a,b)=>Number(b.year||b.releaseYear||0)-Number(a.year||a.releaseYear||0));
   else if(sort==="title")visible.sort((a,b)=>String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")));
   else visible=ranked(visible);
+  const genreRail=$("browseGenreRail"),genreTotal=$("browseGenreTotal");
+  if(genreRail){
+    const counts=new Map();
+    browseSourceItems.forEach(movie=>titleTokens(movie.genre||movie.genres).forEach(genre=>counts.set(genre,(counts.get(genre)||0)+1)));
+    const featured=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,9);
+    genreRail.replaceChildren(...featured.map(([genre,total])=>{const button=document.createElement("button");button.type="button";button.className="browse-genre-chip";button.dataset.discovery="genre:"+genre;const name=document.createElement("span");name.textContent=genre.replace(/\\b\\w/g,c=>c.toUpperCase());const amount=document.createElement("small");amount.textContent=total+" "+(total===1?"title":"titles");button.append(name,amount);return button}));
+    if(genreTotal)genreTotal.textContent=counts.size+" genres";
+  }
   const grid=$("searchGrid");grid.replaceChildren(...visible.map(card));
   $("emptySearch").hidden=visible.length!==0;
   const count=$("browseCount");if(count)count.textContent=visible.length+" "+(visible.length===1?"story":"stories");
