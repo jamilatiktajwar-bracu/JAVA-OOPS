@@ -12,6 +12,7 @@
   searchBox.append(listbox);
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", "searchHistoryPanel searchSuggestions");
+  input.setAttribute("aria-haspopup", "listbox");
   let matches = [], activeIndex = -1, suppressNextInput = false;
   const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9+]+/g, " ").trim();
   function catalog() {
