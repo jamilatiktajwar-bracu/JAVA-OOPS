@@ -38,15 +38,18 @@ function updateShelf(section){
 }
 
 function buildPopularGenres(){
- const host=document.getElementById("ssPopularGenresList");if(!host||host.dataset.ready==="1")return;
+ const host=document.getElementById("ssPopularGenresList");if(!host)return;
  const items=window.StoryspaceQueueBridge?.catalog?.()||[];
+ const signature=items.filter(item=>!item.demo).map(item=>String(item.id??item.title??"")+"|"+String(item.genre||item.genres||"")).join(";");
+ if(host.dataset.signature===signature)return;
+ host.dataset.signature=signature;
  const counts=new Map();
  items.filter(item=>!item.demo).forEach(item=>String(item.genre||item.genres||"").split(/[,/|]/).map(value=>value.trim()).filter(Boolean).forEach(genre=>counts.set(genre,(counts.get(genre)||0)+1)));
  const genres=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,14);
- if(!genres.length)return;
+ if(!genres.length){host.replaceChildren();return;}
  const fragment=document.createDocumentFragment();
  genres.forEach(([genre,count])=>{const button=document.createElement("button");button.type="button";button.className="ss-genre-chip";button.dataset.genreQuery=genre;button.textContent=genre;button.setAttribute("aria-label","Browse "+genre+" stories, "+count+" titles");fragment.append(button)});
- host.replaceChildren(fragment);host.dataset.ready="1";
+ host.replaceChildren(fragment);
 }
 document.addEventListener("click",event=>{
  const chip=event.target.closest("[data-genre-query]");if(!chip)return;
