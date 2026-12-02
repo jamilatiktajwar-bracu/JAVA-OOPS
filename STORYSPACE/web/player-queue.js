@@ -38,7 +38,7 @@
       const down=document.createElement("button");down.className="secondary-button";down.type="button";down.textContent="↓";down.title="Move later";down.setAttribute("aria-label","Move "+(m.title||m.name||"title")+" later in queue");down.disabled=i===count-1;down.onclick=()=>{[queue[i+1],queue[i]]=[queue[i],queue[i+1]];persist();render()};
       const remove=document.createElement("button");remove.className="secondary-button";remove.type="button";remove.textContent="×";remove.title="Remove from queue";remove.setAttribute("aria-label","Remove "+(m.title||m.name||"title")+" from queue");remove.onclick=()=>{queue.splice(i,1);persist();render()};
       actions.append(play,next,up,down,remove);li.append(img,copy,actions);list.append(li)
-    });if(persistState)persist()}
+    });if(persistState)persist();document.dispatchEvent(new CustomEvent("storyspace:queue-updated",{detail:{count,ids:queue.map(entry=>entry.id)}}))}
   function updateInsights(){
     if(!insights)return;
     const budgetSelect=$("queueBudget"),runtimeLabel=$("queueRuntimeSummary"),formatLabel=$("queueFormatSummary"),budgetHint=$("queueBudgetSummary"),playFit=$("queuePlayFit");
