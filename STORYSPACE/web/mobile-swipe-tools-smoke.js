@@ -50,3 +50,8 @@ assert.match(navSourceForMultiTouch,/function buttonState\(open\)[\s\S]*?profile
 assert.match(navSourceForMultiTouch,/profileTrigger\?\.addEventListener\("click",[\s\S]*?buttonState\(open\)/,"trigger-driven and keyboard dismissal must synchronize the mobile profile action");
 assert.match(navSourceForMultiTouch,/document\.addEventListener\("click",[\s\S]*?buttonState\(false\)/,"outside-click dismissal must reset mobile profile action state");
 console.log("Mobile profile state regression assertions passed.");
+
+// Programmatic menu state changes must also synchronize the mobile dock controls.
+assert.match(navSourceForMultiTouch,/new MutationObserver\(\(\) => buttonState\(!!profileMenu\.classList\.contains\("open"\) && !profileMenu\.hidden\)\)/,"profile menu attribute changes must synchronize mobile action state");
+assert.match(navSourceForMultiTouch,/profileMenuObserver\?\.observe\(profileMenu, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/,"observer must watch both visibility attributes on the profile menu");
+console.log("Programmatic profile dismissal synchronization assertions passed.");

@@ -211,10 +211,16 @@
     profileButton?.setAttribute("aria-expanded", String(open));
   }
 
+  // Observe the menu itself so programmatic closes (for example, opening the profile
+  // manager or signing out) cannot leave the mobile dock showing a stale pressed state.
+  const profileMenuObserver = profileMenu && typeof MutationObserver === "function"
+    ? new MutationObserver(() => buttonState(!!profileMenu.classList.contains("open") && !profileMenu.hidden))
+    : null;
+  profileMenuObserver?.observe(profileMenu, { attributes: true, attributeFilter: ["class", "hidden"] });
+  buttonState(!!profileMenu?.classList.contains("open") && !profileMenu.hidden);
+
   profileTrigger?.addEventListener("click", () => {
-    const open = !!profileMenu?.classList.contains("open");
-    profileButton?.setAttribute("aria-pressed", String(open));
-    profileButton?.setAttribute("aria-expanded", String(open));
+    const open = !!profileMenu?.classList.contains("open") && !profileMenu.hidden;
     buttonState(open);
     // Keyboard focus dismissal also clicks the shared trigger; restore the underlying tab
     // here because it does not produce the outside-click event handled below.
@@ -225,8 +231,6 @@
   });
   document.addEventListener("click", event => {
     if (!event.target.closest(".profile-wrap") && !event.target.closest('[data-mobile-action="profile"]')) {
-      profileButton?.setAttribute("aria-pressed", "false");
-      profileButton?.setAttribute("aria-expanded", "false");
       buttonState(false);
       // Closing the menu must also clear its active-page indication without losing the current tab.
       if (profileButton?.getAttribute("aria-current") === "page") {
