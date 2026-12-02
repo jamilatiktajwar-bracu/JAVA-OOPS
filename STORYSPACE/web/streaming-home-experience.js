@@ -36,7 +36,28 @@ function updateShelf(section){
  if(!row.dataset.ssShelfBound){row.addEventListener("scroll",sync,{passive:true});if("ResizeObserver"in window)new ResizeObserver(sync).observe(row);row.dataset.ssShelfBound="1"}
  sync();;
 }
+
+function buildPopularGenres(){
+ const host=document.getElementById("ssPopularGenresList");if(!host||host.dataset.ready==="1")return;
+ const items=window.StoryspaceQueueBridge?.catalog?.()||[];
+ const counts=new Map();
+ items.filter(item=>!item.demo).forEach(item=>String(item.genre||item.genres||"").split(/[,/|]/).map(value=>value.trim()).filter(Boolean).forEach(genre=>counts.set(genre,(counts.get(genre)||0)+1)));
+ const genres=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,14);
+ if(!genres.length)return;
+ const fragment=document.createDocumentFragment();
+ genres.forEach(([genre,count])=>{const button=document.createElement("button");button.type="button";button.className="ss-genre-chip";button.dataset.genreQuery=genre;button.textContent=genre;button.setAttribute("aria-label","Browse "+genre+" stories, "+count+" titles");fragment.append(button)});
+ host.replaceChildren(fragment);host.dataset.ready="1";
+}
+document.addEventListener("click",event=>{
+ const chip=event.target.closest("[data-genre-query]");if(!chip)return;
+ const input=document.getElementById("searchInput");if(!input)return;
+ input.value='genre:"'+chip.dataset.genreQuery.replace(/"/g,"")+'"';
+ input.dispatchEvent(new Event("input",{bubbles:true}));
+ input.focus();
+});
+
 function enhance(){
+ buildPopularGenres();
  sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(".section-heading h2");if(h&&labels[id]&&h.textContent!==labels[id])h.textContent=labels[id];updateShelf(section)});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enhance,{once:true});else enhance();
