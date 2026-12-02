@@ -66,3 +66,13 @@
 .details-modal .modal-episode-copy p{margin:5px 0;color:#aebed0;font-size:11px;line-height:1.6}
 .details-modal .modal-episode-copy small{color:#8298b0;font-size:10px}
 @media(max-width:680px){.details-modal .modal-episode-guide{margin:18px 0 4px;padding:13px}.details-modal .modal-episode-guide-heading h3{font-size:17px}.details-modal .modal-season-select{max-width:150px}}
+
+
+/* Cast and crew credits in cinematic story details */
+.modal-credits-panel{margin:18px 0 8px;padding:16px 18px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.035)}
+.modal-credits-panel h3{margin:0 0 12px;font-size:.95rem;letter-spacing:.02em}
+.modal-credit-line{display:grid;grid-template-columns:minmax(112px, .32fr) 1fr;gap:12px;margin:8px 0;color:var(--muted,#aab0bd);font-size:.88rem;line-height:1.55}
+.modal-credit-line b{color:var(--text,#f4f5f8);font-weight:650}
+.modal-credit-line span{overflow-wrap:anywhere}
+@media(max-width:560px){.modal-credits-panel{padding:13px}.modal-credit-line{grid-template-columns:1fr;gap:2px}}
+@media(prefers-reduced-motion:reduce){.modal-credits-panel{scroll-behavior:auto}}
