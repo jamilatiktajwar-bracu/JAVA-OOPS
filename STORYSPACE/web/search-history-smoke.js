@@ -136,7 +136,7 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   assert.equal(searchBox.children.find(child => child.id === "searchHistoryPanel").hidden, true, "canonical profile changes should close stale search history UI");
   storage.setItem("storyspace.activeProfile", "guest");
   document.dispatchEvent(new MockEvent("storyspace:profile-changed"));
-  assert.equal(history.list().length, 0, "switching profiles should not expose another profile's searches");
+  assert.deepEqual(history.list().map(entry => entry.query), ["Profile event refresh"], "switching profiles should restore only the guest profile's own searches and never expose the kids profile history");
   assert.equal(searchBox.children.find(child => child.id === "searchHistoryPanel").hidden, true, "local profile changes should close stale search history UI");
 
   input.value = "old profile secret";
