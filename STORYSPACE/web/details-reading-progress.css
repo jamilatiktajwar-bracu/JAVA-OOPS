@@ -1,0 +1,5 @@
+.details-modal{position:relative}
+.ss-details-reading-progress{position:sticky;top:0;z-index:30;width:100%;height:3px;margin-bottom:-3px;background:rgba(255,255,255,.08);pointer-events:none}
+.ss-details-reading-progress span{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8af4e5,#9b8cff);transform:scaleX(0);transform-origin:left center;will-change:transform;transition:transform .12s linear}
+.ss-details-reading-progress.is-complete span{background:#8af4e5}
+@media(prefers-reduced-motion:reduce){.ss-details-reading-progress span{transition:none}}
