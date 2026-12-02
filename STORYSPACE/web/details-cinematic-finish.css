@@ -42,3 +42,13 @@
  .details-modal .details-actions button{flex:1 1 calc(50% - 8px)}
 }
 @media(prefers-reduced-motion:reduce){.details-modal *{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
+
+/* Expanded title facts: only catalogue-backed metadata is rendered. */
+.details-modal .modal-catalog-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:17px 0 20px}
+.details-modal .modal-catalog-fact{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px 12px;border:1px solid #ffffff13;border-radius:10px;background:linear-gradient(145deg,#ffffff0c,#ffffff04)}
+.details-modal .modal-catalog-fact b{overflow-wrap:anywhere;color:#eaf4ff;font-size:12px;font-weight:750;line-height:1.35}
+.details-modal .modal-catalog-fact small{color:#91a4ba;font-size:9px;font-weight:700;letter-spacing:.09em}
+.details-modal .modal-catalog-fact.score{border-color:#8af4e538;background:linear-gradient(145deg,#8af4e516,#ffffff04)}
+.details-modal .modal-catalog-fact.score b{color:#aafff0}
+.details-modal .modal-catalog-fact.sample{border-color:#f2c87935}
+@media(max-width:680px){.details-modal .modal-catalog-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0 17px}.details-modal .modal-catalog-fact{padding:9px 10px}}
