@@ -8,7 +8,7 @@ let isClearing=false;
 function tokenize(query){return String(query||"").match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\S+)|"[^"]+"|'[^']+'|\S+)/gi)||[]}
 function parseFilter(token){const match=String(token||"").match(FILTER_TOKEN);return match?{key:match[1].toLowerCase(),value:match[2].replace(/^["']|["']$/g,"")}:null}
 function removeAndRefocus(remove,index){remove();window.setTimeout(()=>{const remaining=root.querySelectorAll("button");(remaining[Math.min(index,remaining.length-1)]||searchInput)?.focus?.()},0)}
-function makeChip(label,value,remove,index){const button=document.createElement("button");button.type="button";button.className="active-filter-chip";button.textContent=label+": "+value+"  ×";button.setAttribute("aria-label","Remove "+label+" filter "+value);button.addEventListener("click",()=>removeAndRefocus(remove,index));return button}
+function makeChip(label,value,remove,index){const button=document.createElement("button");button.type="button";button.className="active-filter-chip";button.textContent=label+": "+value+"  ×";button.setAttribute("aria-label","Remove "+label+" filter "+value);button.addEventListener("click",()=>removeAndRefocus(remove,index));button.addEventListener("keydown",event=>{if(event.key!=="Delete"&&event.key!=="Backspace")return;event.preventDefault();button.click()});return button}
 function clearAll(){
  isClearing=true;
  controls.forEach(([id])=>{const control=document.getElementById(id);if(!control)return;const next=id==="browseSort"?"recommended":"all";if(control.value!==next){control.value=next;control.dispatchEvent(new Event("change",{bubbles:true}))}});

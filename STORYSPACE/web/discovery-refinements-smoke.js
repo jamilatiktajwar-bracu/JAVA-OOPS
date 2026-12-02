@@ -24,6 +24,8 @@ assert.equal(root.children.length,6,"three query filters, two dropdown filters a
 assert.equal(root.children[0].textContent,"Genre: Science Fiction  ×");
 root.children[2].click();
 assert.equal(search.value,'year:2024 mood:cozy title');assert.equal(root.children.length,5);
+const keyboardChip=root.children[0];let prevented=false;keyboardChip.listeners.get("keydown")?.({key:"Delete",preventDefault(){prevented=true}});
+assert.equal(prevented,true,"Delete should be handled as a filter-removal shortcut");assert.equal(controls.get("browseGenre").value,"all");assert.equal(root.children.length,4);
 const clear=root.children[root.children.length-1];assert.equal(clear.textContent,"Clear all");assert.equal(clear.attrs["aria-label"],"Clear all active filters");
 clear.click();
 assert.equal(search.value,"title","clear all should preserve ordinary search terms");
@@ -33,3 +35,5 @@ process.stdout.write("Storyspace discovery refinement tests passed: quoted filte
 
 assert.match(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),/function clearAll\(\)[\s\S]*?isClearing=true[\s\S]*?isClearing=false[\s\S]*?render\(\)/,"clear-all should batch filter changes and render the chips once");
 assert.match(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),/addEventListener\("change",\(\)=>\{if\(!isClearing\)render\(\)\}\)/,"filter change events should not repeatedly rebuild chips during clear-all");
+
+assert.match(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),/addEventListener\("keydown",event=>\{if\(event\.key!=="Delete"&&event\.key!=="Backspace"\)/,"active filter chips should support keyboard deletion");
