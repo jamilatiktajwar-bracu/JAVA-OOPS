@@ -14,7 +14,9 @@ const search={value:'genre:"science fiction" year:2024 mood:cozy title',listener
 const document={getElementById(id){return id==="activeBrowseFilters"?root:id==="searchInput"?search:controls.get(id)||null},createElement:button,addEventListener(){}};
 const window={setTimeout(fn){fn()}};
 class FakeEvent{constructor(type,opts={}){this.type=type;this.bubbles=!!opts.bubbles}}
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8"),{window,document,Event:FakeEvent},{filename:"discovery-refinements.js"});
+const source=fs.readFileSync(path.join(__dirname,"discovery-refinements.js"),"utf8");
+new vm.Script(source,{filename:"discovery-refinements.js"});
+vm.runInNewContext(source,{window,document,Event:FakeEvent},{filename:"discovery-refinements.js"});
 const api=window.StoryspaceDiscoveryRefinements;
 assert.deepEqual(JSON.parse(JSON.stringify(api.tokenize(search.value))),['genre:"science fiction"',"year:2024","mood:cozy","title"]);
 assert.deepEqual(JSON.parse(JSON.stringify(api.parseFilter('genre:"science fiction"'))),{key:"genre",value:"science fiction"});

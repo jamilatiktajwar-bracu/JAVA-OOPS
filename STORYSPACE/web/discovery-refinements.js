@@ -3,7 +3,8 @@
 const root=document.getElementById("activeBrowseFilters"); if(!root)return;
 const controls=[["browseGenre","Genre"],["browseType","Format"],["browseRating","Age"],["browseLanguage","Language"],["browseYear","Year"],["browseSort","Sort"]];
 const searchInput=document.getElementById("searchInput"),resetButton=document.getElementById("resetBrowseFilters"),emptyReset=document.getElementById("emptySearchReset");
-const FILTER_TOKEN=/^(genre|mood|language|type|year):(.+)$/i;\nlet isClearing=false;
+const FILTER_TOKEN=/^(genre|mood|language|type|year):(.+)$/i;
+let isClearing=false;
 function tokenize(query){return String(query||"").match(/(?:[a-z]+:(?:"[^"]+"|'[^']+'|\S+)|"[^"]+"|'[^']+'|\S+)/gi)||[]}
 function parseFilter(token){const match=String(token||"").match(FILTER_TOKEN);return match?{key:match[1].toLowerCase(),value:match[2].replace(/^["']|["']$/g,"")}:null}
 function removeAndRefocus(remove,index){remove();window.setTimeout(()=>{const remaining=root.querySelectorAll("button");(remaining[Math.min(index,remaining.length-1)]||searchInput)?.focus?.()},0)}
