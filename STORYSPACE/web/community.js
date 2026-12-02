@@ -331,7 +331,7 @@
       if(!saved)await call("/library/"+encodeURIComponent(String(title.apiId)),{method:"PUT"});
       await call("/reviews/title/"+encodeURIComponent(String(title.apiId)),{method:"POST",body:{rating:Number($("ssCommunityReviewRating").value),body}});
       $("ssCommunityReviewBody").value="";$("ssCommunityReviewCharCount").textContent="0 / 1,200";
-      status("Review submitted. It will appear publicly after administrator approval.","success");
+      status("ssCommunityReviewStatus","Review submitted. It will appear publicly after administrator approval.","success");
     }catch(error){status("ssCommunityReviewStatus",error.message||"Could not submit review.","error")}
     finally{button.disabled=false;button.textContent="Submit for moderation"}
   });

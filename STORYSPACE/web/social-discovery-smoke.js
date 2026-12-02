@@ -44,3 +44,9 @@ assert.deepEqual(tasteMatches.map(item=>item.profile.id),["match","weak"],"taste
 assert.deepEqual(tasteMatches[0].matchedGenres,["drama","sci-fi"],"matched public genres are transparent");
 assert.equal(tools.rankProfilesByTaste(tasteCandidates,[],{accountId:"self"}).length,0,"empty taste signals do not invent matches");
 console.log("Storyspace taste-match suggestions passed: genre overlap, saved/following/self exclusion and deterministic ordering.");
+
+
+// Review submission success feedback must target the live status region with the correct state.
+const communitySource = require("node:fs").readFileSync(require("node:path").join(__dirname, "community.js"), "utf8");
+assert.ok(communitySource.includes('status("ssCommunityReviewStatus","Review submitted. It will appear publicly after administrator approval.","success")'), "review submission must announce success in its status region");
+console.log("Community review feedback regression assertion passed.");
