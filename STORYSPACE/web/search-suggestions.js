@@ -10,6 +10,12 @@
   listbox.setAttribute("aria-label", "Matching stories");
   listbox.hidden = true;
   searchBox.append(listbox);
+  const status = document.createElement("div");
+  status.className = "search-suggestions-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  status.setAttribute("aria-atomic", "true");
+  searchBox.append(status);
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", "searchHistoryPanel searchSuggestions");
   input.setAttribute("aria-haspopup", "listbox");
@@ -83,7 +89,9 @@
     if (!match) return;
     suppressNextInput = true;
     input.value = match.title;
+    status.textContent = "Selected " + match.title;
     hide();
+    document.dispatchEvent(new CustomEvent("storyspace:suggestion-selected", { detail: { item: match.item, title: match.title } }));
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }
   function render() {
@@ -102,7 +110,9 @@
       option.addEventListener("click", () => choose(index));
       listbox.append(option);
     });
-    listbox.hidden = matches.length === 0; updateExpanded();
+    listbox.hidden = matches.length === 0;
+    status.textContent = matches.length ? matches.length + " suggestions available" : "No matching stories";
+    updateExpanded();
     if (listbox.hidden) input.removeAttribute("aria-activedescendant");
   }
   input.addEventListener("input", () => {
