@@ -32,3 +32,6 @@ assert.match(source,/toggle.addEventListener\("click"[\s\S]*?clearGestureFeedbac
 assert.match(source,/function clearGestureFeedback\(\)[\s\S]*?feedback\.classList\.remove\("is-visible"\)[\s\S]*?feedback\.textContent = ""/,"interrupted gestures must clear stale overlay feedback");
 assert.match(source,/function cancelGesture\(event\)[\s\S]*?clearGestureFeedback\(\)/,"pointer cancellation must dismiss gesture feedback");
 assert.match(source,/window\.addEventListener\("blur",[\s\S]*?clearGestureFeedback\(\)/,"window blur must dismiss stale gesture feedback");
+
+assert.match(source,/feedbackFrame = 0;[\s\S]*?window\.cancelAnimationFrame\(feedbackFrame\)[\s\S]*?const version = \+\+feedbackVersion[\s\S]*?version === feedbackVersion/,"queued animation feedback must be cancelled or invalidated before it can reappear");
+assert.match(source,/function clearGestureFeedback\(\)[\s\S]*?\+\+feedbackVersion[\s\S]*?window\.cancelAnimationFrame\(feedbackFrame\)[\s\S]*?feedbackFrame = 0/,"clearing feedback must invalidate and cancel a pending animation frame");

@@ -16,6 +16,8 @@
   let pointer = null;
   let lastTap = { at: 0, zone: "" };
   let feedbackTimer = 0;
+  let feedbackFrame = 0;
+  let feedbackVersion = 0;
 
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -46,13 +48,21 @@
     feedback.setAttribute("aria-live", announce ? "polite" : "off");
     feedback.textContent = message;
     feedback.classList.remove("is-visible");
-    // Restart the short feedback transition without reading layout.
-    requestAnimationFrame(() => feedback.classList.add("is-visible"));
+    // A queued animation frame must never resurrect feedback after it was cleared.
+    if (feedbackFrame) window.cancelAnimationFrame(feedbackFrame);
+    const version = ++feedbackVersion;
+    feedbackFrame = window.requestAnimationFrame(() => {
+      feedbackFrame = 0;
+      if (version === feedbackVersion) feedback.classList.add("is-visible");
+    });
     window.clearTimeout(feedbackTimer);
     feedbackTimer = window.setTimeout(() => feedback.classList.remove("is-visible"), reducedMotion ? 450 : 950);
   }
 
   function clearGestureFeedback() {
+    ++feedbackVersion;
+    if (feedbackFrame) window.cancelAnimationFrame(feedbackFrame);
+    feedbackFrame = 0;
     window.clearTimeout(feedbackTimer);
     feedback.classList.remove("is-visible");
     feedback.textContent = "";
