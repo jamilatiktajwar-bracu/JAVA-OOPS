@@ -192,6 +192,7 @@
   });
   input.addEventListener("input", () => {
     if (recordTimer) window.clearTimeout(recordTimer);
+    recordTimer = 0;
     const query = input.value.trim();
     if (!query) {
       show();
@@ -207,7 +208,11 @@
   });
 
   input.addEventListener("keydown", event => {
-    if (event.key === "Enter") record(input.value);
+    if (event.key === "Enter") {
+      if (recordTimer) window.clearTimeout(recordTimer);
+      recordTimer = 0;
+      record(input.value);
+    }
     if (event.key === "Escape") hide();
     if (event.key === "ArrowDown" && !panel.hidden) {
       const firstQuery = list.children[0] && list.children[0].children[0];

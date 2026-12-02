@@ -165,5 +165,14 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   assert.equal(history.list().length, 0, "clearing localStorage in another tab should refresh search history");
   assert.equal(panel.hidden, true, "storage clear should close a stale recent-search panel");
   assert.equal(input.attributes["aria-expanded"], "false", "storage clear should synchronize the search disclosure state");
+
+  input.value = "Enter commits immediately";
+  input.dispatchEvent(new MockEvent("input"));
+  const pendingBeforeEnter = [...scheduled.entries()].find(([, timer]) => timer.delay === 650);
+  assert.ok(pendingBeforeEnter, "typing should schedule a delayed history save before Enter");
+  input.dispatchEvent(new MockEvent("keydown", { key: "Enter" }));
+  assert.equal(scheduled.has(pendingBeforeEnter[0]), false, "Enter should cancel the pending debounce timer");
+  assert.equal(history.list()[0].query, "Enter commits immediately", "Enter should save the current query immediately");
+
   process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear, profile isolation, live profile-change refresh and keyboard navigation.\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });
