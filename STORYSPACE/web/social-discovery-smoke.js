@@ -47,6 +47,5 @@ console.log("Storyspace taste-match suggestions passed: genre overlap, saved/fol
 
 
 // Review submission success feedback must target the live status region with the correct state.
-const communitySource = require("node:fs").readFileSync(require("node:path").join(__dirname, "community.js"), "utf8");
 assert.ok(communitySource.includes('status("ssCommunityReviewStatus","Review submitted. It will appear publicly after administrator approval.","success")'), "review submission must announce success in its status region");
 console.log("Community review feedback regression assertion passed.");
