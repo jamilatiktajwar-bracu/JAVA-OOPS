@@ -70,7 +70,11 @@ function mount(win){
     busy=true;
     button.textContent="Syncing…";
     button.disabled=true;
-    try{failed=(await win.StoryspaceSyncBridge.sync?.())===false;}
+    try{
+      const bridge=win.StoryspaceSyncBridge;
+      if(typeof bridge?.sync!=="function")throw new Error("Account sync is unavailable.");
+      failed=(await bridge.sync())===false;
+    }
     catch{failed=true;}
     finally{busy=false;button.textContent="Retry sync";render();}
   }
