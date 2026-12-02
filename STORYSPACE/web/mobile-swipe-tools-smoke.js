@@ -55,3 +55,8 @@ console.log("Mobile profile state regression assertions passed.");
 assert.match(navSourceForMultiTouch,/new MutationObserver\(\(\) => buttonState\(!!profileMenu\.classList\.contains\("open"\) && !profileMenu\.hidden\)\)/,"profile menu attribute changes must synchronize mobile action state");
 assert.match(navSourceForMultiTouch,/profileMenuObserver\?\.observe\(profileMenu, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/,"observer must watch both visibility attributes on the profile menu");
 console.log("Programmatic profile dismissal synchronization assertions passed.");
+
+// Programmatic closes must clear both pressed state and the temporary Profile current-page marker.
+assert.match(navSourceForMultiTouch,/function syncProfileMenuState\(\)[\s\S]*?buttonState\(open\)[\s\S]*?if \(!open && profileButton\?\.getAttribute\("aria-current"\) === "page"\)[\s\S]*?setActive\(currentView\);[\s\S]*?syncSearchState\(\)/,"programmatic menu dismissal must restore the underlying tab and synchronize the dock");
+assert.match(navSourceForMultiTouch,/new MutationObserver\(syncProfileMenuState\)/,"menu attribute observer must run the complete dismissal synchronization");
+console.log("Programmatic profile tab restoration assertions passed.");
