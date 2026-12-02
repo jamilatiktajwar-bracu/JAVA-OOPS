@@ -55,3 +55,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#1a2c3d 0,transparent 42%),v
 }
 @media(max-width:380px){.brand-word{font-size:14px}.top-actions{gap:4px}.hero{min-height:520px}.hero-content{padding-inline:16px}.content-area{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.nav-link,.mood-pill,.ss-shelf-arrow{transition:none!important}}
+
+/* Rich streaming rails: visible position, calm controls and predictable touch snapping. */
+.ss-shelf-controls{align-items:center;gap:9px;min-width:0}.ss-shelf-count{color:#9eacbd;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}.ss-shelf-progress{display:block;width:clamp(48px,6vw,86px);height:3px;overflow:hidden;border-radius:99px;background:#ffffff1c}.ss-shelf-progress-fill{display:block;width:0;height:100%;border-radius:inherit;background:var(--ss-accent);transition:width .16s ease}.content-area>.movie-section .movie-row{scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scroll-padding-inline:2px}.content-area>.movie-section .movie-row>.movie-card{scroll-snap-align:start}.ss-shelf-arrow{flex:0 0 auto;transition:background .16s,border-color .16s,opacity .16s}.ss-shelf-arrow:focus-visible{outline:2px solid var(--ss-accent);outline-offset:3px}
+@media(max-width:680px){.ss-shelf-controls{gap:6px}.ss-shelf-count{font-size:9px}.ss-shelf-progress{width:38px}.ss-shelf-arrow{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){.ss-shelf-progress-fill,.ss-shelf-arrow{transition:none}}
