@@ -1,0 +1,17 @@
+/* Accessible entry point and predictable keyboard focus. */
+.ss-skip-link{
+  position:fixed;z-index:100000;top:12px;left:12px;
+  transform:translateY(calc(-100% - 20px));
+  padding:12px 18px;border:2px solid #fff;border-radius:10px;
+  background:#f5c96a;color:#10131b;font:700 14px/1.2 system-ui,sans-serif;
+  box-shadow:0 8px 28px #0008;text-decoration:none;
+}
+.ss-skip-link:focus{transform:translateY(0);outline:3px solid #8fdcff;outline-offset:3px}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid #9bdcff;outline-offset:3px;
+}
+#mainContent{scroll-margin-top:96px}
+@media(prefers-reduced-motion:reduce){
+  .ss-skip-link{transition:none!important;animation:none!important}
+  html:focus-within{scroll-behavior:auto!important}
+}
