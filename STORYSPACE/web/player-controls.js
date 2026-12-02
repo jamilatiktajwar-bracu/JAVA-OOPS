@@ -3,6 +3,9 @@ const video=document.getElementById("previewVideo"),stage=document.getElementByI
 if(!video||!stage||!backdrop||!panel)return;
 let playButton=stage.querySelector(".player-center-toggle");
 if(!playButton){playButton=document.createElement("button");playButton.type="button";playButton.className="player-center-toggle";playButton.setAttribute("aria-label","Play preview");playButton.innerHTML='<span class="player-center-icon" aria-hidden="true">▶</span>';stage.append(playButton)}
+// A pre-existing/customized play button may not contain the icon expected by update().
+let playIcon=playButton.querySelector(".player-center-icon");
+if(!playIcon){playIcon=document.createElement("span");playIcon.className="player-center-icon";playIcon.setAttribute("aria-hidden","true");playIcon.textContent="▶";playButton.append(playIcon)}
 let idleTimer=0,focusoutTimer=0;
 const IDLE_DELAY=3200;
 function clearIdleTimers(){clearTimeout(idleTimer);clearTimeout(focusoutTimer);idleTimer=0;focusoutTimer=0;}
@@ -10,7 +13,7 @@ function syncViewport(){const vv=window.visualViewport;const height=Math.round(v
 function syncFullscreen(){const active=[backdrop,panel,stage].includes(document.fullscreenElement)||[backdrop,panel,stage].includes(document.webkitFullscreenElement);backdrop.classList.toggle("player-native-fullscreen",active);panel.classList.toggle("player-native-fullscreen",active);syncViewport()}
 
 function setIdle(idle){stage.classList.toggle("player-controls-idle",!!idle);panel.classList.toggle("player-controls-idle",!!idle)}
-function update(){const paused=video.paused||video.ended;playButton.hidden=!paused;playButton.setAttribute("aria-label",video.ended?"Replay preview":"Play preview");playButton.querySelector(".player-center-icon").textContent=video.ended?"↻":"▶";if(paused){setIdle(false);clearIdleTimers()}else scheduleIdle()}
+function update(){const paused=video.paused||video.ended;playButton.hidden=!paused;playButton.setAttribute("aria-label",video.ended?"Replay preview":"Play preview");playIcon.textContent=video.ended?"↻":"▶";if(paused){setIdle(false);clearIdleTimers()}else scheduleIdle()}
 function scheduleIdle(){clearTimeout(idleTimer);idleTimer=0;setIdle(false);if(video.paused||backdrop.hidden||panel.matches(":focus-within"))return;idleTimer=setTimeout(()=>{if(!video.paused&&!backdrop.hidden&&!panel.matches(":focus-within"))setIdle(true)},IDLE_DELAY)}
 playButton.addEventListener("click",()=>{if(video.ended){video.currentTime=0}video.play().catch(()=>{playButton.hidden=false;playButton.focus()})});
 stage.addEventListener("click",event=>{if(event.target===video||event.target.closest("button,.player-buffer-state,.player-gesture-feedback"))return;if(video.paused)video.play().catch(()=>{});else video.pause()});

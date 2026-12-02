@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const source=fs.readFileSync(require("node:path").join(__dirname,"player-controls.js"),"utf8");
+assert.doesNotThrow(()=>new vm.Script(source,{filename:"player-controls.js"}),"player controls must remain valid JavaScript");
+assert.match(source,/let playIcon=playButton\.querySelector\("\.player-center-icon"\);[\s\S]*?if\(!playIcon\)[\s\S]*?playButton\.append\(playIcon\)/,"existing play buttons without an icon must receive a safe icon element");
+assert.match(source,/playIcon\.textContent=video\.ended\?"↻":"▶"/,"play and replay states must update the guaranteed icon element");
+assert.doesNotMatch(source,/playButton\.querySelector\("\.player-center-icon"\)\.textContent/,"update must not dereference a missing icon");
+console.log("Storyspace player controls smoke tests passed: syntax and missing-icon fallback.");
