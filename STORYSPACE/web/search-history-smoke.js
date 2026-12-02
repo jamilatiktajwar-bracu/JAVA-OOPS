@@ -65,7 +65,8 @@ const local = new Map();
 const storage = {
   getItem(key) { return local.has(key) ? local.get(key) : null; },
   setItem(key, value) { local.set(key, String(value)); },
-  removeItem(key) { local.delete(key); }
+  removeItem(key) { local.delete(key); },
+  clear() { local.clear(); }
 };
 const input = new Element("input");
 const searchBox = new Element("div");
@@ -155,5 +156,14 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   recentButton.dispatchEvent(new MockEvent("click"));
   assert.equal(input.value, "Family adventure", "choosing a recent search should restore its query");
   assert.equal(panel.hidden, true, "choosing a recent search should close the history panel");
+  history.record("Guest fallback");
+  input.value = "";
+  input.focus();
+  assert.equal(panel.hidden, false, "guest history should be visible before a cross-tab storage reset");
+  storage.clear();
+  window.dispatchEvent(new MockEvent("storage", { key: null }));
+  assert.equal(history.list().length, 0, "clearing localStorage in another tab should refresh search history");
+  assert.equal(panel.hidden, true, "storage clear should close a stale recent-search panel");
+  assert.equal(input.attributes["aria-expanded"], "false", "storage clear should synchronize the search disclosure state");
   process.stdout.write("Storyspace search-history tests passed: sanitizing, deduplication, eight-entry cap, remove, clear, profile isolation, live profile-change refresh and keyboard navigation.\n");
 })().catch(error => { console.error(error); process.exitCode = 1; });
