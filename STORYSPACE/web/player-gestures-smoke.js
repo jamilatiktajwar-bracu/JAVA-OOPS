@@ -27,6 +27,8 @@ assert.equal(preview,124);
 assert.equal(preview,final,"preview and final seek must stay aligned when playback clock advances");
 console.log("Player gestures smoke checks passed.");
 
+assert.match(source,/toggle.addEventListener\("click"[\s\S]*?clearGestureFeedback\(\)[\s\S]*?updateToggle\(\)/,"turning gestures off must clear any active preview or feedback");
+
 assert.match(source,/function clearGestureFeedback\(\)[\s\S]*?feedback\.classList\.remove\("is-visible"\)[\s\S]*?feedback\.textContent = ""/,"interrupted gestures must clear stale overlay feedback");
 assert.match(source,/function cancelGesture\(event\)[\s\S]*?clearGestureFeedback\(\)/,"pointer cancellation must dismiss gesture feedback");
 assert.match(source,/window\.addEventListener\("blur",[\s\S]*?clearGestureFeedback\(\)/,"window blur must dismiss stale gesture feedback");

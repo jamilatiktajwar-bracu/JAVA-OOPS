@@ -77,6 +77,7 @@
     }
     pointer = null;
     lastTap = { at: 0, zone: "" };
+    clearGestureFeedback();
     updateToggle();
   });
 
