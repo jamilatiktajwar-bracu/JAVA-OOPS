@@ -1,0 +1,66 @@
+/* Experience architecture: consistent page rhythm, clear action hierarchy and resilient layouts. */
+:root{--ss-space-1:6px;--ss-space-2:10px;--ss-space-3:16px;--ss-space-4:24px;--ss-space-5:36px;--ss-radius:14px}
+*{scroll-margin-top:90px}
+#mainContent{min-width:0}
+.content-area{width:min(100%,1680px);min-width:0}
+.content-area>section,.content-area>.movie-section{min-width:0}
+.movie-section,.resume-section,.discovery-section,.collection-section{min-width:0}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:16px}
+.section-heading>div{min-width:0}
+.section-heading h2{margin:3px 0 0;line-height:1.2}
+.section-kicker{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.16em;line-height:1.4}
+.movie-row{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#526476 transparent}
+.movie-row>.movie-card{flex:0 0 clamp(150px,15vw,210px);min-width:0}
+.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:16px;align-items:start}
+.movie-grid>.movie-card{min-width:0;width:100%}
+.movie-card{min-width:0;overflow:hidden}
+.movie-card img,.movie-poster-image{max-width:100%}
+.watch-later-open,.watch-party-launcher>button{min-height:40px;border:1px solid #ffffff1c;border-radius:10px;background:#ffffff08;color:#dce8f5;padding:9px 13px;font-size:12px;font-weight:650}
+.watch-later-open{display:inline-flex;align-items:center;gap:10px;margin:4px 8px 12px 0}
+.watch-party-launcher{display:inline-flex;margin:4px 0 12px}
+.watch-later-count,.watch-party-count{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:#8af4e51b;color:#baffef;font-size:10px;font-weight:800}
+.watch-later-panel,.watch-party-hub-panel{margin:10px 0 22px;padding:18px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(145deg,#121d2c,#0d1522)}
+.watch-later-head,.watch-party-hub-heading{display:flex;justify-content:space-between;gap:18px;align-items:start}
+.watch-later-head h2,.watch-party-hub-heading h2{margin:5px 0;font-size:21px;letter-spacing:-.035em}
+.watch-later-head p,.watch-party-hub-heading p{margin:5px 0;color:#aab7c7;line-height:1.55;font-size:12px}
+.first-run-guide{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:22px;margin:24px 0;border:1px solid #8af4e52a;border-radius:16px;background:linear-gradient(110deg,#102a2b,#111a2a 68%)}
+.first-run-guide h2{margin:5px 0;font-size:clamp(20px,2vw,27px);letter-spacing:-.04em}
+.first-run-guide p{margin:0;color:#aebdca;line-height:1.5}
+.first-run-guide-actions{display:flex;gap:9px;flex:0 0 auto}
+.empty-state{max-width:520px;margin:32px auto;padding:30px 20px;text-align:center;border:1px solid #ffffff16;border-radius:16px;background:#ffffff06}
+.empty-state h3{margin:9px 0}.empty-state p{color:#aab7c7}
+.filter-reset,.browse-layout-toggle{min-height:40px}
+#searchGrid{margin-top:18px}
+#searchGrid .movie-card{border-radius:12px}
+footer{border-top:1px solid #ffffff12}
+@media(min-width:761px){
+ .content-area{padding-inline:clamp(24px,4vw,68px)}
+ .movie-row{gap:16px}
+ .movie-row>.movie-card{flex-basis:clamp(170px,15vw,220px)}
+ .topbar{padding-inline:clamp(24px,4vw,68px)}
+}
+@media(max-width:760px){
+ .content-area{padding-inline:16px}
+ .section-heading{align-items:center}
+ .movie-row{gap:11px}
+ .movie-row>.movie-card{flex-basis:clamp(142px,42vw,174px)}
+ .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .first-run-guide{display:block;padding:17px;margin:18px 0;border-radius:14px}
+ .first-run-guide-actions{display:flex;margin-top:14px}
+ .first-run-guide-actions>*{flex:1;min-width:0;padding-inline:9px!important}
+ .watch-later-open,.watch-party-launcher>button{font-size:11px;min-height:39px;padding:8px 10px}
+ .watch-later-open{margin-right:5px}
+ .watch-later-panel,.watch-party-hub-panel{padding:14px;margin:8px 0 18px;border-radius:13px}
+ .watch-later-head h2,.watch-party-hub-heading h2{font-size:19px}
+ .empty-state{margin:22px auto;padding:24px 14px}
+ #searchGrid{margin-top:12px}
+ footer{padding-inline:18px}
+ .footer-links{display:flex;flex-wrap:wrap;gap:10px 16px}
+}
+@media(max-width:360px){
+ .content-area{padding-inline:12px}
+ .movie-grid{gap:8px}
+ .first-run-guide-actions{flex-direction:column}
+ .watch-later-open,.watch-party-launcher>button{padding-inline:8px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.movie-row{scroll-behavior:auto}}
