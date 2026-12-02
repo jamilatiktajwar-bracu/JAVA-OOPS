@@ -423,14 +423,14 @@ function renderGrid(items){
   }
   const grid=$("searchGrid");grid.replaceChildren(...visible.map(card));
   $("emptySearch").hidden=visible.length!==0;
-  const count=$("browseCount");if(count)count.textContent=visible.length+" "+(visible.length===1?"story":"stories");
+  const count=$("browseCount");if(count){const total=browseSourceItems.length;count.textContent=visible.length+" of "+total+" "+(total===1?"story":"stories");count.setAttribute("aria-live","polite");count.setAttribute("aria-atomic","true");}
   renderActiveBrowseFilters();
 }
 function renderActiveBrowseFilters(){
   const host=$("activeBrowseFilters");if(!host)return;
   const controls=[["browseGenre","Genre"],["browseType","Format"],["browseRating","Age"],["browseLanguage","Language"],["browseYear","Year"],["browseCollection","Collection"]];
   const active=controls.map(([id,label])=>{const control=$(id);if(!control||control.value==="all"||!control.value)return null;const option=control.selectedOptions?.[0];return{id,label,value:option?.textContent||control.value}}).filter(Boolean);
-  host.replaceChildren();host.hidden=active.length===0;if(!active.length)return;
+  const sortControl=$("browseSort"),sortValue=sortControl?.value||"recommended";const sortLabels={rating:"Highest rated",newest:"Newest first",title:"Title A–Z",runtimeAsc:"Shortest runtime",runtimeDesc:"Longest runtime"};if(sortValue!=="recommended")active.push({id:"browseSort",label:"Sort",value:sortLabels[sortValue]||sortValue});\n  host.replaceChildren();host.hidden=active.length===0;if(!active.length)return;
   const intro=document.createElement("span");intro.className="active-filter-label";intro.textContent="Filtering by";host.append(intro);
   active.forEach(item=>{const chip=document.createElement("button");chip.type="button";chip.className="active-filter-chip";chip.dataset.browseClear=item.id;chip.setAttribute("aria-label","Remove "+item.label+" filter: "+item.value);const text=document.createElement("span");text.textContent=item.label+": "+item.value;const close=document.createElement("span");close.setAttribute("aria-hidden","true");close.textContent=" ×";chip.append(text,close);host.append(chip)});
   const clear=document.createElement("button");clear.type="button";clear.className="active-filter-clear";clear.dataset.browseClear="all";clear.textContent="Clear all";host.append(clear);
@@ -1540,7 +1540,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
   const genre=$el("browseGenre"),sort=$el("browseSort"),type=$el("browseType"),rating=$el("browseRating"),year=$el("browseYear"),language=$el("browseLanguage"),collection=$el("browseCollection");
   [genre,sort,type,rating,year,language,collection].forEach(control=>control?.addEventListener("change",()=>renderGrid(browseSourceItems)));
   $el("resetBrowseFilters")?.addEventListener("click",()=>{[genre,type,rating,year,language,collection].forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended";renderGrid(browseSourceItems)});
-  $el("activeBrowseFilters")?.addEventListener("click",event=>{const button=event.target.closest("[data-browse-clear]");if(!button)return;const target=button.dataset.browseClear;const map={browseGenre:genre,browseType:type,browseRating:rating,browseYear:year,browseLanguage:language,browseCollection:collection};if(target==="all"){Object.values(map).forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended"}else if(map[target])map[target].value="all";renderGrid(browseSourceItems)});
+  $el("activeBrowseFilters")?.addEventListener("click",event=>{const button=event.target.closest("[data-browse-clear]");if(!button)return;const target=button.dataset.browseClear;const map={browseGenre:genre,browseType:type,browseRating:rating,browseYear:year,browseLanguage:language,browseCollection:collection};if(target==="all"){Object.values(map).forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended"}else if(target==="browseSort"){if(sort)sort.value="recommended"}else if(map[target])map[target].value="all";renderGrid(browseSourceItems)});
 
   // Keyboard-first desktop navigation; never steal keystrokes from forms or dialogs.
   const isEditing=target=>target instanceof HTMLElement&&(
