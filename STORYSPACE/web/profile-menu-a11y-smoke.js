@@ -56,6 +56,7 @@ const trigger = {
   attrs: {},
   setAttribute(key, value) { this.attrs[key] = String(value); },
   contains(target) { return target === this; },
+  focus() { active.value = this; },
   addEventListener(type, fn) { listeners["trigger:" + type] = fn; },
   click() {
     menu.classList.open = !menu.classList.open;
