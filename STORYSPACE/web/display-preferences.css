@@ -1,0 +1,28 @@
+.ss-display-preferences{position:relative;display:inline-flex;align-items:center}
+.ss-display-trigger{font-size:15px!important;font-weight:800;letter-spacing:-.08em}
+.ss-display-panel{position:absolute;z-index:1200;top:calc(100% + 13px);right:0;width:min(340px,calc(100vw - 28px));padding:16px;border:1px solid rgba(255,255,255,.15);border-radius:17px;background:rgba(17,19,25,.97);box-shadow:0 22px 70px rgba(0,0,0,.48);backdrop-filter:blur(22px);color:#f5f6fa}
+.ss-display-panel[hidden]{display:none}
+.ss-display-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ss-display-panel header strong,.ss-display-option>span{display:block;font-size:13px;font-weight:750}
+.ss-display-panel header small,.ss-display-contrast small{display:block;margin-top:3px;color:#aeb4c1;font-size:11px}
+.ss-display-close{width:30px;height:30px;border:1px solid rgba(255,255,255,.15);border-radius:9px;background:rgba(255,255,255,.06);color:inherit;font-size:20px;cursor:pointer}
+.ss-display-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.09)}
+.ss-display-option>div{display:flex;gap:5px}
+.ss-display-option button{padding:7px 9px;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(255,255,255,.05);color:#dfe3ec;font-size:11px;cursor:pointer}
+.ss-display-option button.is-active{border-color:#a78bfa;background:rgba(139,92,246,.2);color:#fff}
+.ss-display-contrast{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.09);cursor:pointer}
+.ss-display-contrast input{width:17px;height:17px;accent-color:#a78bfa}
+.ss-display-contrast strong{font-size:12px}
+.ss-display-note{margin:5px 0 0;color:#aeb4c1;font-size:11px}
+html.ss-large-text{font-size:110%}
+html.ss-large-text body{font-size:1.04em}
+html.ss-large-text .card-title,html.ss-large-text .section-title,html.ss-large-text .hero-description{font-size:1.08em}
+html.ss-compact-spacing .content-area{gap:18px}
+html.ss-compact-spacing .content-row{margin-bottom:18px}
+html.ss-compact-spacing .movie-grid{gap:12px}
+html.ss-high-contrast{--ss-text-muted:#d1d5df;--text-muted:#d1d5df}
+html.ss-high-contrast body{color:#fff}
+html.ss-high-contrast button,html.ss-high-contrast input,html.ss-high-contrast select,html.ss-high-contrast textarea{border-color:rgba(255,255,255,.48)}
+html.ss-high-contrast .muted,html.ss-high-contrast small,html.ss-high-contrast .section-subtitle{color:#d1d5df}
+@media(max-width:600px){.ss-display-panel{position:fixed;top:calc(env(safe-area-inset-top) + 68px);right:12px}.ss-display-trigger{min-width:38px}}
+@media(prefers-reduced-motion:reduce){.ss-display-panel{backdrop-filter:none}}
