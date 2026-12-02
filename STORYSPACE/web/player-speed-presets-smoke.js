@@ -28,7 +28,8 @@ function createEnv(initial={},profile="profile-one"){
   class FakeEvent{constructor(type,options){this.type=type;this.bubbles=!!options?.bubbles}}
   const window={
     localStorage:{getItem(key){return data.has(key)?data.get(key):null},setItem(key,value){data.set(key,String(value))}},
-    addEventListener(name,callback){winEvents.set(name,callback)}
+    addEventListener(name,callback){winEvents.set(name,callback)},
+    dispatchStorage(key){winEvents.get("storage")?.({key,newValue:null})}
   };
   const source=fs.readFileSync(path.join(__dirname,"player-speed-presets.js"),"utf8");
   vm.runInNewContext(source,{window,document,Event:FakeEvent},{filename:"player-speed-presets.js"});
@@ -62,6 +63,18 @@ assert.equal(restored.select.value,"1.75","custom saved speed should restore in 
 assert.equal(restored.select.options.some(option=>option.value==="1.75"),true,"custom restored speed should be available in selector");
 assert.equal(restored.buttons.every(button=>button.attributes["aria-pressed"]==="false"),true,"custom restored speed should not falsely activate a preset");
 assert.equal(restored.note.textContent,"Playback speed 1.75× · saved on this profile","restored speed should be announced accessibly");
-const markup=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+
+const profileSwitch=createEnv({"storyspace.playbackSpeed.v1:profile-one":"1.75"});
+profileSwitch.video.playbackRate=1.75;
+profileSwitch.data.set("storyspace.activeProfile","profile-two");
+profileSwitch.winEvents.get("storage")?.({key:"storyspace.activeProfile",newValue:"profile-two"});
+assert.equal(profileSwitch.video.playbackRate,1,"switching to a profile without a saved speed should restore the 1× default");
+assert.equal(profileSwitch.select.value,"1","profile switch should also reset the native speed selector");
+profileSwitch.video.playbackRate=1.5;
+profileSwitch.data.clear();
+profileSwitch.winEvents.get("storage")?.({key:null,newValue:null});
+assert.equal(profileSwitch.video.playbackRate,1,"clearing browser storage in another tab should reset playback speed");
+assert.equal(profileSwitch.select.value,"1","storage clear should reset the visible speed selector");
+\nconst markup=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 assert.match(markup,/id="playerSpeedSavedNote" role="status" aria-live="polite" aria-atomic="true"/,"speed status should expose a polite atomic live region");
 process.stdout.write("Storyspace playback-speed tests passed: preset selection, selector sync, keyboard preset/custom rates, profile persistence and custom-rate restore.\n");

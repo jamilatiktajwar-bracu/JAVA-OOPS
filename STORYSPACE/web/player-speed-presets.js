@@ -42,7 +42,13 @@
   }
   function applySaved(){
     const saved=readSaved();
-    if(saved===null){sync();return}
+    if(saved===null){
+      ensureOption(1);
+      select.value="1";
+      try{video.playbackRate=1}catch{}
+      sync();
+      return;
+    }
     ensureOption(saved);
     select.value=String(saved);
     try{video.playbackRate=saved}catch{}
@@ -66,7 +72,7 @@
   });
   video.addEventListener("ratechange",()=>sync(true));
   video.addEventListener("loadedmetadata",applySaved);
-  window.addEventListener("storage",event=>{if(event.key==="storyspace.activeProfile"||event.key===storageKey())applySaved()});
+  window.addEventListener("storage",event=>{if(event.key==="storyspace.activeProfile"||event.key===null||event.key===storageKey())applySaved()});
   document.addEventListener("storyspace:profile-changed",applySaved);
   sync();
   window.StoryspacePlaybackSpeedPresets=Object.freeze({
