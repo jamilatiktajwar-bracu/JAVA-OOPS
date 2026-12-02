@@ -100,7 +100,7 @@
       const dx = touch.clientX - swipeStart.x;
       const dy = touch.clientY - swipeStart.y;
       // A vertical scroll wins over tab navigation; never turn a page scroll into a tab switch.
-      if (Math.abs(dy) >= 18 && Math.abs(dy) > Math.abs(dx) * 1.1) swipeStart = null;
+      if (swipeTools.shouldCancelSwipe(dx, dy)) swipeStart = null;
     }, { passive: true });
     document.addEventListener("touchend", event => {
       if (!swipeStart) return;

@@ -3,6 +3,12 @@ const fs=require("node:fs"),path=require("node:path");
 const assert=require("node:assert/strict"),tools=require("./mobile-swipe-tools.js");
 assert.equal(tools.direction(-120,8),"next");assert.equal(tools.direction(120,-10),"previous");
 assert.equal(tools.direction(-40,0),"");assert.equal(tools.direction(-140,90),"");assert.equal(tools.direction(-100,90),"");
+assert.equal(tools.shouldCancelSwipe(4,18),true);
+assert.equal(tools.shouldCancelSwipe(12,18),true);
+assert.equal(tools.shouldCancelSwipe(18,18),false);
+assert.equal(tools.shouldCancelSwipe(30,18),false);
+assert.equal(tools.shouldCancelSwipe(-8,-22),true);
+assert.equal(tools.shouldCancelSwipe(0,17),false);
 const routes=["home","mylist","continue"];
 assert.equal(tools.nextView(routes,"home","next"),"mylist");assert.equal(tools.nextView(routes,"continue","next"),"");assert.equal(tools.nextView(routes,"mylist","previous"),"home");
 assert.equal(tools.shouldTrack({closest(selector){return selector==="#mainContent"?{}:null}}),true);
@@ -18,4 +24,4 @@ const navSourceForMultiTouch = fs.readFileSync(path.join(__dirname, "mobile-bott
 assert.match(navSourceForMultiTouch,/event\.touches\?\.length !== 1[\s\S]*?swipeStart = null/,"multi-touch start must cancel swipe navigation");
 assert.match(navSourceForMultiTouch,/event\.changedTouches\?\.length !== 1 \|\| \(event\.touches\?\.length \|\| 0\) !== 0[\s\S]*?swipeStart = null/,"multi-touch end must cancel swipe navigation");
 console.log("Multi-touch navigation safety assertions passed.");
-assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?Math\\.abs\\(dy\\) >= 18[\\s\\S]*?swipeStart = null/,"vertical scrolling must cancel a pending tab swipe");
+assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?shouldCancelSwipe\\(dx, dy\\)[\\s\\S]*?swipeStart = null/,"vertical scrolling must use the tested cancellation rule");
