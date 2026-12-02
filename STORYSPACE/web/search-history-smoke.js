@@ -165,7 +165,7 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   assert.equal(panel.hidden, true, "choosing a recent search should close the history panel");
   history.record("Guest fallback");
   input.value = "";
-  input.focus();
+  history.open();
   assert.equal(panel.hidden, false, "guest history should be visible before a cross-tab storage reset");
   storage.clear();
   window.dispatchEvent(new MockEvent("storage", { key: null }));
