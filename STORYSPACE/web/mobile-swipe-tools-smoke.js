@@ -28,3 +28,8 @@ assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?shouldCancelSwipe\\(dx, 
 
 assert.match(navSourceForMultiTouch,/if \(profileButton\?\.getAttribute\("aria-current"\) === "page"\)[\s\S]*?setActive\(currentView\);[\s\S]*?syncSearchState\(\)/,"closing the profile menu outside must restore the underlying active navigation view");
 console.log("Profile navigation state regression assertion passed.");
+
+// Swipe navigation is restricted to the viewport where the mobile dock is available.
+assert.match(navSourceForMultiTouch,/touchstart[\\s\\S]*?mobileViewport && !mobileViewport\\.matches[\\s\\S]*?swipeStart = null/,"desktop touch must not start mobile swipe navigation");
+assert.match(navSourceForMultiTouch,/touchend[\\s\\S]*?mobileViewport && !mobileViewport\\.matches[\\s\\S]*?swipeStart = null/,"resizing to desktop during a swipe must cancel navigation");
+console.log("Responsive swipe guard assertions passed.");

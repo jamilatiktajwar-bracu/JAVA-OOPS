@@ -76,6 +76,11 @@
 
   if (swipeTools && swipeRoutes.length > 1) {
     document.addEventListener("touchstart", event => {
+      // The dock is mobile-only; touch-capable desktop devices must not trigger hidden mobile navigation.
+      if (mobileViewport && !mobileViewport.matches) {
+        swipeStart = null;
+        return;
+      }
       if (event.touches?.length !== 1 || event.changedTouches?.length !== 1) {
         swipeStart = null;
         return;
@@ -103,6 +108,10 @@
       if (swipeTools.shouldCancelSwipe(dx, dy)) swipeStart = null;
     }, { passive: true });
     document.addEventListener("touchend", event => {
+      if (mobileViewport && !mobileViewport.matches) {
+        swipeStart = null;
+        return;
+      }
       if (!swipeStart) return;
       if (event.changedTouches?.length !== 1 || (event.touches?.length || 0) !== 0) {
         swipeStart = null;
