@@ -129,6 +129,13 @@ vm.runInNewContext(source, { window, document, Event: MockEvent, Date, Map, Set,
   assert.equal(history.list().length, 1, "active profile should have its own recent searches");
   storage.setItem("storyspace.activeProfile", "guest");
   document.dispatchEvent(new MockEvent("storyspace:profile-updated"));
+  history.record("Profile event refresh");
+  storage.setItem("storyspace.activeProfile", "profile-kids");
+  document.dispatchEvent(new MockEvent("storyspace:profile-changed"));
+  assert.equal(history.list()[0].query, "Family adventure", "the canonical profile-changed event should refresh profile-scoped search history");
+  assert.equal(searchBox.children.find(child => child.id === "searchHistoryPanel").hidden, true, "canonical profile changes should close stale search history UI");
+  storage.setItem("storyspace.activeProfile", "guest");
+  document.dispatchEvent(new MockEvent("storyspace:profile-changed"));
   assert.equal(history.list().length, 0, "switching profiles should not expose another profile's searches");
   assert.equal(searchBox.children.find(child => child.id === "searchHistoryPanel").hidden, true, "local profile changes should close stale search history UI");
 

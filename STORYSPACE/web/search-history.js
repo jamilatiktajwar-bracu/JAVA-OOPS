@@ -243,6 +243,7 @@
   }
 
   document.addEventListener("storyspace:profile-updated", handleProfileChange);
+  document.addEventListener("storyspace:profile-changed", handleProfileChange);
   window.addEventListener("storage", event => {
     if (event.key === "storyspace.activeProfile" || event.key === null) {
       handleProfileChange();
