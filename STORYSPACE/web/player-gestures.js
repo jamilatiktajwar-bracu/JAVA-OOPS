@@ -52,6 +52,13 @@
     feedbackTimer = window.setTimeout(() => feedback.classList.remove("is-visible"), reducedMotion ? 450 : 950);
   }
 
+  function clearGestureFeedback() {
+    window.clearTimeout(feedbackTimer);
+    feedback.classList.remove("is-visible");
+    feedback.textContent = "";
+    feedback.setAttribute("aria-live", "off");
+  }
+
   function updateToggle() {
     toggle.setAttribute("aria-pressed", String(enabled));
     toggle.textContent = "Touch gestures: " + (enabled ? "On" : "Off");
@@ -191,7 +198,11 @@
   }
 
   function cancelGesture(event) {
-    if (pointer && event.pointerId === pointer.id) { pointer = null; lastTap = { at: 0, zone: "" }; }
+    if (pointer && event.pointerId === pointer.id) {
+      pointer = null;
+      lastTap = { at: 0, zone: "" };
+      clearGestureFeedback();
+    }
   }
 
   stage.addEventListener("pointerdown", startGesture, { passive: true });
@@ -203,12 +214,22 @@
     if (player.hidden) {
       pointer = null;
       lastTap = { at: 0, zone: "" };
-      feedback.classList.remove("is-visible");
+      clearGestureFeedback();
     }
   });
 
-  window.addEventListener("blur", () => { pointer = null; lastTap = { at: 0, zone: "" }; });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { pointer = null; lastTap = { at: 0, zone: "" }; } });
+  window.addEventListener("blur", () => {
+    pointer = null;
+    lastTap = { at: 0, zone: "" };
+    clearGestureFeedback();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pointer = null;
+      lastTap = { at: 0, zone: "" };
+      clearGestureFeedback();
+    }
+  });
 
   updateToggle();
   window.StoryspacePlayerGestures = Object.freeze({
