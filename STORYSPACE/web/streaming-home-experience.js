@@ -13,16 +13,28 @@ function updateShelf(section){
  let controls=section.querySelector(".ss-shelf-controls");
  if(!controls){
   controls=document.createElement("div");controls.className="ss-shelf-controls";
+  const status=document.createElement("span");status.className="ss-shelf-count";status.setAttribute("aria-live","off");
+  const progress=document.createElement("span");progress.className="ss-shelf-progress";progress.setAttribute("role","progressbar");progress.setAttribute("aria-label","Shelf scroll position");progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","100");progress.setAttribute("aria-valuenow","0");
+  const fill=document.createElement("span");fill.className="ss-shelf-progress-fill";progress.append(fill);
   const prev=document.createElement("button"),next=document.createElement("button");
   [[prev,"‹","Scroll shelf left"],[next,"›","Scroll shelf right"]].forEach(([button,label,aria])=>{button.type="button";button.className="ss-shelf-arrow";button.textContent=label;button.setAttribute("aria-label",aria)});
   prev.addEventListener("click",()=>row.scrollBy({left:-Math.max(280,row.clientWidth*.78),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
   next.addEventListener("click",()=>row.scrollBy({left:Math.max(280,row.clientWidth*.78),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
-  controls.append(prev,next);const heading=section.querySelector(".section-heading");heading?.append(controls);
+  controls.append(status,progress,prev,next);const heading=section.querySelector(".section-heading");heading?.append(controls);
  }
- const [prev,next]=controls.querySelectorAll("button");
- const sync=()=>{const max=Math.max(0,row.scrollWidth-row.clientWidth-2);prev.disabled=row.scrollLeft<=2;next.disabled=row.scrollLeft>=max};
- if(!row.dataset.ssShelfBound){row.addEventListener("scroll",sync,{passive:true});new ResizeObserver(sync).observe(row);row.dataset.ssShelfBound="1"}
- sync();
+ const [status,progress,prev,next]=controls.children;
+ const fill=progress?.firstElementChild;
+ if(!row.hasAttribute("aria-label"))row.setAttribute("aria-label",(section.querySelector(".section-heading h2")?.textContent||"Story")+" titles");
+ const sync=()=>{
+  const max=Math.max(0,row.scrollWidth-row.clientWidth-2),percent=max?Math.round(row.scrollLeft/max*100):100;
+  prev.disabled=row.scrollLeft<=2;next.disabled=row.scrollLeft>=max;
+  if(progress){progress.setAttribute("aria-valuenow",String(percent));progress.hidden=max<=2}
+  if(fill)fill.style.width=percent+"%";
+  const cards=[...row.children].filter(card=>card.getBoundingClientRect().width>0);
+  if(status){if(!cards.length)status.textContent="0 titles";else{const first=cards.findIndex(card=>card.offsetLeft+card.offsetWidth>row.scrollLeft+row.offsetLeft+1);const start=Math.max(0,first);let end=start;while(end<cards.length&&cards[end].offsetLeft<row.scrollLeft+row.offsetLeft+row.clientWidth)end++;status.textContent=(start+1)+"–"+Math.max(start+1,end)+" of "+cards.length}}
+ };
+ if(!row.dataset.ssShelfBound){row.addEventListener("scroll",sync,{passive:true});if("ResizeObserver"in window)new ResizeObserver(sync).observe(row);row.dataset.ssShelfBound="1"}
+ sync();;
 }
 function enhance(){
  sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(".section-heading h2");if(h&&labels[id]&&h.textContent!==labels[id])h.textContent=labels[id];updateShelf(section)});
