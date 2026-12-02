@@ -39,3 +39,8 @@ assert.match(navSourceForMultiTouch,/touchstart[\\s\\S]*?searchIsOpen\\(\\) \\|\
 assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)[\\s\\S]*?swipeStart = null/,"opening a temporary panel mid-swipe must cancel navigation");
 assert.match(navSourceForMultiTouch,/touchend[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)/,"temporary panels must be rechecked before a swipe navigates");
 console.log("Temporary-panel swipe suppression assertions passed.");
+
+// Closing the profile menu through its shared trigger (including focus-based keyboard dismissal)
+// must restore the underlying mobile tab, not leave Profile marked as the current page.
+assert.match(navSourceForMultiTouch,/profileTrigger\?\.addEventListener\("click",[\s\S]*?if \(!open && profileButton\?\.getAttribute\("aria-current"\) === "page"\)[\s\S]*?setActive\(currentView\);[\s\S]*?syncSearchState\(\)/,"keyboard-triggered profile dismissal must restore the underlying mobile tab");
+console.log("Keyboard profile dismissal regression assertion passed.");

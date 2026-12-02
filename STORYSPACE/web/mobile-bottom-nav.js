@@ -210,6 +210,12 @@
     const open = !!profileMenu?.classList.contains("open");
     profileButton?.setAttribute("aria-pressed", String(open));
     profileButton?.setAttribute("aria-expanded", String(open));
+    // Keyboard focus dismissal also clicks the shared trigger; restore the underlying tab
+    // here because it does not produce the outside-click event handled below.
+    if (!open && profileButton?.getAttribute("aria-current") === "page") {
+      setActive(currentView);
+      syncSearchState();
+    }
   });
   document.addEventListener("click", event => {
     if (!event.target.closest(".profile-wrap") && !event.target.closest('[data-mobile-action="profile"]')) {
