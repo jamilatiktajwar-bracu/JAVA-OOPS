@@ -19,15 +19,43 @@
     try { const value = window.StoryspaceQueueBridge?.catalog?.(); return Array.isArray(value) ? value : []; }
     catch { return []; }
   }
+  function editDistance(a, b, limit = 2) {
+    if (Math.abs(a.length - b.length) > limit) return limit + 1;
+    let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let rowMin = i;
+      const current = [i];
+      for (let j = 1; j <= b.length; j++) {
+        current[j] = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        rowMin = Math.min(rowMin, current[j]);
+      }
+      if (rowMin > limit) return limit + 1;
+      previous = current;
+    }
+    return previous[b.length];
+  }
   function findMatches(query) {
     const normalized = normalize(query);
-    if (normalized.length < 2) return [];
+    const terms = normalized.split(" ").filter(Boolean);
+    if (normalized.length < 2 || !terms.length) return [];
     return catalog().map(item => {
       const title = String(item.title || item.name || "Untitled story");
       const titleKey = normalize(title);
-      const fields = normalize([title, item.genre, item.genres, item.moods, item.language, item.description, item.synopsis].flat().join(" "));
-      if (!fields.includes(normalized)) return null;
-      let score = titleKey === normalized ? 100 : titleKey.startsWith(normalized) ? 80 : titleKey.includes(normalized) ? 60 : 20;
+      const titleWords = titleKey.split(" ").filter(Boolean);
+      const fields = normalize([title, item.genre, item.genres, item.moods, item.language, item.description, item.synopsis, item.cast].flat().join(" "));
+      const fieldWords = [...new Set(fields.split(" ").filter(Boolean))];
+      const matched = terms.every(term => fieldWords.some(word =>
+        word.includes(term) || (term.length >= 4 && editDistance(term, word, 1) <= 1)
+      ));
+      if (!matched) return null;
+      let score = titleKey === normalized ? 140 : titleKey.startsWith(normalized) ? 110 : titleKey.includes(normalized) ? 85 : 25;
+      terms.forEach(term => {
+        if (titleWords.some(word => word === term)) score += 30;
+        else if (titleWords.some(word => word.startsWith(term))) score += 20;
+        else if (titleWords.some(word => term.length >= 4 && editDistance(term, word, 1) <= 1)) score += 12;
+        if (normalize(item.genre || item.genres).includes(term)) score += 8;
+        if (normalize(item.moods).includes(term)) score += 6;
+      });
       if (item.demo) score -= 15;
       return { item, title, score, meta: [item.year || item.releaseYear, item.genre || item.genres, item.type || item.format].filter(Boolean).join(" · ") };
     }).filter(Boolean).sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, 6);
