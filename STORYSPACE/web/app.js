@@ -354,7 +354,8 @@ function renderGrid(items){
   if(sort==="rating")visible.sort((a,b)=>Number(b.score||b.communityScore||0)-Number(a.score||a.communityScore||0));
   else if(sort==="newest")visible.sort((a,b)=>Number(b.year||b.releaseYear||0)-Number(a.year||a.releaseYear||0));
   else if(sort==="title")visible.sort((a,b)=>String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")));
-  else if(sort==="runtimeAsc"||sort==="runtimeDesc"){const minutes=m=>{const value=String(m.duration||"");const hours=Number(value.match(/(\d+)\s*h/i)?.[1]||0),mins=Number(value.match(/(\d+)\s*m/i)?.[1]||0);return hours*60+mins||99999};visible.sort((a,b)=>sort==="runtimeAsc"?minutes(a)-minutes(b):minutes(b)-minutes(a))}\n  else visible=ranked(visible);
+  else if(sort==="runtimeAsc"||sort==="runtimeDesc"){const minutes=m=>{const value=String(m.duration||"");const hours=Number(value.match(/(\d+)\s*h/i)?.[1]||0),mins=Number(value.match(/(\d+)\s*m/i)?.[1]||0);return hours*60+mins||99999};visible.sort((a,b)=>sort==="runtimeAsc"?minutes(a)-minutes(b):minutes(b)-minutes(a))}
+  else visible=ranked(visible);
   const genreRail=$("browseGenreRail"),genreTotal=$("browseGenreTotal");
   if(genreRail){
     const counts=new Map();
