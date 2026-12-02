@@ -1,4 +1,5 @@
 "use strict";
+const fs=require("node:fs"),path=require("node:path");
 const assert=require("node:assert/strict"),tools=require("./mobile-swipe-tools.js");
 assert.equal(tools.direction(-120,8),"next");assert.equal(tools.direction(120,-10),"previous");
 assert.equal(tools.direction(-40,0),"");assert.equal(tools.direction(-140,90),"");assert.equal(tools.direction(-100,90),"");
