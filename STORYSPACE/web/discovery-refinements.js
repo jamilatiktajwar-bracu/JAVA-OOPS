@@ -11,7 +11,7 @@ function makeChip(label,value,remove,index){const button=document.createElement(
 function clearAll(){
  controls.forEach(([id])=>{const control=document.getElementById(id);if(!control)return;const next=id==="browseSort"?"recommended":"all";if(control.value!==next){control.value=next;control.dispatchEvent(new Event("change",{bubbles:true}))}});
  if(searchInput){const next=tokenize(searchInput.value).filter(token=>!parseFilter(token)).join(" ");if(next!==searchInput.value){searchInput.value=next;searchInput.dispatchEvent(new Event("input",{bubbles:true}))}}
- window.setTimeout(render,0);
+ window.setTimeout(()=>{render();searchInput?.focus?.()},0);
 }
 function render(){
  const chips=[];

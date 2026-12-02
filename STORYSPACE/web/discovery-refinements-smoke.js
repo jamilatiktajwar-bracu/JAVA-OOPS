@@ -10,7 +10,7 @@ controls.set("browseRating",control("all","All ratings"));
 controls.set("browseLanguage",control("all","All languages"));
 controls.set("browseYear",control("2024","2024"));
 controls.set("browseSort",control("recommended","Recommended"));
-const search={value:'genre:"science fiction" year:2024 mood:cozy title',listeners:new Map(),addEventListener(t,f){this.listeners.set(t,f)},dispatchEvent(e){this.listeners.get(e.type)?.(e)}};
+const search={value:'genre:"science fiction" year:2024 mood:cozy title',listeners:new Map(),focused:false,focus(){this.focused=true},addEventListener(t,f){this.listeners.set(t,f)},dispatchEvent(e){this.listeners.get(e.type)?.(e)}};
 const document={getElementById(id){return id==="activeBrowseFilters"?root:id==="searchInput"?search:controls.get(id)||null},createElement:button,addEventListener(){}};
 const window={setTimeout(fn){fn()}};
 class FakeEvent{constructor(type,opts={}){this.type=type;this.bubbles=!!opts.bubbles}}
@@ -26,5 +26,5 @@ const clear=root.children[root.children.length-1];assert.equal(clear.textContent
 clear.click();
 assert.equal(search.value,"title","clear all should preserve ordinary search terms");
 assert.equal(controls.get("browseGenre").value,"all");assert.equal(controls.get("browseYear").value,"all");assert.equal(controls.get("browseSort").value,"recommended");
-assert.equal(root.children.length,0);assert.equal(root.hidden,true);
+assert.equal(root.children.length,0);assert.equal(root.hidden,true);assert.equal(search.focused,true,"clear all should return keyboard focus to search");
 process.stdout.write("Storyspace discovery refinement tests passed: quoted filters, removable chips, preserved keywords, dropdown reset and clear-all action.\n");
