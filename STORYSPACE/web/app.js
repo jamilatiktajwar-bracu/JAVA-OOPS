@@ -411,7 +411,7 @@ function renderGrid(items){
   if(sort==="rating")visible.sort((a,b)=>Number(b.score||b.communityScore||0)-Number(a.score||a.communityScore||0));
   else if(sort==="newest")visible.sort((a,b)=>Number(b.year||b.releaseYear||0)-Number(a.year||a.releaseYear||0));
   else if(sort==="title")visible.sort((a,b)=>String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")));
-  else if(sort==="runtimeAsc"||sort==="runtimeDesc"){const minutes=m=>{const value=String(m.duration||"");const hours=Number(value.match(/(\d+)\s*h/i)?.[1]||0),mins=Number(value.match(/(\d+)\s*m/i)?.[1]||0);return hours*60+mins||99999};visible.sort((a,b)=>sort==="runtimeAsc"?minutes(a)-minutes(b):minutes(b)-minutes(a))}
+  else if(sort==="runtimeAsc"||sort==="runtimeDesc"){const minutes=m=>{const value=String(m.duration||m.runtime||"").trim();const hours=Number(value.match(/(\d+(?:\.\d+)?)\s*h(?:ours?)?/i)?.[1]||0),mins=Number(value.match(/(\d+(?:\.\d+)?)\s*m(?:in(?:ute)?s?)?/i)?.[1]||0),secs=Number(value.match(/(\d+(?:\.\d+)?)\s*s(?:ec(?:ond)?s?)?/i)?.[1]||0);const total=hours*60+mins+secs/60;return total>0&&Number.isFinite(total)?total:null};visible.sort((a,b)=>{const left=minutes(a),right=minutes(b);if(left===null&&right===null)return String(a.title||a.name||"").localeCompare(String(b.title||b.name||""));if(left===null)return 1;if(right===null)return -1;return sort==="runtimeAsc"?left-right:right-left})}
   else visible=ranked(visible);
   const genreRail=$("browseGenreRail"),genreTotal=$("browseGenreTotal");
   if(genreRail){
