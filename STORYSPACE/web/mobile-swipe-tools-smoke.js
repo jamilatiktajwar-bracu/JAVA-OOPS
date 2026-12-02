@@ -18,3 +18,4 @@ const navSourceForMultiTouch = fs.readFileSync(path.join(__dirname, "mobile-bott
 assert.match(navSourceForMultiTouch,/event\.touches\?\.length !== 1[\s\S]*?swipeStart = null/,"multi-touch start must cancel swipe navigation");
 assert.match(navSourceForMultiTouch,/event\.changedTouches\?\.length !== 1 \|\| \(event\.touches\?\.length \|\| 0\) !== 0[\s\S]*?swipeStart = null/,"multi-touch end must cancel swipe navigation");
 console.log("Multi-touch navigation safety assertions passed.");
+assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?Math\\.abs\\(dy\\) >= 18[\\s\\S]*?swipeStart = null/,"vertical scrolling must cancel a pending tab swipe");

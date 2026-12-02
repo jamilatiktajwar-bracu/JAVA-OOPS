@@ -87,6 +87,21 @@
       }
       swipeStart = { x: touch.clientX, y: touch.clientY };
     }, { passive: true });
+    document.addEventListener("touchmove", event => {
+      if (!swipeStart || event.touches?.length !== 1) {
+        swipeStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) {
+        swipeStart = null;
+        return;
+      }
+      const dx = touch.clientX - swipeStart.x;
+      const dy = touch.clientY - swipeStart.y;
+      // A vertical scroll wins over tab navigation; never turn a page scroll into a tab switch.
+      if (Math.abs(dy) >= 18 && Math.abs(dy) > Math.abs(dx) * 1.1) swipeStart = null;
+    }, { passive: true });
     document.addEventListener("touchend", event => {
       if (!swipeStart) return;
       if (event.changedTouches?.length !== 1 || (event.touches?.length || 0) !== 0) {
