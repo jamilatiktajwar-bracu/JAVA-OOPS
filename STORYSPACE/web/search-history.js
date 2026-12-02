@@ -102,7 +102,7 @@
   panel.append(heading, list, empty);
   searchBox.append(panel);
 
-  input.setAttribute("aria-controls", panel.id);
+  input.setAttribute("aria-controls", [panel.id, "searchSuggestions"].join(" "));
   input.setAttribute("aria-expanded", "false");
 
   function hide() {
@@ -174,7 +174,7 @@
     clearButton.hidden = entries.length === 0;
     empty.hidden = entries.length !== 0;
     panel.hidden = !historyOpen || entries.length === 0;
-    input.setAttribute("aria-expanded", String(!panel.hidden));
+    input.setAttribute("aria-expanded", String(!panel.hidden || !!window.StoryspaceSearchSuggestions?.isOpen?.()));
   }
 
   clearButton.addEventListener("click", event => {
