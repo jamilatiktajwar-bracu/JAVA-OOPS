@@ -106,6 +106,15 @@ const outside = { closest() { return null; } };
 docListeners.focusin[0]({ target: outside });
 assert.equal(menu.hidden, true, "moving focus outside should close the menu");
 assert.ok(items.every(item => item.tabIndex === -1), "focus dismissal must reset roving tab stops");
+
+trigger.click();
+assert.equal(menu.hidden, false, "menu should reopen for Escape regression");
+let escapePrevented = false;
+listeners["menu:keydown"]({ target: first, key: "Escape", preventDefault() { escapePrevented = true; } });
+assert.equal(escapePrevented, true, "Escape should prevent its default action");
+assert.equal(menu.hidden, true, "Escape should close the profile menu");
+assert.equal(active.value, trigger, "Escape should return focus to the profile trigger");
+assert.ok(items.every(item => item.tabIndex === -1), "Escape dismissal should remove menu items from the tab order");
 console.log("Storyspace profile menu accessibility tests passed: roving focus, Arrow/Home/End navigation, hidden-item skipping, Shift+Tab dismissal and outside-focus closure.");
 
 assert.ok(profileSurfaceCss.includes("forced-colors:active"), "profile menu must remain legible in high-contrast mode");

@@ -41,6 +41,14 @@
   });
 
   menu.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      if (!isOpen()) return;
+      event.preventDefault();
+      trigger.click();
+      trigger.focus({ preventScroll: true });
+      return;
+    }
+
     const available = items();
     const current = available.indexOf(event.target.closest("button"));
     if (current < 0 || !available.length) return;
