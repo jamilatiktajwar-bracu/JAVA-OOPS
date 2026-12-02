@@ -1,0 +1,78 @@
+/* Product consistency pass: one calm visual language across every Storyspace surface. */
+:root{
+  color-scheme:dark;
+  --ss-focus:#b7ff45;
+  --ss-panel-solid:#111725;
+  --ss-panel-soft:rgba(18,25,39,.82);
+  --ss-border-soft:rgba(235,243,255,.12);
+  --ss-copy-main:#f5f7fb;
+  --ss-copy-muted:#a8b2c2;
+  --ss-control-height:42px;
+}
+html{scroll-behavior:smooth;scrollbar-gutter:stable}
+body{min-width:320px;overflow-x:hidden}
+.app-shell,#mainContent,.content-area{min-width:0}
+#mainContent :where(section,article,header,footer,nav,form,fieldset){min-width:0}
+#mainContent :where(h1,h2,h3,h4,p,small,strong,span){overflow-wrap:anywhere}
+#mainContent :where(p){text-wrap:pretty}
+button,input,select,textarea{font:inherit}
+button{touch-action:manipulation}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--ss-focus)!important;
+  outline-offset:3px!important;
+}
+:where(button:disabled,[aria-disabled=true]){cursor:not-allowed!important;filter:saturate(.45);opacity:.58}
+:where(input,select,textarea){min-height:var(--ss-control-height);max-width:100%;border-radius:10px}
+:where(textarea){min-height:96px;resize:vertical}
+:where(.primary-button,.secondary-button,.icon-button,.nav-link){min-height:40px}
+:where(.primary-button,.secondary-button){display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.2}
+:where(.modal,.dialog,.story-modal,.activity-panel,.profile-menu,[role=dialog]){
+  color:var(--ss-copy-main);
+  border-color:var(--ss-border-soft);
+  overscroll-behavior:contain;
+}
+:where(.modal,.dialog,.story-modal,[role=dialog]){max-width:min(960px,calc(100vw - 28px));max-height:min(88dvh,900px)}
+:where(.movie-section,.resume-section,.discovery-section,.collection-section,.content-area>section){scroll-margin-top:92px}
+:where(.movie-row,.movie-grid,.ss-community-profile-list,.ss-community-following-list){min-width:0}
+.movie-row{overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.movie-row>.movie-card{scroll-snap-align:start}
+.movie-card{min-width:0}
+:where(.movie-card h3,.card-title){line-height:1.35}
+:where(.section-heading,.watch-later-head,.activity-heading){min-width:0}
+:where(.section-heading>*,.watch-later-head>*){min-width:0}
+:where(.empty-state,.first-run-guide,.watch-later-panel,.watch-party-hub-panel){overflow:hidden}
+:where(.toast,.native-network-notice,.ss-network-status){max-width:calc(100vw - 24px);overflow-wrap:anywhere}
+:where(.toast,.native-network-notice){z-index:1200}
+img,video,canvas,svg{max-width:100%}
+img{height:auto}
+@media(max-width:760px){
+  html{scroll-padding-top:70px}
+  body{overscroll-behavior-y:contain}
+  .content-area{width:100%;max-width:100%;padding-inline:16px}
+  :where(.movie-section,.resume-section,.discovery-section,.collection-section){margin-inline:0;max-width:100%}
+  :where(.movie-row,.movie-grid){max-width:100%}
+  .movie-row{scroll-padding-inline:2px}
+  :where(.movie-card,.movie-grid>.movie-card){min-width:0}
+  :where(.first-run-guide-actions,.hero-actions,.viewing-insights-actions,.session-planner-actions){flex-wrap:wrap}
+  :where(.first-run-guide-actions>*,.hero-actions>*){max-width:100%}
+  :where(.profile-menu,.activity-panel,.search-history-panel,.search-suggestions){max-width:calc(100vw - 20px);max-height:min(72dvh,620px);overflow:auto}
+  :where(.modal,.dialog,.story-modal,[role=dialog]){width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:88dvh;margin:auto}
+  :where(.modal form,.dialog form,.story-modal form){min-width:0}
+  :where(.modal label,.dialog label,.story-modal label){display:block;min-width:0}
+  :where(.modal input,.modal select,.modal textarea,.dialog input,.dialog select,.dialog textarea){width:100%;min-width:0}
+  :where(.ss-community-directory-tools,.ss-community-following-tools){grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:380px){
+  .content-area{padding-inline:12px}
+  :where(.primary-button,.secondary-button){padding-inline:12px}
+  :where(.section-heading){gap:8px}
+  :where(.section-heading h2){font-size:19px}
+}
+@media(hover:none){
+  .movie-card:hover{transform:none!important}
+  .movie-card:hover .movie-poster-image{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
