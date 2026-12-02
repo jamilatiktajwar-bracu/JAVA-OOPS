@@ -81,6 +81,7 @@
   <link rel="stylesheet" href="screen-craft.css">
   <link rel="stylesheet" href="product-consistency.css">
   <link rel="stylesheet" href="premium-surface-refinement.css">
+  <link rel="stylesheet" href="movy-inspired-experience.css">
 </head>
 <body>
 <aside class="ss-network-status" id="ssNetworkStatus" role="status" aria-live="polite" hidden><span class="ss-network-indicator" aria-hidden="true"></span><div class="ss-network-copy"><strong id="ssNetworkTitle">Offline mode</strong><span id="ssNetworkMessage">Local browsing and your private journal remain available.</span><small id="ssNetworkConnectionMeta" class="ss-network-connection-meta" hidden></small><small id="ssNetworkSyncMeta">Account sync status is shown here.</small></div><button class="secondary-button" id="ssNetworkRetry" type="button" hidden>Retry sync</button></aside>
@@ -201,10 +202,10 @@
   <div class="journal-hub-list" id="storyJournalHubList" aria-live="polite"></div><div class="journal-hub-more-row"><button type="button" class="secondary-button" id="storyJournalHubMore" hidden>Show more reflections</button><span id="storyJournalHubStatus" role="status" aria-live="polite"></span></div>
 </section>
         <section class="movie-section" id="continueSection"><div class="section-heading"><h2>Pick up your journey</h2><button type="button" class="see-all" data-view="continue">View all <span>↗</span></button></div><div class="movie-row" id="continueRow"></div></section>
-        <section class="movie-section" id="trendingSection"><div class="section-heading"><div><span class="section-kicker">IN THE ORBIT</span><h2>Stories people are exploring</h2></div><button type="button" class="see-all" data-view="trending">Explore <span>↗</span></button></div><div class="movie-row" id="trendingRow"></div></section>
+        <section class="movie-section" id="trendingSection"><div class="section-heading"><div><span class="section-kicker">TRENDING THIS WEEK</span><h2>Trending now</h2></div><button type="button" class="see-all" data-view="trending">Explore <span>↗</span></button></div><div class="movie-row" id="trendingRow"></div></section>
         <section class="movie-section demo-cinema-section" id="demoCinemaSection"><div class="section-heading"><div><span class="section-kicker">PLAYBACK LAB · SAMPLE STREAMS</span><h2>Demo Cinema</h2><p class="section-subtitle">13 sample streams for testing Storyspace playback. Not a commercial film catalog.</p></div><div class="demo-cinema-actions"><button class="secondary-button demo-queue-all" id="demoQueueAll" type="button">＋ Queue all demos</button><button type="button" class="see-all" data-view="demoCinema">Browse demos <span>↗</span></button></div></div><div class="movie-row" id="demoCinemaRow"></div></section>
-        <section class="movie-section" id="originalsSection"><div class="section-heading"><div><span class="section-kicker">MADE FOR THIS SPACE</span><h2>Storyspace premieres</h2></div><button type="button" class="see-all" data-view="originals">Explore <span>↗</span></button></div><div class="movie-row" id="originalsRow"></div></section>
-        <section class="movie-section" id="topSection"><div class="section-heading"><div><span class="section-kicker">YOUR SIGNALS</span><h2>Curated for you</h2></div><button type="button" class="see-all" data-view="top">Explore <span>↗</span></button></div><div class="movie-row" id="topRow"></div></section>
+        <section class="movie-section" id="originalsSection"><div class="section-heading"><div><span class="section-kicker">MADE FOR THIS SPACE</span><h2>Only on StorySpace</h2></div><button type="button" class="see-all" data-view="originals">Explore <span>↗</span></button></div><div class="movie-row" id="originalsRow"></div></section>
+        <section class="movie-section" id="topSection"><div class="section-heading"><div><span class="section-kicker">THE MOST-LOVED STORIES</span><h2>Top 10 on StorySpace</h2></div><button type="button" class="see-all" data-view="top">Explore <span>↗</span></button></div><div class="movie-row" id="topRow"></div></section>
         <section class="movie-section custom-collections-section" id="collectionsSection">
           <div class="section-heading"><div><span class="section-kicker">YOUR PERSONAL SHELVES</span><h2>My Collections</h2><p class="section-subtitle">Gather stories into your own worlds and moods.</p></div><div class="collection-toolbar"><button class="secondary-button collection-pinned-filter" id="collectionPinnedFilter" type="button" aria-pressed="false">☆ Pinned only</button><span class="collection-pinned-summary" id="collectionPinnedSummary" aria-live="polite">0 pinned · 0 total</span><button class="secondary-button" id="collectionCreateToggle" type="button">＋ New collection</button><button class="secondary-button" id="collectionExport" type="button">↓ Backup</button><button class="secondary-button" id="collectionImportToggle" type="button">↑ Import</button><input id="collectionImportFile" type="file" accept="application/json,.json" hidden><p class="collection-backup-status" id="collectionBackupStatus" role="status" aria-live="polite"></p></div></div>
           <form class="collection-create-form" id="collectionCreateForm" hidden>
@@ -498,6 +499,7 @@
   <script src="native-bridge.js"></script>
   <script src="footer-pages.js"></script>
   <script src="app.js"></script>
+  <script src="streaming-home-experience.js"></script>
   <script src="profile-menu-a11y.js"></script>
   <script src="discovery-personalization.js"></script>
   <script src="viewing-insights.js"></script>
