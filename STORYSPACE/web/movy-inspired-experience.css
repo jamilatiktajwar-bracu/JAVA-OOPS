@@ -59,3 +59,23 @@ body{background:#080a0f}
 }
 @media(max-width:390px){.movie-row>.movie-card{flex-basis:42vw}.hero-content{padding-inline:14px}}
 @media(prefers-reduced-motion:reduce){.movie-card,.ss-shelf-arrow{transition:none!important}.movie-row{scroll-behavior:auto}}
+
+
+/* Cinematic title-detail information hierarchy */
+.details-modal{border:1px solid rgba(255,255,255,.11);background:#0d1119;box-shadow:0 34px 110px rgba(0,0,0,.68)}
+.modal-art{min-height:clamp(270px,38vw,430px);background-position:center 35%;background-size:cover}
+.modal-art-gradient{background:linear-gradient(0deg,#0d1119 0%,rgba(13,17,25,.62) 28%,rgba(13,17,25,.06) 78%),linear-gradient(90deg,rgba(8,10,15,.34),transparent 72%)}
+.modal-art-title{max-width:min(78%,760px);font-size:clamp(30px,5.2vw,66px);letter-spacing:-.045em;text-wrap:balance;text-shadow:0 4px 30px rgba(0,0,0,.65)}
+.modal-meta{gap:10px 13px;align-items:center}
+.modal-meta .match{color:#d9b879;letter-spacing:.14em}
+.modal-catalog-facts{display:flex;flex-wrap:wrap;gap:9px;margin:17px 0 22px}
+.modal-catalog-fact{display:flex;flex-direction:column;gap:3px;min-width:92px;padding:10px 13px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.035)}
+.modal-catalog-fact b{font-size:13px;letter-spacing:.045em;color:#f4f2ed}
+.modal-catalog-fact small{font-size:9px;letter-spacing:.12em;color:#929baa}
+.modal-catalog-fact.score b{color:#e8c77e;font-size:17px}
+.modal-catalog-fact.original{border-color:rgba(211,177,111,.24)}
+.modal-catalog-fact.sample{background:rgba(255,255,255,.025)}
+.details-tabs{position:sticky;top:0;z-index:3;background:rgba(13,17,25,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08)}
+.details-tab{padding:15px 17px;font-weight:650}
+.details-tab[aria-selected="true"]{color:#f0d49a;border-bottom-color:#c8a66b}
+@media(max-width:640px){.modal-art{min-height:280px}.modal-art-title{max-width:92%;font-size:clamp(28px,9vw,46px)}.modal-catalog-facts{gap:7px}.modal-catalog-fact{min-width:calc(33.333% - 6px);flex:1;padding:9px}.details-tab{padding:13px 11px;font-size:12px}}
