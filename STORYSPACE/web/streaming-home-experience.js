@@ -25,7 +25,7 @@ function updateShelf(section){
  sync();
 }
 function enhance(){
- sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(".section-heading h2");if(h&&labels[id])h.textContent=labels[id];updateShelf(section)});
+ sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(".section-heading h2");if(h&&labels[id]&&h.textContent!==labels[id])h.textContent=labels[id];updateShelf(section)});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enhance,{once:true});else enhance();
 const content=document.querySelector(".content-area");
