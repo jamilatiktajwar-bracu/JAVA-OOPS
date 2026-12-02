@@ -1,0 +1,44 @@
+/* Editorial browse surface: clearer filter hierarchy, tactile controls and responsive genre rail. */
+#searchResultsSection{scroll-margin-top:88px}
+#searchResultsSection .section-heading{align-items:end;gap:14px}
+#searchResultsSection .section-heading>div{min-width:0}
+#searchResultsSection .section-heading h2{letter-spacing:-.035em;text-wrap:balance}
+.browse-genre-explorer{position:relative;margin:18px 0 22px;padding:clamp(16px,2.4vw,24px);overflow:hidden;border:1px solid #ffffff14;border-radius:20px;background:radial-gradient(ellipse at 12% 0%,#6ee7d00c,transparent 48%),linear-gradient(135deg,#111d30eF,#0b1423f2);box-shadow:inset 0 1px #ffffff08,0 16px 38px #0002}
+.browse-genre-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.browse-genre-heading h3{margin:5px 0 4px;font:600 clamp(17px,2vw,22px)/1.15 "Space Grotesk",sans-serif;letter-spacing:-.035em;color:#f2f6fc}
+.browse-genre-heading p{margin:0;color:#8fa2b9;font-size:12px;line-height:1.5}
+.browse-genre-total{flex:0 0 auto;color:#a9f1df;font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.browse-genre-rail{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#52667b55 transparent}
+.browse-genre-rail>*{flex:0 0 auto;scroll-snap-align:start}
+.browse-genre-rail button{min-height:40px;padding:0 15px;border:1px solid #ffffff1b;border-radius:999px;background:#ffffff08;color:#c5d3e3;font-size:11px;font-weight:700;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.browse-genre-rail button:hover{border-color:#8af4e55c;background:#8af4e512;color:#eafff9;transform:translateY(-1px)}
+.browse-genre-rail button[aria-pressed="true"],.browse-genre-rail button.active{border-color:#8af4e58a;background:#8af4e51b;color:#aaffed}
+.discovery-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.discovery-shortcuts button{min-height:34px;padding:7px 12px;border:1px solid #ffffff15;border-radius:9px;background:#ffffff06;color:#aebed0;font-size:10px;font-weight:700;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.discovery-shortcuts button:hover,.discovery-shortcuts button:focus-visible{border-color:#8af4e55c;background:#8af4e511;color:#dffff8}
+.browse-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:16px 0 10px;padding:14px;border:1px solid #ffffff12;border-radius:16px;background:#0d1727b8}
+.browse-controls label{display:grid;gap:6px;min-width:112px;flex:1 1 112px;color:#8196ad;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.browse-controls select{width:100%;min-height:40px;padding:0 30px 0 11px;border:1px solid #ffffff1c;border-radius:9px;background-color:#121f31;color:#e4edf7;font-size:11px;font-weight:600;letter-spacing:normal;text-transform:none}
+.browse-controls select:focus-visible,.browse-controls button:focus-visible{outline:2px solid #8af4e5;outline-offset:3px}
+.browse-controls .filter-reset{min-height:40px;padding:0 13px;border:1px solid #ffffff1b;border-radius:9px;background:#ffffff08;color:#c5d2e1;font-size:10px;font-weight:750}
+.browse-controls .filter-reset:hover{border-color:#ff9b9b66;background:#ff777710;color:#ffd0d0}
+.browse-count{flex:0 0 100%;padding-top:2px;color:#92a7be;font-size:10px;font-variant-numeric:tabular-nums}
+.active-browse-filters{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+.active-filter-chip,.active-filter-clear{min-height:31px;padding:6px 10px;border:1px solid #8af4e52b;border-radius:999px;background:#8af4e50c;color:#b9f8e9;font-size:10px;font-weight:700}
+.active-filter-chip:hover{border-color:#8af4e57a;background:#8af4e51b}
+.active-filter-clear{border-color:#ffffff20;background:#ffffff08;color:#c4d0de}
+#searchGrid{scroll-margin-top:92px}
+@media(max-width:700px){
+ #searchResultsSection .section-heading{align-items:center}
+ .browse-genre-explorer{margin:14px 0 18px;padding:15px;border-radius:16px}
+ .browse-genre-heading p{max-width:34ch;font-size:11px}
+ .browse-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:11px}
+ .browse-controls label{min-width:0}
+ .browse-controls .filter-reset{grid-column:1/-1}
+ .browse-count{grid-column:1/-1}
+ .discovery-shortcuts{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:none}
+ .discovery-shortcuts::-webkit-scrollbar{display:none}
+ .discovery-shortcuts button{flex:0 0 auto}
+}
+@media(max-width:390px){.browse-layout-toggle{max-width:132px;white-space:normal;line-height:1.25}}
+@media(prefers-reduced-motion:reduce){.browse-genre-rail button,.discovery-shortcuts button{transition:none}}
