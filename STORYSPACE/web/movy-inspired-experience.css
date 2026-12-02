@@ -161,3 +161,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .hero-art{transition:none}
  .movie-card{transform:none!important}
 }
+
+
+/* Editorial shelves added for a fuller streaming-catalogue home */
+#freshSection .section-kicker{color:#9ec7ff}
+#popularFilmsSection .section-kicker{color:#e7b65a}
+#popularSeriesSection .section-kicker{color:#c2a6ff}
+#freshSection,#popularFilmsSection,#popularSeriesSection{content-visibility:auto;contain-intrinsic-size:320px}
+#freshSection .movie-card,#popularFilmsSection .movie-card,#popularSeriesSection .movie-card{background:linear-gradient(155deg,#151b26,#0d1118)}
+@media(max-width:760px){
+ #freshSection,#popularFilmsSection,#popularSeriesSection{margin-block:25px}
+ #freshSection .section-heading h2,#popularFilmsSection .section-heading h2,#popularSeriesSection .section-heading h2{font-size:19px}
+}
