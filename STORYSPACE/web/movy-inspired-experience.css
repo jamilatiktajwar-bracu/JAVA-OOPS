@@ -181,3 +181,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .hero-controls .round-control:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.58);transform:scale(1.06)}
 .hero-controls .round-control:focus-visible{outline:2px solid #e7b65a;outline-offset:3px}
 @media(max-width:760px){.hero-controls{gap:7px}.hero-controls .round-control{width:36px;height:36px}.hero-controls .rating-label{font-size:9px;letter-spacing:.12em}}
+
+/* Browse refinement: collection selector and clearer filter grouping */
+.browse-controls{align-items:end}
+.browse-controls label{min-width:125px}
+.browse-controls select{min-height:40px;max-width:100%}
+#browseCollection{border-color:rgba(231,182,90,.25)}
+@media(max-width:640px){.browse-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.browse-controls label{min-width:0}.browse-controls select{width:100%;font-size:12px;padding-inline:8px}}
