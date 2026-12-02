@@ -1,0 +1,17 @@
+.taste-recommendations{margin-block:clamp(22px,4vw,42px)}
+.taste-recommendations[hidden]{display:none!important}
+.taste-recommendations-status{margin:7px 0 13px;color:var(--muted,#94a4bc);font-size:11px;line-height:1.5}
+.taste-recommendations-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.taste-pick-card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:11px;align-items:center;min-width:0;padding:9px;border:1px solid rgba(150,174,210,.16);border-radius:13px;background:linear-gradient(145deg,rgba(24,38,61,.88),rgba(12,20,34,.92));color:inherit;text-align:left;cursor:pointer;transition:border-color .16s ease,transform .16s ease,background .16s ease}
+.taste-pick-card:hover{border-color:rgba(138,244,229,.48);background:rgba(32,49,75,.96);transform:translateY(-2px)}
+.taste-pick-card:focus-visible{outline:2px solid #8af4e5;outline-offset:3px}
+.taste-pick-poster{display:block;overflow:hidden;aspect-ratio:2/3;border-radius:8px;background:linear-gradient(145deg,#263650,#111a2b)}
+.taste-pick-poster img{display:block;width:100%;height:100%;object-fit:cover}
+.taste-pick-poster.is-empty:after{content:"STORYSPACE";display:grid;height:100%;place-items:center;color:#71849f;font-size:8px;font-weight:800;letter-spacing:1px}
+.taste-pick-copy{display:grid;gap:5px;min-width:0}
+.taste-pick-copy strong{overflow:hidden;color:#f0f5ff;font-size:12px;line-height:1.35;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.taste-pick-copy small{overflow:hidden;color:#9aacc4;font-size:10px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.taste-pick-reason{display:-webkit-box;overflow:hidden;color:#8fe6da;font-size:10px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media(max-width:900px){.taste-recommendations-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.taste-recommendations-row{grid-template-columns:1fr;gap:8px}.taste-pick-card{grid-template-columns:66px minmax(0,1fr);padding:8px}.taste-pick-copy strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.taste-pick-card{transition:none}.taste-pick-card:hover{transform:none}}
