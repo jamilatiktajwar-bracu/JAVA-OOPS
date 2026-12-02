@@ -206,10 +206,16 @@
       profileButton.setAttribute("aria-expanded", "false");
     }
   });
+  function buttonState(open) {
+    profileButton?.setAttribute("aria-pressed", String(open));
+    profileButton?.setAttribute("aria-expanded", String(open));
+  }
+
   profileTrigger?.addEventListener("click", () => {
     const open = !!profileMenu?.classList.contains("open");
     profileButton?.setAttribute("aria-pressed", String(open));
     profileButton?.setAttribute("aria-expanded", String(open));
+    buttonState(open);
     // Keyboard focus dismissal also clicks the shared trigger; restore the underlying tab
     // here because it does not produce the outside-click event handled below.
     if (!open && profileButton?.getAttribute("aria-current") === "page") {
@@ -221,6 +227,7 @@
     if (!event.target.closest(".profile-wrap") && !event.target.closest('[data-mobile-action="profile"]')) {
       profileButton?.setAttribute("aria-pressed", "false");
       profileButton?.setAttribute("aria-expanded", "false");
+      buttonState(false);
       // Closing the menu must also clear its active-page indication without losing the current tab.
       if (profileButton?.getAttribute("aria-current") === "page") {
         setActive(currentView);
