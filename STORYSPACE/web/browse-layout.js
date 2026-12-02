@@ -25,7 +25,7 @@
   }
   button.addEventListener("click", () => applyMode(grid.classList.contains("movie-grid-compact") ? "comfortable" : "compact", true));
   window.addEventListener("storage", event => {
-    if (event.key === STORAGE_KEY) applyMode(event.newValue === "compact" ? "compact" : "comfortable");
+    if (event.key === STORAGE_KEY || event.key === null) applyMode(event.newValue === "compact" ? "compact" : "comfortable");
   });
   applyMode(readMode());
   window.StoryspaceBrowseLayout = Object.freeze({
