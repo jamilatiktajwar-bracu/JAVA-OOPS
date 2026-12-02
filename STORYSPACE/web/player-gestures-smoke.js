@@ -35,3 +35,7 @@ assert.match(source,/window\.addEventListener\("blur",[\s\S]*?clearGestureFeedba
 
 assert.match(source,/feedbackFrame = 0;[\s\S]*?window\.cancelAnimationFrame\(feedbackFrame\)[\s\S]*?const version = \+\+feedbackVersion[\s\S]*?version === feedbackVersion/,"queued animation feedback must be cancelled or invalidated before it can reappear");
 assert.match(source,/function clearGestureFeedback\(\)[\s\S]*?\+\+feedbackVersion[\s\S]*?window\.cancelAnimationFrame\(feedbackFrame\)[\s\S]*?feedbackFrame = 0/,"clearing feedback must invalidate and cancel a pending animation frame");
+
+assert.match(source,/activeTouchPointers\.add\(event\.pointerId\)[\s\S]*?activeTouchPointers\.size > 1[\s\S]*?multiTouchBlocked = true[\s\S]*?pointer = null[\s\S]*?clearGestureFeedback\(\)/,"a second touch pointer must cancel the active gesture and its preview");
+assert.match(source,/if \(multiTouchBlocked\)[\s\S]*?activeTouchPointers\.size === 0[\s\S]*?return;/,"multi-touch cancellation must remain blocked until every active touch ends");
+assert.match(source,/function cancelGesture\(event\)[\s\S]*?activeTouchPointers\.delete\(event\.pointerId\)/,"cancelled touch pointers must be removed from active tracking");

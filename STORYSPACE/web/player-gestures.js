@@ -15,6 +15,8 @@
   let brightness = 1;
   let pointer = null;
   let lastTap = { at: 0, zone: "" };
+  const activeTouchPointers = new Set();
+  let multiTouchBlocked = false;
   let feedbackTimer = 0;
   let feedbackFrame = 0;
   let feedbackVersion = 0;
@@ -86,6 +88,8 @@
       // The setting remains active until this page is closed.
     }
     pointer = null;
+    activeTouchPointers.clear();
+    multiTouchBlocked = false;
     lastTap = { at: 0, zone: "" };
     clearGestureFeedback();
     updateToggle();
@@ -115,6 +119,17 @@
   }
 
   function startGesture(event) {
+    if (event.pointerType === "touch") {
+      activeTouchPointers.add(event.pointerId);
+      if (activeTouchPointers.size > 1) {
+        multiTouchBlocked = true;
+        pointer = null;
+        lastTap = { at: 0, zone: "" };
+        clearGestureFeedback();
+        return;
+      }
+      if (multiTouchBlocked) return;
+    }
     if (!enabled || !isOpen() || !["touch", "pen"].includes(event.pointerType)) return;
     if (event.target !== video) return;
     const rect = video.getBoundingClientRect();
@@ -155,6 +170,13 @@
   }
 
   function finishGesture(event) {
+    if (event.pointerType === "touch") {
+      activeTouchPointers.delete(event.pointerId);
+      if (multiTouchBlocked) {
+        if (activeTouchPointers.size === 0) multiTouchBlocked = false;
+        return;
+      }
+    }
     if (!pointer || event.pointerId !== pointer.id) return;
     const start = pointer;
     pointer = null;
@@ -209,6 +231,10 @@
   }
 
   function cancelGesture(event) {
+    if (event.pointerType === "touch") {
+      activeTouchPointers.delete(event.pointerId);
+      if (activeTouchPointers.size === 0) multiTouchBlocked = false;
+    }
     if (pointer && event.pointerId === pointer.id) {
       pointer = null;
       lastTap = { at: 0, zone: "" };
