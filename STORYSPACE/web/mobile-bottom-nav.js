@@ -81,6 +81,11 @@
         swipeStart = null;
         return;
       }
+      // Do not let background swipes change views while a temporary panel is active.
+      if (searchIsOpen() || profileMenu?.classList.contains("open")) {
+        swipeStart = null;
+        return;
+      }
       if (event.touches?.length !== 1 || event.changedTouches?.length !== 1) {
         swipeStart = null;
         return;
@@ -93,6 +98,10 @@
       swipeStart = { x: touch.clientX, y: touch.clientY };
     }, { passive: true });
     document.addEventListener("touchmove", event => {
+      if (searchIsOpen() || profileMenu?.classList.contains("open")) {
+        swipeStart = null;
+        return;
+      }
       if (!swipeStart || event.touches?.length !== 1) {
         swipeStart = null;
         return;
@@ -108,7 +117,7 @@
       if (swipeTools.shouldCancelSwipe(dx, dy)) swipeStart = null;
     }, { passive: true });
     document.addEventListener("touchend", event => {
-      if (mobileViewport && !mobileViewport.matches) {
+      if ((mobileViewport && !mobileViewport.matches) || searchIsOpen() || profileMenu?.classList.contains("open")) {
         swipeStart = null;
         return;
       }

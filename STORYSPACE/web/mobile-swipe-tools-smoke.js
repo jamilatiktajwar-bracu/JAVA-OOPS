@@ -33,3 +33,9 @@ console.log("Profile navigation state regression assertion passed.");
 assert.match(navSourceForMultiTouch,/touchstart[\\s\\S]*?mobileViewport && !mobileViewport\\.matches[\\s\\S]*?swipeStart = null/,"desktop touch must not start mobile swipe navigation");
 assert.match(navSourceForMultiTouch,/touchend[\\s\\S]*?mobileViewport && !mobileViewport\\.matches[\\s\\S]*?swipeStart = null/,"resizing to desktop during a swipe must cancel navigation");
 console.log("Responsive swipe guard assertions passed.");
+
+// Temporary search/profile panels must suppress background swipe navigation.
+assert.match(navSourceForMultiTouch,/touchstart[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)[\\s\\S]*?swipeStart = null/,"opening search or profile must block background swipe navigation");
+assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)[\\s\\S]*?swipeStart = null/,"opening a temporary panel mid-swipe must cancel navigation");
+assert.match(navSourceForMultiTouch,/touchend[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)/,"temporary panels must be rechecked before a swipe navigates");
+console.log("Temporary-panel swipe suppression assertions passed.");
