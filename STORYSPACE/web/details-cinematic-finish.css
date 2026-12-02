@@ -1,0 +1,44 @@
+/* StorySpace detail-screen cinematic finish — scoped to the existing story dialog. */
+#modalBackdrop{padding:clamp(8px,2.2vw,28px);align-items:center;justify-content:center;backdrop-filter:blur(12px) saturate(.82)}
+#modalBackdrop:not([hidden]){display:flex}
+.details-modal{width:min(100%,1120px);max-height:min(94dvh,1040px);border:1px solid rgba(255,255,255,.14);border-radius:22px;background:linear-gradient(155deg,#111d30 0%,#0b1423 56%,#09111e 100%);box-shadow:0 34px 110px rgba(0,0,0,.72),0 0 0 1px rgba(138,244,229,.035);scrollbar-gutter:stable}
+.details-modal .modal-art{min-height:clamp(270px,37vw,430px);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,5vw,58px);background-size:cover;background-position:center 34%;border-radius:21px 21px 0 0}
+.details-modal .modal-art-gradient{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,10,18,.86),rgba(5,10,18,.26) 72%),linear-gradient(0deg,#0b1423 0%,rgba(8,15,26,.2) 68%,rgba(8,15,26,.08));pointer-events:none}
+.details-modal .modal-art-title{position:relative;z-index:1;max-width:760px;margin:0 0 16px;font:700 clamp(30px,5.4vw,62px)/.98 "Space Grotesk",sans-serif;letter-spacing:-.055em;text-wrap:balance;color:#f5f8ff}
+.details-modal .modal-play{position:relative;z-index:2;align-self:flex-start;min-height:46px;padding:0 22px}
+.details-modal .modal-close{z-index:12;top:16px;right:16px;border:1px solid #ffffff35;border-radius:50%;background:rgba(5,12,22,.72);backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005}
+.details-modal .details-tabs{padding:12px clamp(16px,3vw,34px);background:rgba(9,17,30,.94);border-color:#ffffff12}
+.details-modal .details-tab{min-height:43px;padding-inline:19px;font-size:11px;letter-spacing:.025em}
+.details-modal .details-tab[aria-selected=true]{background:linear-gradient(110deg,rgba(138,244,229,.17),rgba(169,154,255,.13));border-color:rgba(138,244,229,.48);color:#d8fff8}
+.details-modal .details-tab-panel{background:transparent}
+.details-modal .modal-body{padding:clamp(20px,3vw,34px) clamp(16px,3vw,34px) 34px}
+.details-modal .modal-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.details-modal .modal-meta>span{min-height:29px;display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #ffffff16;border-radius:7px;background:#ffffff08;color:#c5d2e2;font-size:11px;font-weight:650}
+.details-modal .modal-meta .match{background:rgba(138,244,229,.13);border-color:rgba(138,244,229,.28);color:#aafff0;letter-spacing:.055em}
+.details-modal .details-save-button{min-height:36px;padding:7px 13px;border:1px solid rgba(138,244,229,.3);border-radius:9px;background:rgba(138,244,229,.08);color:#cafff4;font-weight:700}
+.details-modal .details-save-button[aria-pressed=true]{background:rgba(138,244,229,.18);border-color:rgba(138,244,229,.58)}
+.details-modal #modalDescription{max-width:76ch;margin:0;color:#c6d2e2;font-size:14px;line-height:1.8}
+.details-modal .modal-signals{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.details-modal .modal-resume{max-width:620px;margin:18px 0}
+.details-modal .details-actions{gap:9px;margin:22px 0 12px}
+.details-modal .details-actions button{min-height:42px;border-radius:10px}
+.details-modal .details-review-grid{padding:clamp(16px,3vw,30px)}
+.details-modal .details-similar-panel .details-recommendations{padding:clamp(18px,3vw,34px)}
+.details-modal .details-similar-panel h3{margin:0 0 18px;font:650 clamp(19px,2vw,25px)/1.2 "Space Grotesk",sans-serif;color:#f0f6ff}
+.details-modal :is(.story-journal,.ss-community-reviews,.ss-rating-panel){border-color:#ffffff14}
+.details-modal :is(button,a,input,textarea,select,[tabindex]):focus-visible{outline:2px solid #8af4e5;outline-offset:3px}
+@media(max-width:680px){
+ #modalBackdrop{padding:0;align-items:flex-end}
+ .details-modal{width:100%;max-height:calc(100dvh - env(safe-area-inset-top));border-radius:18px 18px 0 0;border-bottom:0}
+ .details-modal .modal-art{min-height:260px;padding:22px 18px 24px;border-radius:17px 17px 0 0;background-position:center}
+ .details-modal .modal-art-title{max-width:85%;font-size:clamp(29px,9vw,43px)}
+ .details-modal .modal-close{top:10px;right:10px}
+ .details-modal .details-tabs{padding:9px 12px}
+ .details-modal .details-tab{min-width:94px;min-height:44px;padding-inline:12px}
+ .details-modal .modal-body{padding:17px 15px 26px}
+ .details-modal .modal-meta{gap:7px}
+ .details-modal .modal-meta>span{font-size:10px}
+ .details-modal #modalDescription{font-size:13px;line-height:1.75}
+ .details-modal .details-actions button{flex:1 1 calc(50% - 8px)}
+}
+@media(prefers-reduced-motion:reduce){.details-modal *{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
