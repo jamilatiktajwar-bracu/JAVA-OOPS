@@ -421,6 +421,12 @@ function renderGrid(items){
     const featured=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,9);
     genreRail.replaceChildren(...featured.map(([genre,total])=>{const button=document.createElement("button");button.type="button";button.className="browse-genre-chip";button.dataset.discovery="genre:"+genre;const name=document.createElement("span");name.textContent=genre.replace(/\\b\\w/g,c=>c.toUpperCase());const amount=document.createElement("small");amount.textContent=total+" "+(total===1?"title":"titles");button.append(name,amount);return button}));
     if(genreTotal)genreTotal.textContent=counts.size+" genres";
+    const emptyActions=document.querySelector(".empty-search-actions");
+    if(emptyActions){
+      const reset=$("emptySearchReset");
+      const suggestions=featured.slice(0,2).map(([genre])=>{const button=document.createElement("button");button.type="button";button.dataset.discovery="genre:"+genre;button.textContent="Explore "+genre;return button});
+      emptyActions.replaceChildren(...suggestions,...(reset?[reset]:[]));
+    }
   }
   const grid=$("searchGrid");grid.replaceChildren(...visible.map(card));
   $("emptySearch").hidden=visible.length!==0;
