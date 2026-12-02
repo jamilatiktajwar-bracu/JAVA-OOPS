@@ -118,18 +118,19 @@
       : null;
   }
 
-  function startGesture(event) {
-    if (event.pointerType === "touch") {
-      activeTouchPointers.add(event.pointerId);
-      if (activeTouchPointers.size > 1) {
-        multiTouchBlocked = true;
-        pointer = null;
-        lastTap = { at: 0, zone: "" };
-        clearGestureFeedback();
-        return;
-      }
-      if (multiTouchBlocked) return;
+  function trackTouchPointer(event) {
+    if (event.pointerType !== "touch") return;
+    activeTouchPointers.add(event.pointerId);
+    if (activeTouchPointers.size > 1) {
+      multiTouchBlocked = true;
+      pointer = null;
+      lastTap = { at: 0, zone: "" };
+      clearGestureFeedback();
     }
+  }
+
+  function startGesture(event) {
+    if (event.pointerType === "touch" && multiTouchBlocked) return;
     if (!enabled || !isOpen() || !["touch", "pen"].includes(event.pointerType)) return;
     if (event.target !== video) return;
     const rect = video.getBoundingClientRect();
@@ -242,6 +243,9 @@
     }
   }
 
+  // Track every finger inside the player panel, including touches landing on controls
+  // or overlays, so a second finger cannot leave a gesture active on the video.
+  panel.addEventListener("pointerdown", trackTouchPointer, { passive: true, capture: true });
   stage.addEventListener("pointerdown", startGesture, { passive: true });
   stage.addEventListener("pointermove", previewGesture, { passive: true });
   window.addEventListener("pointerup", finishGesture, { passive: false, capture: true });

@@ -39,3 +39,7 @@ assert.match(source,/function clearGestureFeedback\(\)[\s\S]*?\+\+feedbackVersio
 assert.match(source,/activeTouchPointers\.add\(event\.pointerId\)[\s\S]*?activeTouchPointers\.size > 1[\s\S]*?multiTouchBlocked = true[\s\S]*?pointer = null[\s\S]*?clearGestureFeedback\(\)/,"a second touch pointer must cancel the active gesture and its preview");
 assert.match(source,/if \(multiTouchBlocked\)[\s\S]*?activeTouchPointers\.size === 0[\s\S]*?return;/,"multi-touch cancellation must remain blocked until every active touch ends");
 assert.match(source,/function cancelGesture\(event\)[\s\S]*?activeTouchPointers\.delete\(event\.pointerId\)/,"cancelled touch pointers must be removed from active tracking");
+
+assert.match(source,/function trackTouchPointer\(event\)[\s\S]*?activeTouchPointers\.add\(event\.pointerId\)[\s\S]*?activeTouchPointers\.size > 1[\s\S]*?multiTouchBlocked = true/,"all touch pointers in the player panel must be tracked before stage gesture handling");
+assert.match(source,/panel\.addEventListener\("pointerdown", trackTouchPointer, \{ passive: true, capture: true \}\)/,"touch tracking must include controls and overlays outside the video stage");
+assert.match(source,/function startGesture\(event\)[\s\S]*?event\.pointerType === "touch" && multiTouchBlocked/,"stage gestures must respect panel-wide multi-touch blocking");
