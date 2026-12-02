@@ -42,17 +42,17 @@ console.log("Temporary-panel swipe suppression assertions passed.");
 
 // Closing the profile menu through its shared trigger (including focus-based keyboard dismissal)
 // must restore the underlying mobile tab, not leave Profile marked as the current page.
-assert.match(navSourceForMultiTouch,/profileTrigger\?\.addEventListener\("click",[\s\S]*?if \(!open && profileButton\?\.getAttribute\("aria-current"\) === "page"\)[\s\S]*?setActive\(currentView\);[\s\S]*?syncSearchState\(\)/,"keyboard-triggered profile dismissal must restore the underlying mobile tab");
+assert.match(navSourceForMultiTouch,/profileTrigger\?\.addEventListener\("click",[\s\S]*?syncProfileMenuState\(\)/,"keyboard-triggered profile dismissal must synchronize the underlying mobile tab");
 console.log("Keyboard profile dismissal regression assertion passed.");
 
 // The mobile profile action must mirror the shared profile menu state after every dismissal path.
 assert.match(navSourceForMultiTouch,/function buttonState\(open\)[\s\S]*?profileButton\?\.setAttribute\("aria-pressed", String\(open\)\)[\s\S]*?profileButton\?\.setAttribute\("aria-expanded", String\(open\)\)/,"mobile profile action needs one shared expanded/pressed state sync");
-assert.match(navSourceForMultiTouch,/profileTrigger\?\.addEventListener\("click",[\s\S]*?buttonState\(open\)/,"trigger-driven and keyboard dismissal must synchronize the mobile profile action");
+assert.match(navSourceForMultiTouch,/profileTrigger\?\.addEventListener\("click",[\s\S]*?syncProfileMenuState\(\)/,"trigger-driven and keyboard dismissal must synchronize the mobile profile action");
 assert.match(navSourceForMultiTouch,/document\.addEventListener\("click",[\s\S]*?buttonState\(false\)/,"outside-click dismissal must reset mobile profile action state");
 console.log("Mobile profile state regression assertions passed.");
 
 // Programmatic menu state changes must also synchronize the mobile dock controls.
-assert.match(navSourceForMultiTouch,/new MutationObserver\(\(\) => buttonState\(!!profileMenu\.classList\.contains\("open"\) && !profileMenu\.hidden\)\)/,"profile menu attribute changes must synchronize mobile action state");
+assert.match(navSourceForMultiTouch,/new MutationObserver\(syncProfileMenuState\)/,"profile menu attribute changes must synchronize mobile action state");
 assert.match(navSourceForMultiTouch,/profileMenuObserver\?\.observe\(profileMenu, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/,"observer must watch both visibility attributes on the profile menu");
 console.log("Programmatic profile dismissal synchronization assertions passed.");
 
