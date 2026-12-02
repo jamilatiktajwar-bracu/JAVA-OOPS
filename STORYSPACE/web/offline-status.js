@@ -39,6 +39,10 @@ function mount(win){
   const $=id=>doc.getElementById(id);
   const title=$("ssNetworkTitle"),message=$("ssNetworkMessage"),syncMeta=$("ssNetworkSyncMeta"),networkMeta=$("ssNetworkConnectionMeta"),button=$("ssNetworkRetry");
   let busy=false,failed=false,nativeOnline=null,nativeNetwork={},retryTimer=null;
+  function bridgeValue(bridge,key,fallback){
+    try{return typeof bridge?.[key]==="function"?bridge[key]():fallback;}
+    catch{return fallback;}
+  }
   const connection=win.navigator.connection||win.navigator.mozConnection||win.navigator.webkitConnection;
   function online(){return nativeOnline===null?win.navigator.onLine!==false:nativeOnline}
   function networkInfo(){
@@ -48,7 +52,9 @@ function mount(win){
       saveData:typeof nativeNetwork.saveData==="boolean"?nativeNetwork.saveData:connection?.saveData===true};
   }
   function render(){
-    const bridge=win.StoryspaceSyncBridge,signed=bridge?.isSignedIn?.()||false,pending=bridge?.pending?.()||0,lastSuccess=bridge?.lastSuccess?.()||0;
+    const bridge=win.StoryspaceSyncBridge,signed=bridgeValue(bridge,"isSignedIn",false)===true;
+    const pending=Math.max(0,Number(bridgeValue(bridge,"pending",0))||0);
+    const lastSuccess=Math.max(0,Number(bridgeValue(bridge,"lastSuccess",0))||0);
     const isOnline=online(),current=model(isOnline,pending,signed,lastSuccess,failed,networkInfo());
     host.hidden=!current.visible;
     title.textContent=current.title;
@@ -66,7 +72,7 @@ function mount(win){
     host.dataset.dataSaver=String(current.dataSaver);
   }
   async function retry(){
-    if(busy||!online()||!win.StoryspaceSyncBridge?.isSignedIn?.())return;
+    if(busy||!online()||bridgeValue(win.StoryspaceSyncBridge,"isSignedIn",false)!==true)return;
     busy=true;
     button.textContent="Syncing…";
     button.disabled=true;
@@ -87,7 +93,8 @@ function mount(win){
   }
   function handleReconnect(){
     render();
-    if(online()&&(win.StoryspaceSyncBridge?.pending?.()||0)>0&&win.StoryspaceSyncBridge?.isSignedIn?.())scheduleRetry();
+    const bridge=win.StoryspaceSyncBridge;
+    if(online()&&Number(bridgeValue(bridge,"pending",0))>0&&bridgeValue(bridge,"isSignedIn",false)===true)scheduleRetry();
     else clearRetry();
   }
   button.addEventListener("click",retry);
@@ -110,7 +117,7 @@ function mount(win){
   doc.addEventListener("storyspace:profile-updated",render);
   doc.addEventListener("visibilitychange",render);
   render();
-  win.StoryspaceOfflineStatus=Object.freeze({refresh:render,model,networkSummary,pending:()=>win.StoryspaceSyncBridge?.pending?.()||0,lastSuccess:()=>win.StoryspaceSyncBridge?.lastSuccess?.()||0,isOnline:online});
+  win.StoryspaceOfflineStatus=Object.freeze({refresh:render,model,networkSummary,pending:()=>Math.max(0,Number(bridgeValue(win.StoryspaceSyncBridge,"pending",0))||0),lastSuccess:()=>Math.max(0,Number(bridgeValue(win.StoryspaceSyncBridge,"lastSuccess",0))||0),isOnline:online});
   return true;
 }
 return Object.freeze({model,networkSummary,mount});
