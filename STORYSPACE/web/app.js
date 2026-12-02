@@ -1542,6 +1542,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
   [genre,sort,type,rating,year,language,collection].forEach(control=>control?.addEventListener("change",()=>renderGrid(browseSourceItems)));
   $el("resetBrowseFilters")?.addEventListener("click",()=>{[genre,type,rating,year,language,collection].forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended";renderGrid(browseSourceItems)});
   $el("activeBrowseFilters")?.addEventListener("click",event=>{const button=event.target.closest("[data-browse-clear]");if(!button)return;const target=button.dataset.browseClear;const map={browseGenre:genre,browseType:type,browseRating:rating,browseYear:year,browseLanguage:language,browseCollection:collection};if(target==="all"){Object.values(map).forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended"}else if(target==="browseSort"){if(sort)sort.value="recommended"}else if(map[target])map[target].value="all";renderGrid(browseSourceItems)});
+  $el("emptySearchReset")?.addEventListener("click",()=>{[genre,type,rating,year,language,collection].forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended";renderGrid(browseSourceItems);});
 
   // Keyboard-first desktop navigation; never steal keystrokes from forms or dialogs.
   const isEditing=target=>target instanceof HTMLElement&&(
