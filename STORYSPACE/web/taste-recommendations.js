@@ -37,7 +37,7 @@
       if(!item||item.demo||item.isDemo||!bridge.canOpen?.(item))return null;
       const reasons=window.StoryspaceRecommendationBridge?.explain?.(item)||[];
       const progress=Math.max(0,Math.min(100,Number(item.progress)||0));
-      const score=reasons.length*10+(progress>0&&progress<95?5:0)+Math.min(10,Number(item.score||item.communityScore)||0);
+      const score=window.StoryspaceRecommendationBridge?.rank?.(item)??(reasons.length*10+(progress>0&&progress<95?5:0)+Math.min(10,Number(item.score||item.communityScore)||0));
       return {item,reasons,score};
     }).filter(Boolean).sort((a,b)=>b.score-a.score||String(a.item.title||"").localeCompare(String(b.item.title||"")));
     const picks=items.slice(0,8);
