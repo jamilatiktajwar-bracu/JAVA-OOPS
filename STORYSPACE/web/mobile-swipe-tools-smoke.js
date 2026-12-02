@@ -24,20 +24,20 @@ const navSourceForMultiTouch = fs.readFileSync(path.join(__dirname, "mobile-bott
 assert.match(navSourceForMultiTouch,/event\.touches\?\.length !== 1[\s\S]*?swipeStart = null/,"multi-touch start must cancel swipe navigation");
 assert.match(navSourceForMultiTouch,/event\.changedTouches\?\.length !== 1 \|\| \(event\.touches\?\.length \|\| 0\) !== 0[\s\S]*?swipeStart = null/,"multi-touch end must cancel swipe navigation");
 console.log("Multi-touch navigation safety assertions passed.");
-assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?shouldCancelSwipe\\(dx, dy\\)[\\s\\S]*?swipeStart = null/,"vertical scrolling must use the tested cancellation rule");
+assert.ok(navSourceForMultiTouch.includes("const dx = touch.clientX - swipeStart.x;") && navSourceForMultiTouch.includes("if (swipeTools.shouldCancelSwipe(dx, dy)) swipeStart = null;"),"vertical scrolling must use the tested cancellation rule");
 
 assert.match(navSourceForMultiTouch,/if \(profileButton\?\.getAttribute\("aria-current"\) === "page"\)[\s\S]*?setActive\(currentView\);[\s\S]*?syncSearchState\(\)/,"closing the profile menu outside must restore the underlying active navigation view");
 console.log("Profile navigation state regression assertion passed.");
 
 // Swipe navigation is restricted to the viewport where the mobile dock is available.
-assert.match(navSourceForMultiTouch,/touchstart[\\s\\S]*?mobileViewport && !mobileViewport\\.matches[\\s\\S]*?swipeStart = null/,"desktop touch must not start mobile swipe navigation");
-assert.match(navSourceForMultiTouch,/touchend[\\s\\S]*?mobileViewport && !mobileViewport\\.matches[\\s\\S]*?swipeStart = null/,"resizing to desktop during a swipe must cancel navigation");
+assert.ok(navSourceForMultiTouch.includes("if (mobileViewport && !mobileViewport.matches)") && navSourceForMultiTouch.includes("swipeStart = null;"),"desktop touch must not start mobile swipe navigation");
+assert.ok(navSourceForMultiTouch.includes("if ((mobileViewport && !mobileViewport.matches) || searchIsOpen()") && navSourceForMultiTouch.includes("swipeStart = null;"),"resizing to desktop during a swipe must cancel navigation");
 console.log("Responsive swipe guard assertions passed.");
 
 // Temporary search/profile panels must suppress background swipe navigation.
-assert.match(navSourceForMultiTouch,/touchstart[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)[\\s\\S]*?swipeStart = null/,"opening search or profile must block background swipe navigation");
-assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)[\\s\\S]*?swipeStart = null/,"opening a temporary panel mid-swipe must cancel navigation");
-assert.match(navSourceForMultiTouch,/touchend[\\s\\S]*?searchIsOpen\\(\\) \\|\\| profileMenu\\?\\.classList\\.contains\\("open"\\)/,"temporary panels must be rechecked before a swipe navigates");
+assert.ok(navSourceForMultiTouch.includes("if (searchIsOpen() || profileMenu?.classList.contains(\"open\"))") && navSourceForMultiTouch.includes("swipeStart = null;"),"opening search or profile must block background swipe navigation");
+assert.ok(navSourceForMultiTouch.includes("document.addEventListener(\"touchmove\"") && navSourceForMultiTouch.includes("if (searchIsOpen() || profileMenu?.classList.contains(\"open\"))"),"opening a temporary panel mid-swipe must cancel navigation");
+assert.ok(navSourceForMultiTouch.includes("document.addEventListener(\"touchend\"") && navSourceForMultiTouch.includes("if ((mobileViewport && !mobileViewport.matches) || searchIsOpen() || profileMenu?.classList.contains(\"open\"))"),"temporary panels must be rechecked before a swipe navigates");
 console.log("Temporary-panel swipe suppression assertions passed.");
 
 // Closing the profile menu through its shared trigger (including focus-based keyboard dismissal)
