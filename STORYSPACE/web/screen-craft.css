@@ -1,0 +1,48 @@
+/* Screen craft pass: focused, consistent surfaces across discovery, player, profile and library. */
+:root{--ss-surface:#111a28;--ss-surface-2:#162235;--ss-line:rgba(235,243,255,.11);--ss-copy:#eef4fb;--ss-subtle:#a6b3c3;--ss-mint:#9de7d5}
+:where(.discovery-taste-panel,.viewing-insights,.session-planner,.collection-insights,.library-intelligence,.universe-pulse,.universe-timeline,.universe-smart-views,.story-journal-hub,.creator-studio,.creator-analytics,.community-hub,.notification-settings){min-width:0;border:1px solid var(--ss-line)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(19,29,44,.94),rgba(12,19,30,.96))!important;box-shadow:none!important}
+:where(.discovery-taste-panel,.viewing-insights,.session-planner,.collection-insights,.library-intelligence,.universe-pulse,.universe-timeline,.universe-smart-views,.story-journal-hub,.creator-studio,.creator-analytics,.community-hub){padding:clamp(15px,2vw,24px)!important;margin-block:20px!important}
+:where(.discovery-taste-copy,.viewing-insights-header,.session-planner-header,.collection-insights-header,.library-intelligence-header){min-width:0}
+:where(.discovery-taste-copy h2,.viewing-insights-header h2,.session-planner h2,.collection-insights h2,.library-intelligence h2){font-size:clamp(18px,2vw,23px)!important;line-height:1.2!important;letter-spacing:-.035em!important}
+:where(.discovery-taste-copy p,.viewing-insights-header p,.session-planner p,.collection-insights p,.library-intelligence p){color:var(--ss-subtle)!important;line-height:1.55!important}
+:where(.discovery-balance-options,.viewing-insights-metrics,.session-planner-options,.collection-insights-grid){gap:10px!important}
+:where(.discovery-balance-option,.viewing-insights-block,.session-planner-option,.collection-insight-card,.library-intelligence-card){min-width:0;border:1px solid var(--ss-line)!important;border-radius:12px!important;background:#ffffff06!important;box-shadow:none!important}
+:where(.discovery-balance-option,.session-planner-option){padding:13px!important}
+:where(.discovery-balance-option[aria-pressed=true],.session-planner-option[aria-pressed=true]){border-color:#9de7d57a!important;background:#9de7d510!important}
+:where(.viewing-insights-export,.viewing-insights-refresh,.session-planner button,.collection-insights button,.library-intelligence button){min-height:40px!important;border-radius:9px!important}
+:where(.player-backdrop){z-index:100!important;background:rgba(2,5,10,.88)!important;backdrop-filter:blur(12px)!important}
+.player-panel{width:min(1120px,100%)!important;max-width:1120px!important;border-radius:18px!important}
+.player-panel .player-stage{border-radius:12px!important;overflow:hidden!important}
+.player-panel .player-tools button{border:1px solid var(--ss-line)!important;background:#ffffff08!important;color:var(--ss-copy)!important}
+.player-panel .player-tools button:first-child{background:var(--ss-mint)!important;color:#07110f!important;border-color:transparent!important}
+.player-panel .player-settings-row{border-radius:12px!important;padding:10px!important}
+.player-panel :is(select,input[type=range]){accent-color:var(--ss-mint)}
+.profile-menu{width:min(340px,calc(100vw - 24px))!important;padding:8px!important;border-radius:14px!important}
+.profile-menu .profile-row{padding:12px!important;border-bottom:1px solid var(--ss-line)!important}
+.profile-menu button:not(.profile-button){border-radius:9px!important;color:#e1e9f3!important}
+.profile-menu button:not(.profile-button):hover{background:#ffffff0b!important}
+.profile-menu .danger-menu-action{color:#ffb8b8!important}
+.search-history-panel,.search-suggestions,.activity-panel{border:1px solid var(--ss-line)!important;border-radius:14px!important}
+:where(.search-history-panel,.search-suggestions,.activity-panel) button{min-height:40px}
+#mylistSection .universe-controls{border-color:var(--ss-line)!important;background:linear-gradient(145deg,#121d2c,#0d1522)!important;border-radius:14px!important}
+#mylistSection .universe-controls :is(input,select){border-radius:9px!important}
+#mylistSection .universe-bulk-actions:not([hidden]){border:1px solid #9de7d53b!important;border-radius:13px!important}
+#mylistSection .movie-row.universe-grid{gap:14px!important}
+@media(min-width:761px){
+ .hero{min-height:540px!important}
+ .hero-content{max-width:min(48vw,610px)!important}
+ .hero-title{font-size:clamp(54px,6vw,88px)!important;line-height:.95!important}
+ .content-area{padding-bottom:64px!important}
+ .movie-section{margin-block:28px 40px!important}
+}
+@media(max-width:760px){
+ :where(.discovery-taste-panel,.viewing-insights,.session-planner,.collection-insights,.library-intelligence,.universe-pulse,.universe-timeline,.universe-smart-views,.story-journal-hub,.creator-studio,.creator-analytics,.community-hub){padding:14px!important;margin-block:16px!important;border-radius:13px!important}
+ :where(.viewing-insights-header,.session-planner-header,.collection-insights-header,.library-intelligence-header){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ :where(.viewing-insights-actions,.session-planner-actions){display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+ :where(.viewing-insights-actions button,.session-planner-actions button){flex:1 1 auto!important}
+ .player-panel{border-radius:0!important}
+ .player-panel .player-stage{border-radius:8px!important}
+ .profile-menu{right:0!important;max-width:calc(100vw - 20px)!important}
+ #mylistSection .movie-row.universe-grid{gap:10px!important}
+}
+@media(prefers-reduced-motion:reduce){.player-panel *,.profile-menu *{scroll-behavior:auto!important;transition:none!important}}
