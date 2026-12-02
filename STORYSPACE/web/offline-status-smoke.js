@@ -11,4 +11,8 @@ assert.equal(slow.label,"Mobile data · 3G · Data Saver");assert.equal(slow.lim
 assert.match(slow.hint,/lower video quality/i);assert.match(slow.hint,/Data Saver/i);
 const aware=o.model(true,1,true,1234,false,{connectionType:"cellular",effectiveType:"2g"});
 assert.match(aware.message,/Limited connection detected/);assert.equal(aware.retryVisible,true);
+const fs=require("node:fs"),path=require("node:path");
+const source=fs.readFileSync(path.join(__dirname,"offline-status.js"),"utf8");
+assert.match(source,/if\s*\(typeof bridge\?\.sync!==\s*["']function["']\)throw new Error\(["']Account sync is unavailable\./,"retry must reject a missing sync service instead of reporting success");
+assert.match(source,/catch\s*\{failed=true;\}/,"retry must retain a failed state when sync throws");
 console.log("Storyspace Offline Status tests passed: offline state, pending count, signed-in retry gating, last-success metadata, failed-sync state, native network labels and low-bandwidth/data-saver hints.");
