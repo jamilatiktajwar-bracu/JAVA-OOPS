@@ -302,7 +302,7 @@ if(detailMain){
 }
 const modalArt=$("modalArt");if(modalArt&&m.backdrop)modalArt.style.backgroundImage="linear-gradient(90deg,rgba(7,9,14,.08),rgba(7,9,14,.3)),url('"+String(m.backdrop).replace(/['\\\n\r]/g,"")+"')";const progress=Math.max(0,Math.min(100,Number(m.progress)||0)),resume=$("modalResumeProgress"),resumeLabel=$("modalResumeLabel"),resumeFill=$("modalResumeFill");resume.hidden=progress<=0;resumeLabel.hidden=progress<=0;resumeFill.style.width=progress+"%";resumeLabel.textContent=progress>0?progress+"% watched · Continue where you left off":"";$("modalPlay").textContent=progress>0?"▶ Continue preview":"▶ Enter story";$("modalPlay").onclick=()=>playMovie(m);const signals=$("modalSignals"),saveButton=$("modalSave");const syncSignals=()=>{const labels=[];if(m.original)labels.push("Storyspace premiere");if(state.list.has(m.id))labels.push("In My Universe");if(progress>0)labels.push(progress+"% watched");signals.replaceChildren();labels.forEach(label=>{const chip=document.createElement("span");chip.className="modal-signal";chip.textContent=label;signals.append(chip)})};const syncSave=()=>{const saved=state.list.has(m.id);saveButton.textContent=saved?"✓ In My Universe":"＋ My Universe";saveButton.setAttribute("aria-pressed",String(saved))};syncSignals();syncSave();saveButton.onclick=()=>{toggleList(m);syncSave();syncSignals()};const targetGenres=titleTokens(m.genre||m.genres);const similar=movies.filter(x=>x.id!==m.id).map(movie=>({movie,overlap:titleTokens(movie.genre||movie.genres).filter(g=>targetGenres.includes(g)).length})).sort((a,b)=>b.overlap-a.overlap||Number(b.movie.score||0)-Number(a.movie.score||0)).slice(0,6).map(x=>x.movie);renderRow("similarStoriesRow",similar);$("modalBackdrop").hidden=false;window.StoryspaceDetailsTabs?.reset();document.body.style.overflow="hidden";$("modalClose").focus()}
 window.StoryspaceQueueBridge={catalog:()=>movies,selected:()=>state.selected,openDetails,play:openPlayer,canOpen:kidsSafe};
-window.StoryspaceRecommendationBridge=Object.freeze({selected:()=>state.selected,explain:explainRecommendation});
+window.StoryspaceRecommendationBridge=Object.freeze({selected:()=>state.selected,explain:explainRecommendation,rank:scoreRecommendation});
 function explainRecommendation(m=state.selected){
   if(!m)return [];
   const p=personalized.preferences||{},reasons=[];
@@ -332,6 +332,33 @@ function explainRecommendation(m=state.selected){
   return reasons.slice(0,4);
 }
 
+function scoreRecommendation(m){
+  if(!m||m.demo||m.isDemo||!kidsSafe(m))return -1000;
+  const p=personalized.preferences||{},genres=titleTokens(m.genre||m.genres),moods=titleTokens(m.moods);
+  const values=list=>Array.isArray(list)?list.map(value=>String(value).toLowerCase()):[];
+  const genreHits=values(p.genres).filter(value=>genres.includes(value)).length;
+  const moodHits=values(p.moods).filter(value=>moods.includes(value)).length;
+  const languageHit=!!m.language&&values(p.languages).some(value=>String(m.language).toLowerCase().includes(value));
+  const savedGenres=new Set(movies.filter(item=>state.list.has(item.id)).flatMap(item=>titleTokens(item.genre||item.genres)));
+  const savedHit=genres.some(value=>savedGenres.has(value));
+  const history=Array.isArray(personalized.history)?personalized.history:[];
+  const historyIds=new Set(history.map(entry=>String(entry.id)));
+  const exploredGenres=new Set(history.flatMap(entry=>{
+    const watched=movies.find(item=>String(item.id)===String(entry.id)||String(item.apiId||"")===String(entry.id));
+    return watched?titleTokens(watched.genre||watched.genres):[];
+  }));
+  const exploredHit=genres.some(value=>exploredGenres.has(value));
+  const alreadySeen=historyIds.has(String(m.id))||historyIds.has(String(m.apiId||""));
+  const progress=Math.max(0,Math.min(100,Number(m.progress)||0));
+  const rating=Math.max(0,Math.min(10,Number(m.score||m.communityScore)||0));
+  let score=genreHits*12+moodHits*10+(languageHit?8:0)+(savedHit?6:0)+(exploredHit?4:0);
+  if(p.balance==="comfort")score+=(savedHit?8:0)+(exploredHit?5:0);
+  else if(p.balance==="explore")score+=alreadySeen?-12:14;
+  else score+=alreadySeen?-4:2;
+  if(progress>0&&progress<95)score+=18;
+  score+=rating*.45;
+  return score;
+}
 function closeDetails(){$("modalBackdrop").hidden=true;document.body.style.overflow="";state.selected=null;document.dispatchEvent(new CustomEvent("storyspace:details-closed"))}
 function playMovie(m){if(!kidsSafe(m)){showToast("This title is hidden in Kids Mode");return}closeDetails();showToast(`Preview mode · ${m.title}`)}
 function toggleList(m){if(state.list.has(m.id)){state.list.delete(m.id);delete savedAt[String(m.id)];showToast(`Removed ${m.title} from My Universe`)}else{state.list.add(m.id);savedAt[String(m.id)]=Date.now();showToast(`Saved ${m.title} to My Universe`)}storage.set("storyspace.savedAt",JSON.stringify(savedAt));persistList();refreshProfileWelcome();document.dispatchEvent(new CustomEvent("storyspace:interest-updated",{detail:{watchlist:[...state.list]}}));renderHome();if(state.view==="mylist")showView("mylist")}
