@@ -1,0 +1,66 @@
+/* Streaming player + catalogue touch ergonomics. */
+.player-backdrop{z-index:160;padding:clamp(10px,2.4vw,28px);padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));align-items:flex-start;overflow-y:auto}
+.player-panel{width:min(1120px,100%);max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;padding:clamp(16px,2.6vw,30px);border:1px solid #ffffff20;border-radius:18px;background:linear-gradient(145deg,#121c2b,#080e18 68%);box-shadow:0 30px 100px #000b}
+.player-panel>h2{font-size:clamp(22px,3vw,34px);letter-spacing:-.04em;margin:5px 48px 16px 0}
+.player-stage{position:relative;overflow:hidden;border:1px solid #ffffff1b;border-radius:12px;background:#03060b;box-shadow:0 18px 50px #0008;aspect-ratio:16/9;max-height:64vh}
+.player-stage video{display:block;width:100%;height:100%;max-height:64vh;object-fit:contain;background:#03060b}
+.player-gesture-feedback{pointer-events:none}
+.player-gesture-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;color:#aab9cb}
+.player-gesture-hint{font-size:11px;line-height:1.5;margin:0}
+.player-timeline{padding:10px 0 4px}
+.player-time-row{display:flex;justify-content:space-between;color:#b7c5d8;font-variant-numeric:tabular-nums;font-size:11px}
+.player-timeline input[type=range]{width:100%;accent-color:var(--ss-accent,#8af4e5);cursor:pointer}
+.player-tools,.player-speed-presets,.player-settings-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.player-tools{padding:12px 0;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.player-tools button,.player-speed-presets button,.player-settings-row button{min-height:38px;border:1px solid #ffffff22;border-radius:9px;background:#ffffff0a;color:#eaf4ff;padding:8px 11px;font-size:11px}
+.player-tools label,.player-settings-row label{display:flex;align-items:center;gap:7px;color:#c2d0e1;font-size:11px}
+.player-tools select,.player-settings-row select{min-height:36px;max-width:180px;border:1px solid #ffffff25;border-radius:8px;background:#101b2a;color:#f3f7fc;padding:6px 9px}
+.player-speed-presets{padding:12px 0}
+.player-speed-presets>span{font-size:11px;font-weight:800;color:#aebdce}
+.player-speed-presets button[aria-pressed=true]{background:#8af4e5;color:#07151a;border-color:#8af4e5;font-weight:850}
+.player-speed-saved-note{margin-right:auto;color:#8292a8;font-size:10px}
+.player-settings-row{padding:14px;border:1px solid #ffffff14;border-radius:12px;background:#ffffff05}
+.player-settings-row label{min-height:36px}
+.player-settings-row .player-volume-control{flex:1 1 160px}
+.player-volume-control input{width:min(180px,100%);accent-color:var(--ss-accent,#8af4e5)}
+.player-offline-status,.player-offline-library-status,.player-settings-note{flex-basis:100%;color:#8f9fb4;font-size:10px;line-height:1.5}
+#playerNotice{padding:11px 13px;border-left:2px solid #8af4e5;background:#8af4e50b;color:#bdcbdc;font-size:11px;line-height:1.6}
+.player-up-next{border:1px solid #ffffff20;border-radius:14px;background:#ffffff08;padding:14px}
+.player-up-next-actions{gap:8px;flex-wrap:wrap}
+.player-shortcut-guide{border:1px solid #ffffff18;border-radius:12px;padding:12px;background:#ffffff06;color:#bdc9d9;font-size:11px;line-height:1.7}
+.player-shortcut-guide kbd{padding:2px 5px;border:1px solid #ffffff2b;border-radius:5px;background:#ffffff0b;color:#fff}
+.player-recovery{border:1px solid #ffb17a55;background:#ff9e2612;border-radius:10px;padding:12px;color:#ffd2a5;font-size:12px}
+.player-panel :is(button,select,input):focus-visible{outline:2px solid var(--ss-accent,#8af4e5);outline-offset:3px}
+@media(hover:none),(pointer:coarse){
+ .content-area>.movie-section .movie-card .card-overlay{opacity:1;display:flex;align-items:flex-start;justify-content:flex-end;padding:7px;background:linear-gradient(180deg,#050a14b8 0%,#050a1430 31%,transparent 52%);pointer-events:none}
+ .content-area>.movie-section .movie-card .card-actions{display:flex;gap:5px;margin:0;pointer-events:auto}
+ .content-area>.movie-section .movie-card .mini-action{display:grid;place-items:center;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;font-size:12px;touch-action:manipulation}
+ .content-area>.movie-section .movie-card .mini-action:active{transform:scale(.92)}
+}
+@media(max-width:680px){
+ .player-backdrop{padding:0;align-items:stretch}
+ .player-panel{width:100%;max-height:100dvh;min-height:100dvh;border-radius:0;padding:calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));border-inline:0}
+ .player-stage{aspect-ratio:16/9;max-height:42dvh;border-radius:9px}
+ .player-stage video{max-height:42dvh}
+ .player-gesture-row{align-items:flex-start;flex-direction:column;gap:6px}
+ .player-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .player-tools>*{min-width:0}.player-tools button{width:100%;padding-inline:7px}
+ .player-tools label{justify-content:space-between;min-width:0}.player-tools select{max-width:110px;min-width:0}
+ .player-settings-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}
+ .player-settings-row label{display:grid;align-content:start;gap:5px;min-width:0}
+ .player-settings-row select{max-width:none;width:100%;min-width:0}
+ .player-settings-row .player-volume-control{grid-column:1/-1;display:flex}
+ .player-settings-row .player-volume-control input{flex:1}
+ .player-settings-row .player-offline-status,.player-settings-row .player-offline-library-status,.player-settings-row .player-settings-note{grid-column:1/-1}
+ .player-speed-presets{gap:6px}.player-speed-presets button{flex:1 1 52px;padding-inline:6px}
+ .player-speed-saved-note{flex-basis:100%;margin:0}
+ .player-panel .modal-close{position:sticky;top:0;float:right;z-index:5}
+}
+@media(max-width:390px){
+ .content-area>.movie-section .movie-card .mini-action{width:29px;height:29px;min-width:29px;font-size:11px}
+ .content-area>.movie-section .movie-card .card-actions{gap:4px}
+ .player-tools{grid-template-columns:1fr 1fr}
+ .player-settings-row{grid-template-columns:1fr}
+ .player-settings-row .player-volume-control,.player-settings-row .player-offline-status,.player-settings-row .player-offline-library-status,.player-settings-row .player-settings-note{grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){.player-panel *,.content-area>.movie-section .movie-card .mini-action{transition:none!important}}
