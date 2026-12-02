@@ -339,7 +339,7 @@ function legacyShowView(view){state.view=view;document.dispatchEvent(new CustomE
 let browseSourceItems=[];
 function renderGrid(items){
   browseSourceItems=visibleCatalog(items);
-  const genreControl=$("browseGenre"),sortControl=$("browseSort"),typeControl=$("browseType"),ratingControl=$("browseRating"),yearControl=$("browseYear"),languageControl=$("browseLanguage");
+  const genreControl=$("browseGenre"),sortControl=$("browseSort"),typeControl=$("browseType"),ratingControl=$("browseRating"),yearControl=$("browseYear"),languageControl=$("browseLanguage"),collectionControl=$("browseCollection");
   const previousGenre=genreControl?.value||"all",previousYear=yearControl?.value||"all",previousLanguage=languageControl?.value||"all";
   if(genreControl){
     const available=[...new Set(browseSourceItems.flatMap(m=>titleTokens(m.genre||m.genres)))].filter(Boolean).sort();
@@ -349,12 +349,12 @@ function renderGrid(items){
   }
   if(yearControl){const years=[...new Set(browseSourceItems.map(m=>Number(m.year||m.releaseYear)).filter(y=>y>0))].sort((a,b)=>b-a);const options=[["all","Any year"],...years.map(y=>[String(y),String(y)])];yearControl.replaceChildren(...options.map(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;return o}));yearControl.value=options.some(([v])=>v===previousYear)?previousYear:"all"}
   if(languageControl){const languages=[...new Set(browseSourceItems.map(m=>String(m.language||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));const options=[["all","All languages"],...languages.map(language=>[language,language])];languageControl.replaceChildren(...options.map(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;return o}));languageControl.value=options.some(([v])=>v===previousLanguage)?previousLanguage:"all"}
-  let visible=browseSourceItems.filter(m=>(!genreControl||genreControl.value==="all"||titleTokens(m.genre||m.genres).includes(genreControl.value))&&(!typeControl||typeControl.value==="all"||String(m.type||m.format||"").toLowerCase().includes(typeControl.value))&&(!ratingControl||ratingControl.value==="all"||String(m.rating||m.ageRating||"").toLowerCase()===ratingControl.value.toLowerCase())&&(!yearControl||yearControl.value==="all"||String(m.year||m.releaseYear||"")===yearControl.value)&&(!languageControl||languageControl.value==="all"||String(m.language||"").toLowerCase()===languageControl.value.toLowerCase()));
+  let visible=browseSourceItems.filter(m=>(!genreControl||genreControl.value==="all"||titleTokens(m.genre||m.genres).includes(genreControl.value))&&(!typeControl||typeControl.value==="all"||String(m.type||m.format||"").toLowerCase().includes(typeControl.value))&&(!ratingControl||ratingControl.value==="all"||String(m.rating||m.ageRating||"").toLowerCase()===ratingControl.value.toLowerCase())&&(!yearControl||yearControl.value==="all"||String(m.year||m.releaseYear||"")===yearControl.value)&&(!languageControl||languageControl.value==="all"||String(m.language||"").toLowerCase()===languageControl.value.toLowerCase())&&(!collectionControl||collectionControl.value==="all"||(collectionControl.value==="original"?!!m.original:!m.original)));
   const sort=sortControl?.value||"recommended";
   if(sort==="rating")visible.sort((a,b)=>Number(b.score||b.communityScore||0)-Number(a.score||a.communityScore||0));
   else if(sort==="newest")visible.sort((a,b)=>Number(b.year||b.releaseYear||0)-Number(a.year||a.releaseYear||0));
   else if(sort==="title")visible.sort((a,b)=>String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")));
-  else visible=ranked(visible);
+  else if(sort==="runtimeAsc"||sort==="runtimeDesc"){const minutes=m=>{const value=String(m.duration||"");const hours=Number(value.match(/(\d+)\s*h/i)?.[1]||0),mins=Number(value.match(/(\d+)\s*m/i)?.[1]||0);return hours*60+mins||99999};visible.sort((a,b)=>sort==="runtimeAsc"?minutes(a)-minutes(b):minutes(b)-minutes(a))}\n  else visible=ranked(visible);
   const genreRail=$("browseGenreRail"),genreTotal=$("browseGenreTotal");
   if(genreRail){
     const counts=new Map();
@@ -1465,9 +1465,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     }finally{submit.disabled=false}
   });
 
-  const genre=$el("browseGenre"),sort=$el("browseSort"),type=$el("browseType"),rating=$el("browseRating"),year=$el("browseYear"),language=$el("browseLanguage");
-  [genre,sort,type,rating,year,language].forEach(control=>control?.addEventListener("change",()=>renderGrid(browseSourceItems)));
-  $el("resetBrowseFilters")?.addEventListener("click",()=>{[genre,type,rating,year,language].forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended";renderGrid(browseSourceItems)});
+  const genre=$el("browseGenre"),sort=$el("browseSort"),type=$el("browseType"),rating=$el("browseRating"),year=$el("browseYear"),language=$el("browseLanguage"),collection=$el("browseCollection");
+  [genre,sort,type,rating,year,language,collection].forEach(control=>control?.addEventListener("change",()=>renderGrid(browseSourceItems)));
+  $el("resetBrowseFilters")?.addEventListener("click",()=>{[genre,type,rating,year,language,collection].forEach(control=>{if(control)control.value="all"});if(sort)sort.value="recommended";renderGrid(browseSourceItems)});
 
   // Keyboard-first desktop navigation; never steal keystrokes from forms or dialogs.
   const isEditing=target=>target instanceof HTMLElement&&(
