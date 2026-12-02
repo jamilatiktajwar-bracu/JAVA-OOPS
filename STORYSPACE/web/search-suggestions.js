@@ -58,7 +58,7 @@
       });
       if (item.demo) score -= 15;
       return { item, title, score, meta: [item.year || item.releaseYear, item.genre || item.genres, item.type || item.format].filter(Boolean).join(" · ") };
-    }).filter(Boolean).sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, 6);
+    }).filter(Boolean).sort((a, b) => b.score - a.score || (Number(window.StoryspaceRecommendationBridge?.rank?.(b.item)) || 0) - (Number(window.StoryspaceRecommendationBridge?.rank?.(a.item)) || 0) || a.title.localeCompare(b.title)).slice(0, 6);
   }
   function historyIsOpen() {
     const history = document.getElementById("searchHistoryPanel");
