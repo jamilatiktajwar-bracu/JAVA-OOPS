@@ -25,3 +25,6 @@ assert.match(navSourceForMultiTouch,/event\.touches\?\.length !== 1[\s\S]*?swipe
 assert.match(navSourceForMultiTouch,/event\.changedTouches\?\.length !== 1 \|\| \(event\.touches\?\.length \|\| 0\) !== 0[\s\S]*?swipeStart = null/,"multi-touch end must cancel swipe navigation");
 console.log("Multi-touch navigation safety assertions passed.");
 assert.match(navSourceForMultiTouch,/touchmove[\\s\\S]*?shouldCancelSwipe\\(dx, dy\\)[\\s\\S]*?swipeStart = null/,"vertical scrolling must use the tested cancellation rule");
+
+assert.match(navSourceForMultiTouch,/if \(profileButton\?\.getAttribute\("aria-current"\) === "page"\)[\s\S]*?setActive\(currentView\);[\s\S]*?syncSearchState\(\)/,"closing the profile menu outside must restore the underlying active navigation view");
+console.log("Profile navigation state regression assertion passed.");

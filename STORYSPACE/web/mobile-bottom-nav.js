@@ -197,6 +197,11 @@
     if (!event.target.closest(".profile-wrap") && !event.target.closest('[data-mobile-action="profile"]')) {
       profileButton?.setAttribute("aria-pressed", "false");
       profileButton?.setAttribute("aria-expanded", "false");
+      // Closing the menu must also clear its active-page indication without losing the current tab.
+      if (profileButton?.getAttribute("aria-current") === "page") {
+        setActive(currentView);
+        syncSearchState();
+      }
     }
   });
 
