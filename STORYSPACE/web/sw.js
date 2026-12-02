@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "storyspace-";
-const SHELL_CACHE = "storyspace-shell-v275";
+const SHELL_CACHE = "storyspace-shell-v276";
 const RUNTIME_CACHE = "storyspace-runtime-v3";
 const OFFLINE_MEDIA_CACHE = "storyspace-offline-media-v1";
 const SHELL = [
