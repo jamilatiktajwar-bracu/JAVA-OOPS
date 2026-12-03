@@ -125,6 +125,10 @@ jobs:
           node --check STORYSPACE/web/player-offline-smoke.js
           node --check STORYSPACE/web/native-bridge.js
           node --check STORYSPACE/web/sw.js
+          node --check STORYSPACE/web/display-preferences-core.js
+          node --check STORYSPACE/web/display-preferences-controller.js
+          node --check STORYSPACE/web/display-preferences-smoke.js
+          node STORYSPACE/web/display-preferences-smoke.js
           node --check STORYSPACE/web/sw-smoke.js
           node --check STORYSPACE/web/player-next.js
           node --check STORYSPACE/web/player-mini.js
