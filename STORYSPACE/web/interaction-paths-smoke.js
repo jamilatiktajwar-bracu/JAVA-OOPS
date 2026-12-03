@@ -10,8 +10,8 @@ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 
 const slash=String.fromCharCode(92),quote=String.fromCharCode(34);
-assert.ok(app.includes("replace(/"+slash+"p{M}/gu,"+quote+quote+")"),"Browse and Search must strip combining marks without discarding Unicode letters");
-assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"Browse and Search must preserve letters and digits from non-Latin scripts");
+assert.ok(app.includes("replace(/("+slash+"p{Script=Latin})"+slash+"p{M}+/gu,"+quote+"$1"+quote+")"),"search should strip accent marks attached to Latin letters only");
+assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{M}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"search should preserve Bengali and other scripts combining marks");
 const helper=app.match(/function discoveryQueryFor\(key,value\)\{[^\n]+\}/);
 assert.ok(helper,"multi-word browse navigation must use the shared query-token helper");
 const helperContext={};
