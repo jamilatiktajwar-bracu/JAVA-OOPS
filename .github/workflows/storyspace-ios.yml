@@ -2,6 +2,12 @@ name: Storyspace iOS Simulator Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'STORYSPACE/web/**'
+      - 'STORYSPACE/platforms/mobile/**'
+      - '.github/workflows/storyspace-ios.yml'
   pull_request:
     paths:
       - 'STORYSPACE/web/**'
