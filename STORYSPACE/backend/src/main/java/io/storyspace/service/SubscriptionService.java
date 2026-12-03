@@ -40,7 +40,11 @@ public class SubscriptionService {
         String plan=key==null?"FREE":key.trim().toUpperCase();
         if(!List.of("FREE","PLUS").contains(plan)) throw new IllegalArgumentException("Unknown plan.");
         if("PLUS".equals(plan)) throw new IllegalStateException("Paid plans can only be activated after a verified payment-provider webhook.");
-        repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE").ifPresent(Subscription::cancel);
+        var active=repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE");
+        if(active.isPresent()&&"PLUS".equals(active.get().getPlanKey())) {
+            active.get().cancel(); repo.save(active.get()); return current(account);
+        }
+        active.ifPresent(Subscription::cancel);
         repo.save(new Subscription(account,"FREE",null));
         return current(account);
     }
@@ -64,11 +68,18 @@ public class SubscriptionService {
             active.get().renew(now,paymentAt); repo.save(active.get());
         } else {
             active.ifPresent(Subscription::cancel);
-            Subscription created=new Subscription(account,"PLUS",now.plus(30,ChronoUnit.DAYS)); created.recordPayment(paymentAt); repo.save(created);
+            Subscription created=new Subscription(account,"PLUS",now.plus(30,ChronoUnit.DAYS));
+            created.recordPayment(paymentAt); repo.save(created);
         }
         return current(account);
     }
-    @Transactional\n    public void revokeVerifiedRefund(Account account,Instant paymentAt){\n        repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE")\n                .filter(s->s.getLastPaymentAt()!=null&&s.getLastPaymentAt().equals(paymentAt))\n                .ifPresent(s->{s.revokeForRefund();repo.save(s);});\n    }\n    public boolean hasPaidAccess(Account account){
+    @Transactional
+    public void revokeVerifiedRefund(Account account,Instant paymentAt){
+        repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE")
+                .filter(s->s.getLastPaymentAt()!=null&&s.getLastPaymentAt().equals(paymentAt))
+                .ifPresent(s->{s.revokeForRefund();repo.save(s);});
+    }
+    public boolean hasPaidAccess(Account account){
         return repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE")
                 .filter(s->"PLUS".equals(s.getPlanKey())&&s.getEndsAt()!=null&&s.getEndsAt().isAfter(Instant.now()))
                 .isPresent();
