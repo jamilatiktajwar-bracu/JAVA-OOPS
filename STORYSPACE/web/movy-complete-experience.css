@@ -217,3 +217,5 @@ footer{color:#a7a9b0}
 @media(prefers-reduced-motion:reduce){
  #hero *, .content-area .movie-card{transition:none!important;animation:none!important}
 }
+
+/* Release marker: unified streaming interface v1. */
