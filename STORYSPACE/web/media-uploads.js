@@ -460,7 +460,7 @@
   function openHub(){
     $("mediaHubBackdrop").hidden=false;document.body.style.overflow="hidden";
     const cfg=readConfig();$("mediaServerRoot").value=cfg.root||"";$("mediaUploadToken").value=cfg.uploadToken||"";
-    $("mediaAdminToken").value=sessionStorage.getItem("storyspace.mediaAdmin")||"";
+    $("mediaAdminToken").value=safeSessionGet("storyspace.mediaAdmin");
     renderQueue();refreshCommunityCatalog();checkServerHealth();
   }
   function closeHub(){const backdrop=$("mediaHubBackdrop");if(!backdrop||backdrop.hidden)return;backdrop.hidden=true;document.body.style.overflow="";$("openMediaHub")?.focus()}
