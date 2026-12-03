@@ -15,8 +15,8 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
@@ -26,6 +26,22 @@ class DatabaseMigrationTest {
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
                 Integer.class, "user_library", column)).isEqualTo(1);
         }
+    }
+
+    @Test
+    void licensedMediaAssetsKeepRightsAndIngestMetadataPrivate() {
+        for (String column : new String[]{"provider_key", "storage_object_key", "manifest_object_key",
+                "rights_holder", "agreement_reference", "territories", "rights_verified",
+                "ingest_verified", "asset_status", "rights_start", "rights_end"}) {
+            assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+                Integer.class, "media_assets", column)).isEqualTo(1);
+        }
+        assertThat(jdbc.queryForList(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            String.class, "media_assets"))
+            .extracting(String::toLowerCase)
+            .contains("fk_media_assets_title", "ck_media_assets_status", "ck_media_assets_rights_window");
     }
 
     @Test
