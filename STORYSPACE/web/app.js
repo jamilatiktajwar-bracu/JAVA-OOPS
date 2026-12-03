@@ -1083,6 +1083,55 @@ async function syncAccount(){
 window.StoryspaceSyncBridge=Object.freeze({sync:()=>syncAccount(),pending:()=>Object.keys(readLibraryOps()).length,isSignedIn:()=>!!personalized.token,lastSuccess:()=>Number(storage.get(successfulSyncKey()))||0});
 
 function refreshProfileWelcome(){const welcome=$("welcomeLine");if(!welcome)return;const name=activeLocalProfile?.name||"Explorer",hour=new Date().getHours(),greeting=hour<5?"Still exploring, ":hour<12?"Good morning, ":hour<18?"Good afternoon, ":"Good evening, ";const history=personalized.history||[],saved=state.list?.size||0,resume=Object.keys(resumePoints||{}).length,genres=(personalized.preferences?.genres||[]).slice(0,2);let subtitle=resume?resume+(resume===1?" story":" stories")+" ready to resume":saved?saved+" saved in My Universe":genres.length?"Your mix is tuned for "+genres.join(" and "):history.length?"Your discovery is learning your taste":"Choose a feeling. Find a world.";if(activeLocalProfile?.kidsMode)subtitle="A kid-safe universe is ready to explore";const span=welcome.querySelector("span"),small=welcome.querySelector("small");if(span)span.textContent=greeting+name+".";if(small)small.textContent=subtitle}
+$("adminMediaSourceFile").addEventListener("change",()=>{
+  const file=$("adminMediaSourceFile").files?.[0];
+  $("adminMediaUpload").disabled=!file||!$("adminMediaTitle").value;
+});
+$("adminMediaUpload").addEventListener("click",async()=>{
+  const titleId=$("adminMediaTitle").value,file=$("adminMediaSourceFile").files?.[0];
+  if(!titleId||!file){$("adminMediaStatus").textContent="Select a title and a source video first.";return;}
+  const button=$("adminMediaUpload");button.disabled=true;
+  $("adminMediaStatus").textContent="Requesting a short-lived private upload session…";
+  try{
+    const session=await api("/admin/media/titles/"+encodeURIComponent(titleId)+"/upload-session",{
+      method:"POST",body:{fileName:file.name,contentType:file.type,sizeBytes:file.size}
+    });
+    const target=new URL(session.uploadUrl);
+    if(target.protocol!=="https:")throw new Error("The provider returned a non-HTTPS upload target.");
+    $("adminMediaStatus").textContent="Uploading source to private provider storage…";
+    const response=await fetch(target.href,{
+      method:session.method||"PUT",
+      headers:session.headers||{},
+      body:file,
+      credentials:"omit",
+      mode:"cors",
+      cache:"no-store"
+    });
+    if(!response.ok)throw new Error("Private upload failed ("+response.status+"). Check provider CORS and upload grant.");
+    $("adminMediaVerifyIngest").disabled=false;
+    $("adminMediaStatus").textContent="Source upload completed. Ask the provider to verify ingest and the generated HLS/DASH manifest.";
+  }catch(error){
+    $("adminMediaStatus").textContent=error.message||"Upload could not be completed.";
+    button.disabled=false;
+  }
+});
+$("adminMediaVerifyIngest").addEventListener("click",async()=>{
+  const titleId=$("adminMediaTitle").value;if(!titleId)return;
+  const button=$("adminMediaVerifyIngest");button.disabled=true;
+  $("adminMediaStatus").textContent="Checking provider ingest, manifest, checksum and duration…";
+  try{
+    const result=await api("/admin/media/titles/"+encodeURIComponent(titleId)+"/verify-ingest",{method:"POST"});
+    if(result.status==="INGEST_PENDING"){
+      $("adminMediaStatus").textContent=result.message||"Provider is still processing the source.";
+      button.disabled=false;return;
+    }
+    $("adminMediaStatus").textContent="Provider verified ingest · "+result.status+". Playback still requires an active rights window and delivery provider.";
+    await refreshAdminCms();
+  }catch(error){
+    $("adminMediaStatus").textContent=error.message;
+    button.disabled=false;
+  }
+});
 function updateAccountUI(){
   const acc=personalized.account,profile=activeLocalProfile;
   const avatarValue=PROFILE_AVATARS.includes(profile?.avatar)?profile.avatar:"✨";
@@ -1225,6 +1274,9 @@ function localDateTime(value){
 function resetAdminMediaEditor(){
   const form=$("adminMediaAssetForm");form.reset();
   $("adminMediaRevoke").disabled=true;
+  $("adminMediaUpload").disabled=true;
+  $("adminMediaVerifyIngest").disabled=true;
+  $("adminMediaSourceFile").value="";
   $("adminMediaStatus").textContent="No media-rights record is loaded for this title.";
 }
 async function loadAdminMediaAsset(){
@@ -1234,17 +1286,19 @@ async function loadAdminMediaAsset(){
   try{
     const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId));
     const form=$("adminMediaAssetForm");
-    for(const key of ["providerKey","storageObjectKey","manifestObjectKey","contentType","rightsHolder","agreementReference","territories","status"]){
+    for(const key of ["providerKey","storageObjectKey","manifestObjectKey","contentType","rightsHolder","agreementReference","territories"]){
       const field=form.elements.namedItem(key);if(field)field.value=asset[key]??"";
     }
     form.elements.namedItem("rightsStart").value=localDateTime(asset.rightsStart);
     form.elements.namedItem("rightsEnd").value=localDateTime(asset.rightsEnd);
     form.elements.namedItem("rightsVerified").checked=Boolean(asset.rightsVerified);
-    form.elements.namedItem("ingestVerified").checked=Boolean(asset.ingestVerified);
-    $("adminMediaRevoke").disabled=asset.status==="REVOKED";
-    $("adminMediaStatus").textContent="Loaded "+asset.status+" asset · rights "+(asset.rightsVerified?"verified by administrator":"not verified");
+    const revoked=asset.status==="REVOKED";
+    $("adminMediaRevoke").disabled=revoked;
+    $("adminMediaVerifyIngest").disabled=revoked||asset.ingestVerified;
+    $("adminMediaUpload").disabled=revoked;
+    $("adminMediaStatus").textContent="Loaded "+asset.status+" · rights "+(asset.rightsVerified?"verified":"not verified")+" · ingest "+(asset.ingestVerified?"provider verified":"pending");
   }catch(error){
-    $("adminMediaStatus").textContent=error.status===404?"No asset exists for this title yet. Register it below.":error.message;
+    $("adminMediaStatus").textContent=error.status===404?"No media asset exists for this title yet. Save its rights metadata first.":error.message;
   }
 }
 async function refreshAdminCms(){
@@ -1587,9 +1641,9 @@ $("adminMediaAssetForm").addEventListener("submit",async event=>{
  let start,end;
  try{start=new Date(d.get("rightsStart")).toISOString();end=d.get("rightsEnd")?new Date(d.get("rightsEnd")).toISOString():null;}
  catch{$("adminMediaStatus").textContent="Enter a valid license date window.";return;}
- const body={providerKey:d.get("providerKey"),storageObjectKey:d.get("storageObjectKey"),manifestObjectKey:d.get("manifestObjectKey"),contentType:d.get("contentType"),rightsHolder:d.get("rightsHolder"),agreementReference:d.get("agreementReference"),territories:d.get("territories"),rightsStart:start,rightsEnd:end,rightsVerified:d.get("rightsVerified")==="on",ingestVerified:d.get("ingestVerified")==="on",status:d.get("status")};
+ const body={providerKey:d.get("providerKey"),storageObjectKey:d.get("storageObjectKey"),manifestObjectKey:d.get("manifestObjectKey"),contentType:d.get("contentType"),rightsHolder:d.get("rightsHolder"),agreementReference:d.get("agreementReference"),territories:d.get("territories"),rightsStart:start,rightsEnd:end,rightsVerified:d.get("rightsVerified")==="on"};
  $("adminMediaStatus").textContent="Saving private media and rights metadata…";
- try{const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId),{method:"PUT",body});$("adminMediaStatus").textContent="Saved "+asset.status+" metadata. Playback still requires a configured ingest and delivery provider."; $("adminMediaRevoke").disabled=asset.status==="REVOKED";await refreshAdminCms();}
+ try{const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId),{method:"PUT",body});$("adminMediaStatus").textContent="Saved rights metadata. Upload and transcoding verification must be completed by the connected provider."; $("adminMediaRevoke").disabled=asset.status==="REVOKED";await refreshAdminCms();}
  catch(error){$("adminMediaStatus").textContent=error.message;}
 });
 $("adminMediaRevoke").addEventListener("click",async()=>{
