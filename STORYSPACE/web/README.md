@@ -26,7 +26,7 @@ If the backend is running, the app can register/sign in, sync account preference
 - Storyspace is a working name, not trademark-cleared. Brand and design clearance is not represented as completed.
 
 ## Configure the API endpoint
-The client reads the API base URL in this order: window.STORYSPACE_API_ROOT (set by an approved external bootstrap script), the storyspace-api-root meta tag in index.html, then the development default. Leave the meta tag empty for local web development. Set it to /api for a same-origin deployment, or to the absolute HTTPS API base URL for a separately hosted backend/Capacitor app. Do not put API secrets in client-side configuration.
+The client resolves its API root in this order: window.STORYSPACE_API_ROOT, the storyspace-api-root meta tag, then a host-aware default. Local development uses http://localhost:8080/api; the combined Render website uses same-origin /api; GitHub Pages requires the HTTPS STORYSPACE_API_ROOT Actions variable because a static Pages host cannot run the backend. Android/iOS/desktop builds use that same variable. API configuration is public and must never contain credentials or secrets.
 
 
 ## Upgrade batch: local profiles, advanced filters, player UX
