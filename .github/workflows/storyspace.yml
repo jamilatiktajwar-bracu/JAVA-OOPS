@@ -120,6 +120,8 @@ jobs:
           node --check STORYSPACE/web/browse-layout.js
           node --check STORYSPACE/web/browse-layout-smoke.js
           node --check STORYSPACE/web/media-uploads.js
+          node --check STORYSPACE/web/media-uploads-smoke.js
+          node STORYSPACE/web/media-uploads-smoke.js
           node --check STORYSPACE/web/enhancements.js
           node --check STORYSPACE/web/cinematic.js
           node --check STORYSPACE/web/player-gestures.js
