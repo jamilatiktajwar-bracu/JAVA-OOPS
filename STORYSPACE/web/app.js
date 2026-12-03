@@ -1763,7 +1763,7 @@ async function playCatalogEpisode(title,episode,episodes,index){
   if(!video.canPlayType(type))throw new Error(type==="application/dash+xml"?"This browser needs a DASH playback engine; native DASH playback is unavailable.":"This browser cannot play HLS streams natively.");
   activeBreakSeconds=0;activePlayerTitle=title;activeEpisodeContext={title,episodes,index};
   window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();lastProgressPersistAt=0;lastProgressSyncAt=0;lastRemoteProgress=Number(title.progress)||0;
-  closeDetails();closePreferences();$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";
+  closeDetails();closePreferences();document.dispatchEvent(new CustomEvent("storyspace:player-before-open"));$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";document.dispatchEvent(new CustomEvent("storyspace:player-opened"));
   const number=Number(episode.episodeNumber||episode.number||index+1),season=Number(episode.seasonNumber||episode.season||1);
   $("playerTitle").textContent=(title.title||title.name||"Series")+" · S"+String(season).padStart(2,"0")+" E"+String(number).padStart(2,"0")+" · "+String(episode.name||episode.title||"Episode");
   $("playerNotice").textContent="Authorized episode stream. Access and playback rights were verified by StorySpace.";
@@ -1781,7 +1781,7 @@ async function openPlayer(m){
   activeBreakSeconds=0;
   const request=++playerLoadId;
   activeEpisodeContext=null;$("playerEpisodeNavigation").hidden=true;activePlayerTitle=m;window.StoryspacePlayerNext?.setContext(m,movies,next=>playMovie(next));lastProgressPersistAt=0;lastProgressSyncAt=0;lastRemoteProgress=Number(m.progress)||0;
-  closeDetails();$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";
+  closeDetails();document.dispatchEvent(new CustomEvent("storyspace:player-before-open"));$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";document.dispatchEvent(new CustomEvent("storyspace:player-opened"));
   $("playerTitle").textContent=m.title||m.name||"Preview";
   const sourceBadge=$("playerSourceBadge"),sourceLabel=$("playerSourceLabel"),sourceDetail=$("playerSourceDetail");
   const setPlayerSource=(label,detail)=>{if(sourceBadge){sourceBadge.dataset.source=label.toLowerCase().replace(/[^a-z0-9]+/g,"-");sourceLabel.textContent=label;sourceDetail.textContent=detail}};
@@ -1835,7 +1835,7 @@ async function openPlayer(m){
   video.load();
   try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start the sample."}
 }
-function closePlayer(){activeEpisodeContext=null;$('playerEpisodeNavigation').hidden=true;window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();persistPlayerProgress(true);$("playerSeek").disabled=true;$("playerSeek").value="0";$("playerCurrentTime").textContent="0:00";$("playerDuration").textContent="0:00";playerLoadId++;$("playerRestart").disabled=true;["skipBack","skipForward","playerPip"].forEach(id=>{const control=$(id);if(control)control.disabled=true});const v=$("previewVideo");v.pause();v.onerror=null;setPlayerRecovery("");v.removeAttribute("src");v.load();$("playerBackdrop").hidden=true;document.body.style.overflow="";activePlayerTitle=null}
+function closePlayer(){activeEpisodeContext=null;$('playerEpisodeNavigation').hidden=true;window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();persistPlayerProgress(true);$("playerSeek").disabled=true;$("playerSeek").value="0";$("playerCurrentTime").textContent="0:00";$("playerDuration").textContent="0:00";playerLoadId++;$("playerRestart").disabled=true;["skipBack","skipForward","playerPip"].forEach(id=>{const control=$(id);if(control)control.disabled=true});const v=$("previewVideo");v.pause();v.onerror=null;setPlayerRecovery("");v.removeAttribute("src");v.load();$("playerBackdrop").hidden=true;document.body.style.overflow="";activePlayerTitle=null;document.dispatchEvent(new CustomEvent("storyspace:player-closed"))}
 function playMovie(m){if(!kidsSafe(m)){showToast("This title is hidden by the Kids Mode age guide");return}recordInterest(m,"play");closeDetails();closePreferences();openPlayer(m)}
 $("subscriptionAction").onclick=()=>{setProfileMenuOpen(false);openMembership()};$("subscriptionClose").onclick=closeMembership;$("subscriptionBackdrop").onclick=e=>{if(e.target===$("subscriptionBackdrop"))closeMembership()};$("cancelSubscription").onclick=cancelMembership;
 $("adminAction").onclick=()=>{setProfileMenuOpen(false);openAdmin()};$("adminClose").onclick=closeAdmin;$("adminBackdrop").onclick=e=>{if(e.target===$("adminBackdrop"))closeAdmin()};
