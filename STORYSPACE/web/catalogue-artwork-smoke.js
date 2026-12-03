@@ -16,5 +16,5 @@ assert.match(app,/const art=m=>m\.demo\?safeAssetUrl\(m\.poster\|\|m\.posterUrl\
 assert.match(app,/m\.demo\?\(safeMediaUrl\(m\.backdrop\)\|\|safeMediaUrl\(m\.poster\)\):catalogueArtwork\(m,true\)/,"homepage hero must use original landscape artwork");
 for(const title of ["The Glass Meridian","Emberline","The Quiet Engine","North of Tomorrow","Velvet Static","The Orchard Below","Blackwater Signal","Paper Kingdom","After the Last Train","City of Small Suns","Wild Meridian","The Memory Arcade","Sunday Astronauts","Red Signal","A Map of Rain","The Last Frequency"])assert.ok(app.includes(title),"web catalogue must include "+title);
 assert.equal((seed.match(/existsBySlug\("/g)||[]).length>=16,true,"backend seeds must add the expanded catalogue idempotently");
-assert.doesNotMatch(seed,/images\\.unsplash\\.com/,"server catalogue must not seed generic placeholder photography");
+assert.doesNotMatch(seed,/images\.unsplash\.com/,"server catalogue must not seed generic placeholder photography");
 console.log("StorySpace catalogue artwork checks passed: unique genre-themed posters, cinematic backdrops and 16 idempotent server catalogue entries.");
