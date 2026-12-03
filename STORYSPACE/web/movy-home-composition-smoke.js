@@ -21,4 +21,7 @@ assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection"
 assert.match(css,/#topSection \.movie-card \.ss-top-rank/,"Top 10 must show visible rank numerals");
 console.log("StorySpace streaming homepage parity checks passed: real catalogue rails, Top 10 ranking, backdrop validation and genre discovery.");
 
-assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection"/,"homepage must follow a featured-to-ranked-to-fresh streaming discovery sequence");\nassert.match(html,/homepage-streaming-composition\\.css/,"homepage composition stylesheet must be linked");\nassert.match(fs.readFileSync(path.join(root,"sw.js"),"utf8"),/homepage-streaming-composition\\.css/,"homepage composition stylesheet must be in the offline shell");\nconsole.log("StorySpace streaming homepage composition order and offline asset checks passed.");\n
+assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection"/,"homepage must follow a featured-to-ranked-to-fresh streaming discovery sequence");
+assert.match(html,/homepage-streaming-composition\.css/,"homepage composition stylesheet must be linked");
+assert.match(fs.readFileSync(path.join(root,"sw.js"),"utf8"),/homepage-streaming-composition\.css/,"homepage composition stylesheet must be in the offline shell");
+console.log("StorySpace streaming homepage composition order and offline asset checks passed.");
