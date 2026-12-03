@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");
 const seed=fs.readFileSync(path.join(__dirname,"../backend/src/main/java/io/storyspace/config/SeedData.java"),"utf8");
-const start=app.indexOf("function catalogueArtwork("),end=app.indexOf("\\nconst art=",start);
+const start=app.indexOf("function catalogueArtwork("),end=app.indexOf("\nconst art=",start);
 assert.ok(start>=0&&end>start,"original artwork renderer must exist");
 const render=vm.runInNewContext(app.slice(start,end)+";catalogueArtwork",{encodeURIComponent});
 const poster=render({title:"The Glass Meridian",genre:"Mystery"},false);
