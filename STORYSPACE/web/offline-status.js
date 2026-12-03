@@ -26,7 +26,7 @@ function networkSummary(info={}){
 }
 function model(online,pending,signedIn,lastSuccess=0,failed=false,network={},backend={configured:true,available:null,message:""}){
   const count=Math.max(0,Number(pending)||0),summary=networkSummary(network);
-  const configured=backend?.configured!==false,available=backend?.available===true;
+  const configured=backend?.configured!==false,available=backend?.available===true?true:backend?.available===false?false:null;
   const serviceUnavailable=!configured||backend?.available===false;
   const visible=!online||count>0||serviceUnavailable;
   let title=online?"Connection restored":"Offline mode",message="";
