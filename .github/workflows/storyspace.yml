@@ -32,6 +32,8 @@ jobs:
           node --check STORYSPACE/web/admin-payment-reconciliation-smoke.js
           node STORYSPACE/web/admin-payment-reconciliation-smoke.js
           node --check STORYSPACE/web/streaming-home-experience.js
+          node --check STORYSPACE/web/movy-home-composition.js
+          node STORYSPACE/web/movy-home-composition-smoke.js
           node --check STORYSPACE/web/movy-home-experience-smoke.js
           node STORYSPACE/web/movy-home-experience-smoke.js
           node --check STORYSPACE/web/footer-pages.js
