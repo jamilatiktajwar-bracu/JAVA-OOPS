@@ -39,16 +39,17 @@ Example request body (the object keys below are examples only):
   "rightsStart": "2026-01-01T00:00:00Z",
   "rightsEnd": "2027-01-01T00:00:00Z",
   "rightsVerified": false,
+  "ingestVerified": false,
   "status": "INGEST_PENDING"
 }
 ```
 
-Storage references must be private object keys, not URLs or file-system paths. Territory values are comma-separated ISO alpha-2 country codes. Only HLS and DASH manifest content types are accepted. A record cannot be set to `READY` until an administrator explicitly sets `rightsVerified=true`; that flag records an operator assertion and does not itself validate a contract.
+Storage references must be private object keys, not URLs or file-system paths. Territory values are comma-separated ISO alpha-2 country codes. Only HLS and DASH manifest content types are accepted. A record cannot be set to `READY` until an administrator explicitly sets both `rightsVerified=true` and `ingestVerified=true`. These flags are operator assertions; they do not automatically validate a contract, confirm that a file exists, or run quality checks.
 
 Current asset states are:
 
 - `INGEST_PENDING` — uploaded/registered, but not approved for playback.
-- `READY` — rights are declared verified and the asset is ready for a delivery adapter.
+- `READY` — rights and ingest/manifest quality are both declared verified; the asset can be considered by a delivery adapter.
 - `REVOKED` — disabled while preserving its metadata record.
 
 ## Playback and provider boundary
@@ -73,6 +74,8 @@ Important playback outcomes:
 - `503 MEDIA_ASSET_NOT_CONFIGURED` — no title-linked asset exists.
 - `503 MEDIA_ASSET_NOT_READY` — ingest is pending or revoked.
 - `503 MEDIA_RIGHTS_NOT_VERIFIED` — rights approval is absent.
+- `503 MEDIA_INGEST_NOT_VERIFIED` — the source object and manifest quality have not been confirmed.
+- `503 MEDIA_ASSET_INCOMPLETE` — private object/manifest keys are incomplete.
 - `503 MEDIA_RIGHTS_OUTSIDE_WINDOW` — license dates do not cover the request.
 - `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` — no production delivery adapter is connected.
 - `502 INVALID_PLAYBACK_GRANT` — a provider returned an insecure URL or invalid expiry.
