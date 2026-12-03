@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   mvc.perform(get("/api/payments/history").header("Authorization",bearer))
     .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0))
     .andExpect(header().string("Cache-Control","no-store"));
-  mvc.perform(get("/api/payments/history")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/payments/history")).andExpect(status().isForbidden());
  }
  @Autowired io.storyspace.accounts.AccountRepository accounts;
  @Autowired io.storyspace.catalog.TitleRepository titles;
