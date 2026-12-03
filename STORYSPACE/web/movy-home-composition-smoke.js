@@ -32,3 +32,8 @@ assert.match(streaming,/storyspace:catalog-updated/,"streaming discovery must re
 assert.match(streaming,/\[\.\.\.record\.addedNodes\]\.some\(matches\)/,"streaming observer must detect newly inserted shelves");
 assert.match(streaming,/\.matches\?\.\("\.movie-row,\.ss-platform-shelf,#platformCollectionsRows,#ssPopularGenresList"\)/,"streaming observer must scope newly inserted catalogue nodes");
 console.log("StorySpace streaming shelf performance checks passed: coalesced updates, scoped observation and dynamically inserted shelves.");
+
+assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection","platformCollectionsSection","ssPopularGenres","popularFilmsSection","popularSeriesSection","demoCinemaSection"\]/,"homepage must follow the complete Movy-style discovery sequence");
+assert.match(js,/upcomingSection:"Current & upcoming TV shows"/,"upcoming rail must clearly identify TV shows");
+assert.match(html,/movy-homepage-parity\.css/,"full homepage parity stylesheet must be linked");
+console.log("StorySpace full homepage sequence checks passed: hero, ranked shelf, TV updates, trending, fresh, originals, 4K, top rated, platform collections and genres.");

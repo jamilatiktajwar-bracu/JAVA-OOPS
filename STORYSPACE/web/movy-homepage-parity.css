@@ -1,0 +1,88 @@
+/* StorySpace's original implementation of a complete, Movy-inspired streaming homepage. */
+:root{--ss-home-gutter:clamp(18px,4.1vw,64px);--ss-home-rail-gap:clamp(12px,1.25vw,19px)}
+body:has(#hero:not([hidden])) .app-shell{overflow:clip}
+#hero{position:relative;isolation:isolate;width:100%;min-height:clamp(590px,68vw,790px);max-height:850px;margin:0 0 18px;border:0;border-radius:0;overflow:hidden;background:#080d17}
+#hero .hero-art{position:absolute;inset:0;background-size:cover;background-position:center 34%;transform:scale(1.015);transition:transform 1.2s cubic-bezier(.2,.7,.2,1),background-image .35s}
+#hero .hero-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#070b12 0%,#070b12ed 15%,#070b12b8 43%,#070b1240 74%,#070b1210 100%),linear-gradient(0deg,#070b12 0%,#070b12a8 11%,transparent 49%,#070b1250 100%)}
+#hero .hero-orbit{opacity:.28;right:8%;top:12%;transform:scale(1.18)}
+#hero .hero-content{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:inherit;max-width:860px;padding:clamp(36px,6vw,88px) var(--ss-home-gutter) clamp(72px,8vw,112px)}
+#hero .eyebrow{margin-bottom:18px;font-size:10px;font-weight:800;letter-spacing:.2em;color:#b9fff0}
+#hero .hero-title{max-width:820px;margin:0 0 16px;font-family:"Space Grotesk",sans-serif;font-size:clamp(54px,8.4vw,112px);font-weight:700;line-height:.91;letter-spacing:-.075em;text-wrap:balance}
+#hero .hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 17px;color:#d7e1ed;font-size:12px}
+#hero .hero-meta>span{padding:5px 8px;border:1px solid #ffffff25;border-radius:5px;background:#07101b66}
+#hero .hero-meta .top10{border-color:#83e8d5;color:#aaffef;font-weight:850;letter-spacing:.08em}
+#hero .hero-description{max-width:600px;margin:0 0 24px;color:#d2d9e4;font-size:clamp(13px,1.15vw,16px);line-height:1.7}
+#hero .hero-actions{display:flex;flex-wrap:wrap;gap:10px}
+#hero .hero-actions button{min-height:48px;padding:0 22px;border-radius:8px;font-weight:800}
+#hero .hero-rating{position:absolute;z-index:3;right:var(--ss-home-gutter);bottom:clamp(82px,9vw,122px)}
+#hero .hero-controls{position:absolute;z-index:3;right:var(--ss-home-gutter);bottom:32px}
+.content-area{padding-inline:var(--ss-home-gutter)}
+.content-area>.movie-section{position:relative;margin:clamp(27px,3.1vw,44px) 0 clamp(34px,3.7vw,52px);scroll-margin-top:92px}
+.content-area>.movie-section .section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 0 14px}
+.content-area>.movie-section .section-heading>div:first-child{min-width:0}
+.content-area>.movie-section .section-kicker{display:block;margin:0 0 5px;color:#8fabbc;font-size:9px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}
+.content-area>.movie-section .section-heading h2{margin:0;color:#f5f7fb;font-family:"Space Grotesk",sans-serif;font-size:clamp(20px,2vw,27px);font-weight:700;letter-spacing:-.045em;line-height:1.15}
+.content-area>.movie-section .section-subtitle{display:block;margin-top:7px;color:#91a1b4;font-size:12px}
+.content-area>.movie-section .see-all{flex:0 0 auto;min-height:36px;padding:7px 11px;border:1px solid #ffffff1c;border-radius:7px;background:#ffffff08;color:#b9c7d7;font-size:11px;font-weight:700}
+.content-area>.movie-section .see-all:hover{border-color:#8af4e56b;background:#8af4e510;color:#c9fff5}
+.content-area .movie-row{display:flex;gap:var(--ss-home-rail-gap);overflow-x:auto;overflow-y:hidden;padding:5px 2px 18px;scroll-padding-inline:2px;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none}
+.content-area .movie-row::-webkit-scrollbar{display:none}
+.content-area .movie-row>.movie-card{flex:0 0 clamp(145px,14.4vw,205px);width:clamp(145px,14.4vw,205px);scroll-snap-align:start}
+#topSection{margin-top:22px}
+#topSection .movie-row{gap:clamp(9px,1vw,15px);padding-top:12px}
+#topSection .movie-row>.movie-card{flex-basis:clamp(164px,16vw,226px);width:clamp(164px,16vw,226px)}
+#topSection .movie-card{position:relative;overflow:visible}
+#topSection .movie-card .ss-top-rank{z-index:4;right:-11px;bottom:-18px;font-size:clamp(76px,9vw,126px);font-weight:950;line-height:.8;color:#f7f8fb;text-shadow:0 3px 6px #000,0 7px 22px #000}
+#topSection .movie-card:first-child .ss-top-rank{color:#aaf8e9}
+#topSection .movie-card .movie-poster{box-shadow:0 12px 32px #0008}
+#upcomingSection .section-kicker,#freshSection .section-kicker{color:#a6d9ff}
+#trendingSection .section-kicker{color:#ffbd83}
+#originalsSection .section-kicker{color:#aaf8e9}
+#quality4kSection .section-kicker{color:#d0b8ff}
+#topRatedSection .section-kicker{color:#f4d28e}
+#platformCollectionsSection{padding-top:4px}
+#platformCollectionsSection .ss-platform-shelf{margin:18px 0 25px}
+#platformCollectionsSection .ss-platform-shelf-heading{margin-bottom:10px}
+#platformCollectionsSection .ss-platform-shelf-heading h2{font-size:clamp(17px,1.6vw,21px)}
+#ssPopularGenres{margin:36px 0 44px;padding:clamp(20px,2.5vw,34px);border:1px solid #ffffff17;border-radius:15px;background:linear-gradient(115deg,#142235 0%,#0c1421 75%);box-shadow:0 16px 40px #0002}
+#ssPopularGenres .ss-popular-genres-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px}
+#ssPopularGenres .ss-popular-genres-heading strong{font-family:"Space Grotesk",sans-serif;font-size:clamp(20px,2vw,26px);letter-spacing:-.045em;color:#f4f7fc}
+#ssPopularGenres .ss-popular-genres-heading span{font-size:11px;color:#9eafc2}
+#ssPopularGenres .ss-popular-genres-list{display:flex;flex-wrap:wrap;gap:9px}
+#ssPopularGenres .ss-genre-chip{min-height:39px;padding:9px 15px;border:1px solid #ffffff22;border-radius:999px;background:#ffffff08;color:#dce7f2;font-size:11px;font-weight:750}
+#ssPopularGenres .ss-genre-chip:hover,#ssPopularGenres .ss-genre-chip:focus-visible{border-color:#8af4e5a0;background:#8af4e51a;color:#cafff5}
+#demoCinemaSection{margin-top:48px;padding-top:25px;border-top:1px solid #ffffff18}
+@media(min-width:1500px){.content-area{max-width:1800px;margin-inline:auto}}
+@media(max-width:760px){
+ #hero{min-height:clamp(570px,83svh,740px);max-height:none;margin-bottom:12px}
+ #hero .hero-art{background-position:62% center}
+ #hero .hero-vignette{background:linear-gradient(0deg,#070b12 0%,#070b12f2 19%,#070b128c 53%,#070b1220 100%),linear-gradient(90deg,#070b1250,transparent)}
+ #hero .hero-content{justify-content:flex-end;padding:35px 18px 90px}
+ #hero .hero-title{max-width:100%;font-size:clamp(48px,13vw,76px);line-height:.94}
+ #hero .hero-description{max-width:100%;font-size:13px;line-height:1.55}
+ #hero .hero-rating{top:18px;right:18px;bottom:auto}
+ #hero .hero-controls{right:18px;bottom:23px}
+ .content-area{padding-inline:17px}
+ .content-area>.movie-section{margin-block:25px 31px}
+ .content-area>.movie-section .section-heading{align-items:center;margin-bottom:11px}
+ .content-area>.movie-section .section-heading h2{font-size:19px}
+ .content-area>.movie-section .section-kicker{font-size:8px}
+ .content-area>.movie-section .see-all{min-height:34px;padding:6px 9px;font-size:10px}
+ .content-area .movie-row{gap:11px;padding-bottom:15px}
+ .content-area .movie-row>.movie-card{flex-basis:clamp(126px,38vw,166px);width:clamp(126px,38vw,166px)}
+ #topSection .movie-row>.movie-card{flex-basis:clamp(142px,42vw,176px);width:clamp(142px,42vw,176px)}
+ #topSection .movie-card .ss-top-rank{right:-7px;bottom:-12px;font-size:84px}
+ #ssPopularGenres{margin:26px 0 34px;padding:18px 14px;border-radius:12px}
+ #ssPopularGenres .ss-popular-genres-heading{align-items:flex-start;flex-direction:column;gap:5px}
+ #ssPopularGenres .ss-popular-genres-list{gap:7px}
+ #ssPopularGenres .ss-genre-chip{min-height:38px;padding:8px 12px}
+}
+@media(max-width:390px){
+ #hero .hero-content{padding-inline:15px}
+ #hero .hero-actions button{min-height:44px;padding-inline:13px;font-size:11px}
+ .content-area{padding-inline:13px}
+ .content-area .movie-row>.movie-card{flex-basis:128px;width:128px}
+ #topSection .movie-row>.movie-card{flex-basis:140px;width:140px}
+}
+@media(hover:hover){#hero:hover .hero-art{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){#hero *,#topSection *,#ssPopularGenres *{scroll-behavior:auto!important;transition:none!important}}
