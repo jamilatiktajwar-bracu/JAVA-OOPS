@@ -117,12 +117,19 @@ public class MediaAccessController {
         boolean secureUrl;
         try {
             URI uri = URI.create(issued.playbackUrl());
-            secureUrl = "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null;
+            secureUrl = "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null;
         } catch (RuntimeException ex) {
             secureUrl = false;
         }
         Instant expiry = issued.expiresAt();
-        if (!secureUrl || expiry == null || !expiry.isAfter(now.plusSeconds(5))
+        String grantContentType = issued.contentType() == null
+                ? asset.getContentType() : issued.contentType().toLowerCase(java.util.Locale.ROOT);
+        boolean supportedManifest = java.util.List.of(
+                "application/vnd.apple.mpegurl",
+                "application/x-mpegurl",
+                "application/dash+xml"
+        ).contains(grantContentType);
+        if (!secureUrl || !supportedManifest || expiry == null || !expiry.isAfter(now.plusSeconds(5))
                 || expiry.isAfter(now.plus(30, ChronoUnit.MINUTES))) {
             return new ResponseEntity<>(Map.of(
                     "titleId", title.getId(),
@@ -136,7 +143,7 @@ public class MediaAccessController {
                 "titleId", title.getId(),
                 "status", "READY",
                 "playbackUrl", issued.playbackUrl(),
-                "contentType", issued.contentType() == null ? asset.getContentType() : issued.contentType(),
+                "contentType", grantContentType,
                 "expiresAt", expiry.toString(),
                 "previewOnly", false
         ), privateMediaHeaders(), HttpStatus.OK);
