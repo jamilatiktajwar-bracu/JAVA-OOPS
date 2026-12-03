@@ -652,7 +652,8 @@ function normalizeActivityLog(raw,legacyHistory=[]){
     }).sort((a,b)=>b.at-a.at).slice(0,1000);
 }
 const personalized={preferences:normalizePreferences(readJson("storyspace.preferences",prefDefaults)),token:storage.get("storyspace.token")||"",account:readJson("storyspace.account",null),history:normalizeHistory(readJson("storyspace.history",[])),activityLog:normalizeActivityLog(readJson("storyspace.activityLog",null),readJson("storyspace.history",[])),serverLibrary:[],serverAvailable:false,apiTitles:[],heroCycle:0};
-function publishBackendStatus(available,message){personalized.serverAvailable=available===true;document.dispatchEvent(new CustomEvent("storyspace:backend-status",{detail:{configured:!!apiConfiguration.configured,available:available===true,message:String(message||"")}}));}
+let backendAvailability=null,backendStatusMessage="";
+function publishBackendStatus(available,message){backendAvailability=available===true;backendStatusMessage=String(message||"");personalized.serverAvailable=backendAvailability;document.dispatchEvent(new CustomEvent("storyspace:backend-status",{detail:{configured:!!apiConfiguration.configured,available:backendAvailability,message:backendStatusMessage}}));}
 if(!apiConfiguration.configured)publishBackendStatus(false,apiConfiguration.reason||"StorySpace API is not configured.");
 /* Local profiles isolate device-side state (not server identities). */
 const PROFILE_STORE="storyspace.localProfiles",PROFILE_ACTIVE="storyspace.activeProfile";
@@ -1004,7 +1005,7 @@ async function api(path,options={}){
     throw error;
   }finally{if(timeout)clearTimeout(timeout)}
 }
-window.StoryspaceBackendBridge=Object.freeze({configured:()=>!!apiConfiguration.configured,root:()=>API_ROOT,check:async()=>{await api("/health");return true;}});
+window.StoryspaceBackendBridge=Object.freeze({configured:()=>!!apiConfiguration.configured,available:()=>backendAvailability,message:()=>backendStatusMessage,root:()=>API_ROOT,check:async()=>{await api("/health");return true;}});
 function apiTitle(t){return applyResumePoint({id:t.id,title:t.name,description:t.synopsis,genre:(Array.isArray(t.genres)?t.genres:[t.genres]).filter(Boolean).join(", "),genres:Array.isArray(t.genres)?t.genres:[t.genres].filter(Boolean),moods:(Array.isArray(t.moods)?t.moods:[t.moods]).filter(Boolean).join(", "),language:t.language,year:t.releaseYear,rating:t.ageRating,format:t.format,score:t.score,poster:t.posterUrl,backdrop:t.backdropUrl,original:t.original,featured:t.featured,type:String(t.format||"").toLowerCase()==="series"?"series":"movie",progress:0,apiId:t.id,serverSlug:t.slug})}
 async function loadServerCatalog(){try{const data=await api("/catalog");if(Array.isArray(data)){personalized.serverAvailable=true;const mapped=data.map(apiTitle);personalized.apiTitles=mapped;const existing=new Map(movies.map(m=>[String(m.title||m.name||"").trim().toLocaleLowerCase(),m]));mapped.forEach(serverTitle=>{const key=String(serverTitle.title||"").trim().toLocaleLowerCase(),local=existing.get(key);if(local){const localId=local.id,localProgress=local.progress;Object.assign(local,serverTitle,{id:localId,apiId:serverTitle.apiId,poster:serverTitle.poster||local.poster,backdrop:serverTitle.backdrop||local.backdrop,progress:Math.max(Number(localProgress)||0,Number(serverTitle.progress)||0),demo:false});}else{movies.push(serverTitle);existing.set(key,serverTitle)}});document.dispatchEvent(new CustomEvent("storyspace:catalog-updated"));}}catch{personalized.serverAvailable=false}}
 const LIBRARY_OPS_PREFIX="storyspace.libraryOps.v1:";
