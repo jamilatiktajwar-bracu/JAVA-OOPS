@@ -163,3 +163,14 @@ body.ss-display-dialog-open{overflow:hidden!important}
  .ss-display-presets button{min-height:50px;padding:8px}
  .ss-display-dialog.ss-display-fallback-open{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}
 }
+
+/* One-tap access keeps accessibility settings discoverable outside the profile menu. */
+.ss-display-quick-trigger{
+ flex:0 0 40px!important;min-width:40px!important;width:40px!important;height:40px!important;
+ padding:0!important;border:1px solid #ffffff24!important;border-radius:50%!important;
+ background:#ffffff08!important;color:#f2f4f7!important;font-size:14px!important;font-weight:850!important;letter-spacing:-.08em!important
+}
+.ss-display-quick-trigger:hover{border-color:var(--ss-pref-accent)!important;background:var(--ss-pref-accent-soft)!important;color:var(--ss-pref-accent-strong)!important}
+@media(max-width:760px){
+ .ss-display-quick-trigger{width:36px!important;min-width:36px!important;height:36px!important;font-size:13px!important}
+}
