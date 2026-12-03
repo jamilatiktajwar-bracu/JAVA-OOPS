@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),o=require("./offline-status.js");
 assert.deepEqual(o.model(false,0,false),{visible:true,title:"Offline mode",message:"Local browsing and your private journal remain available.",retryVisible:false,retryDisabled:true,lastSuccessAt:0,failed:false,networkLabel:"",limitedConnection:false,dataSaver:false,backendConfigured:true,backendAvailable:null});
-assert.deepEqual(o.model(true,2,true,1234),{visible:true,title:"Connection restored",message:"2 account library updates waiting to sync.",retryVisible:true,retryDisabled:false,lastSuccessAt:1234,failed:false,networkLabel:"",limitedConnection:false,dataSaver:false});
+assert.deepEqual(o.model(true,2,true,1234),{visible:true,title:"Connection restored",message:"2 account library updates waiting to sync.",retryVisible:true,retryDisabled:false,lastSuccessAt:1234,failed:false,networkLabel:"",limitedConnection:false,dataSaver:false,backendConfigured:true,backendAvailable:null});
 assert.equal(o.model(true,0,true).visible,false);assert.equal(o.model(true,1,false).retryVisible,false);
 const notConfigured=o.model(true,0,false,0,false,{}, {configured:false,available:false,message:"Set the API root."});
 assert.equal(notConfigured.visible,true);assert.equal(notConfigured.title,"Live service not configured");assert.equal(notConfigured.retryVisible,false);
@@ -24,4 +24,6 @@ assert.match(source,/catch\s*\{failed=true;\}/,"retry must retain a failed state
 assert.match(source,/function bridgeValue\(bridge,key,fallback\)/,"bridge reads must be isolated behind a safe accessor");
 assert.match(source,/catch\{return fallback;\}/,"a throwing sync-status getter must not break the offline status UI");
 assert.match(source,/Number\(bridgeValue\(bridge,"pending",0\)\)/,"pending sync counts must be normalized before rendering");
+assert.match(source,/storyspace:backend-status/,"live backend health changes must update the connection banner");
+assert.match(source,/backendBridge\?\.check/,"the connection banner must retry a backend health check");
 console.log("Storyspace Offline Status tests passed: offline state, pending count, signed-in retry gating, last-success metadata, failed-sync state, native network labels and low-bandwidth/data-saver hints.");
