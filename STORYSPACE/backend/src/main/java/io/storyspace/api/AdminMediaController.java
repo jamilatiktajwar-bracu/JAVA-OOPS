@@ -50,6 +50,7 @@ public class AdminMediaController {
             @NotNull Instant rightsStart,
             Instant rightsEnd,
             boolean rightsVerified,
+            boolean ingestVerified,
             @NotBlank @Size(max = 24) String status
     ) {}
 
@@ -67,6 +68,7 @@ public class AdminMediaController {
             Instant rightsStart,
             Instant rightsEnd,
             boolean rightsVerified,
+            boolean ingestVerified,
             String status,
             Instant createdAt,
             Instant updatedAt
@@ -100,12 +102,12 @@ public class AdminMediaController {
 
         validateRequest(provider, objectKey, manifestKey, contentType, agreement,
                 territoryList, request.rightsStart(), request.rightsEnd(),
-                request.rightsVerified(), status);
+                request.rightsVerified(), request.ingestVerified(), status);
 
         MediaAsset asset = assets.findByTitle_Id(titleId).orElseGet(() ->
                 new MediaAsset(title, provider, objectKey, manifestKey, contentType, holder,
                         agreement, territoryList, request.rightsStart(), request.rightsEnd(),
-                        request.rightsVerified(), status));
+                        request.rightsVerified(), request.ingestVerified(), status));
         asset.configure(provider, objectKey, manifestKey, contentType, holder, agreement,
                 territoryList, request.rightsStart(), request.rightsEnd(),
                 request.rightsVerified(), status);
@@ -120,7 +122,7 @@ public class AdminMediaController {
         asset.configure(asset.getProviderKey(), asset.getStorageObjectKey(), asset.getManifestObjectKey(),
                 asset.getContentType(), asset.getRightsHolder(), asset.getAgreementReference(),
                 asset.getTerritories(), asset.getRightsStart(), asset.getRightsEnd(),
-                asset.isRightsVerified(), "REVOKED");
+                asset.isRightsVerified(), asset.isIngestVerified(), "REVOKED");
         return dto(assets.save(asset));
     }
 
@@ -132,7 +134,7 @@ public class AdminMediaController {
     private void validateRequest(String provider, String objectKey, String manifestKey,
                                  String contentType, String agreement, String territories,
                                  Instant rightsStart, Instant rightsEnd,
-                                 boolean rightsVerified, String status) {
+                                 boolean rightsVerified, boolean ingestVerified, String status) {
         if (!PROVIDER.matcher(provider).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provider key must be an uppercase provider identifier.");
         }
@@ -150,8 +152,9 @@ public class AdminMediaController {
         if (!List.of("INGEST_PENDING", "READY", "REVOKED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported media asset status.");
         }
-        if ("READY".equals(status) && !rightsVerified) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A media asset cannot be marked READY before rights are verified.");
+        if ("READY".equals(status) && (!rightsVerified || !ingestVerified)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A media asset cannot be marked READY until both rights and ingest quality are verified.");
         }
     }
 
@@ -169,7 +172,7 @@ public class AdminMediaController {
                 asset.getProviderKey(), asset.getStorageObjectKey(), asset.getManifestObjectKey(),
                 asset.getContentType(), asset.getRightsHolder(), asset.getAgreementReference(),
                 asset.getTerritories(), asset.getRightsStart(), asset.getRightsEnd(),
-                asset.isRightsVerified(), asset.getStatus(), asset.getCreatedAt(), asset.getUpdatedAt()
+                asset.isRightsVerified(), asset.isIngestVerified(), asset.getStatus(), asset.getCreatedAt(), asset.getUpdatedAt()
         );
     }
 }
