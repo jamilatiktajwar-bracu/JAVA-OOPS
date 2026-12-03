@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {resolve}=require("./api-runtime.js");
+assert.deepEqual(resolve({hostname:"localhost",protocol:"http:"}),{root:"http://localhost:8080/api",configured:true,source:"development",reason:""});
+assert.equal(resolve({hostname:"127.0.0.1"}).root,"http://localhost:8080/api");
+assert.equal(resolve({hostname:"jamilatiktajwar-bracu.github.io",protocol:"https:"}).configured,false,"GitHub Pages must never silently call its own static /api path");
+assert.equal(resolve({hostname:"jamilatiktajwar-bracu.github.io",configured:"https://storyspace-api.onrender.com/api"}).root,"https://storyspace-api.onrender.com/api");
+assert.equal(resolve({hostname:"storyspace-api.onrender.com",protocol:"https:"}).root,"/api","the combined Render website and API use the same origin");
+assert.equal(resolve({hostname:"custom.storyspace.app",protocol:"https:"}).root,"/api");
+assert.equal(resolve({hostname:"jamilatiktajwar-bracu.github.io",configured:"http://api.example.com/api"}).configured,false,"remote APIs must use HTTPS");
+assert.equal(resolve({hostname:"jamilatiktajwar-bracu.github.io",configured:"https://api.example.com/v1"}).configured,false,"configured APIs must end in /api");
+assert.equal(resolve({hostname:"jamilatiktajwar-bracu.github.io",configured:"https://user:pass@api.example.com/api"}).configured,false);
+assert.equal(resolve({hostname:"localhost",protocol:"http:",native:true}).configured,false,"native builds must not use localhost");
+assert.equal(resolve({hostname:"app.local",protocol:"file:",native:true}).configured,false);
+assert.equal(resolve({hostname:"app.local",protocol:"file:",native:true,configured:"https://api.example.com/api"}).configured,true);
+console.log("StorySpace API runtime tests passed: local development, same-origin production, GitHub Pages configuration, HTTPS validation and native build safety.");
