@@ -296,7 +296,21 @@ function setHero(m){
  $("heroPlay").onclick=()=>playMovie(m);$("heroInfo").onclick=()=>openDetails(m)
 }
 $("heroSurprise")?.addEventListener("click",surpriseHero);
-function openDetails(m){state.selected=m;$("modalArt").style.backgroundImage="url(\'"+m.poster+"\')";$("modalArtTitle").textContent=m.title.toUpperCase();$("modalYear").textContent=m.year;$("modalMaturity").textContent=m.rating;$("modalDuration").textContent=m.duration;$("modalDescription").textContent=m.description;$("modalCast").textContent=m.type==="series"?"Series":m.type==="movie"?"Film":(m.format||"Story");$("modalGenres").textContent=m.genre||m.genres||"Unclassified";
+function openDetails(m){
+state.selected=m;
+const modalPoster=safeMediaUrl(m.poster),modalBackdrop=safeMediaUrl(m.backdrop);
+const modalArt=$('modalArt');
+modalArt.style.backgroundImage=modalBackdrop ? 'linear-gradient(90deg,rgba(7,9,14,.08),rgba(7,9,14,.3)),url("'+modalBackdrop+'")' : modalPoster ? 'url("'+modalPoster+'")' : 'none';
+$('modalArtTitle').textContent=String(m.title||m.name||'Untitled story').toUpperCase();
+$('modalYear').textContent=String(m.year||m.releaseYear||'');
+$('modalMaturity').textContent=String(m.rating||m.ageRating||'');
+$('modalDuration').textContent=String(m.duration||m.runtime||'');
+$('modalDescription').textContent=String(m.description||m.synopsis||'No synopsis has been added yet.');
+$('modalCast').textContent=m.type==='series'?'Series':m.type==='movie'?'Film':(m.format||'Story');
+const genreValue=m.genre||m.genres||'Unclassified';$('modalGenres').textContent=Array.isArray(genreValue)?genreValue.join(' · '):String(genreValue);
+const modalQuality=$('modalBackdrop').querySelector('.modal-meta .quality'),qualityValue=String(m.quality||m.resolution||m.videoQuality||m.maxResolution||'').trim();
+if(modalQuality){modalQuality.hidden=!qualityValue;modalQuality.textContent=qualityValue;}
+const modalMatch=$('modalBackdrop').querySelector('.modal-meta .match');if(modalMatch)modalMatch.textContent=m.original?'STORYSPACE ORIGINAL':'STORYSPACE TITLE';
 const detailMain=$("modalDescription")?.parentElement;
 if(detailMain){
   let facts=$("modalCatalogFacts");
