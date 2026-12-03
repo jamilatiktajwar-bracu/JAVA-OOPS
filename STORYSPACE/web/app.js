@@ -458,6 +458,7 @@ function closeDetails(){$("modalBackdrop").hidden=true;document.body.style.overf
 function playMovie(m){if(!kidsSafe(m)){showToast("This title is hidden in Kids Mode");return}closeDetails();showToast(`Preview mode · ${m.title}`)}
 function toggleList(m){if(state.list.has(m.id)){state.list.delete(m.id);delete savedAt[String(m.id)];showToast(`Removed ${m.title} from My Universe`)}else{state.list.add(m.id);savedAt[String(m.id)]=Date.now();showToast(`Saved ${m.title} to My Universe`)}storage.set("storyspace.savedAt",JSON.stringify(savedAt));persistList();refreshProfileWelcome();document.dispatchEvent(new CustomEvent("storyspace:interest-updated",{detail:{watchlist:[...state.list]}}));renderHome();if(state.view==="mylist")showView("mylist")}
 function legacyShowView(view){state.view=view;document.dispatchEvent(new CustomEvent("storyspace:view-changed",{detail:{view}}));document.querySelectorAll(".nav-link").forEach(b=>{const active=b.dataset.view===view;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});document.querySelectorAll(".mood-pill").forEach(b=>b.classList.remove("active"));$("welcomeLine").hidden=view!=="home";$("kidsWelcome").hidden=view!=="home"||!kidsModeEnabled();$("kidsSection").hidden=view!=="home"||!kidsModeEnabled();$("moodSection").hidden=view!=="home";const homeSections=["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection","platformCollectionsSection","ssPopularGenres","popularFilmsSection","popularSeriesSection","demoCinemaSection","mylistSection"];homeSections.forEach(id=>$(id).hidden=view!=="home");$("searchResultsSection").hidden=true;const label={home:"",series:"Series",movies:"Films",new:"Fresh Stories",mylist:"My Universe",continue:"Pick up your journey",trending:"Your weekly trends",demoCinema:"Demo Cinema · Sample streams",originals:"Storyspace Premieres",top:"Curated for you"};if(view==="home"){homeSections.forEach(id=>{const section=$(id);if(!section)return;if(id==="mylistSection")section.hidden=state.list.size===0;else if(id==="continueSection")section.hidden=!movies.some(m=>Number(m.progress)>0);else if(id==="watchlistSection")section.hidden=!movies.some(m=>state.list.has(m.id)&&!m.demo);else if(["topRatedSection","upcomingSection","quality4kSection","platformCollectionsSection"].includes(id)){const row=section.querySelector(".movie-row")||section.querySelector("#platformCollectionsRows");section.hidden=!(row?.children.length)}else section.hidden=false});$("hero").hidden=false;return}$("hero").hidden=view==="mylist"||view==="continue";$("searchResultsSection").hidden=false;$("searchHeading").textContent=label[view]||"Explore";let filtered=movies;if(view==="series")filtered=movies.filter(m=>m.type==="series");if(view==="movies")filtered=movies.filter(m=>m.type==="movie"&&!m.demo);if(view==="new")filtered=movies.filter(m=>m.year>=2025);if(view==="mylist")filtered=movies.filter(m=>state.list.has(m.id));if(view==="continue")filtered=movies.filter(m=>m.progress>0).sort((a,b)=>(Number(resumePoints[String(b.apiId||b.id)]?.updatedAt)||0)-(Number(resumePoints[String(a.apiId||a.id)]?.updatedAt)||0));if(view==="trending")filtered=weeklyTrending(movies.filter(m=>!m.demo)).slice(0,12);if(view==="demoCinema")filtered=movies.filter(m=>m.demo);if(view==="originals")filtered=ranked(movies.filter(m=>m.original&&!m.demo));if(view==="top")filtered=ranked(movies.filter(m=>!m.demo));renderGrid(filtered);window.scrollTo({top:350,behavior:"smooth"})}
+function discoveryQueryFor(key,value){const safe=String(value||"").trim().replace(/\\/g,"\\\\").replace(/"/g,'\\"');return key+":"+( /\s/.test(safe) ? '"'+safe+'"' : safe)}
 let browseSourceItems=[];
 function renderGrid(items){
   browseSourceItems=visibleCatalog(items);
@@ -484,12 +485,12 @@ function renderGrid(items){
     const counts=new Map();
     browseSourceItems.forEach(movie=>titleTokens(movie.genre||movie.genres).forEach(genre=>counts.set(genre,(counts.get(genre)||0)+1)));
     const featured=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,9);
-    genreRail.replaceChildren(...featured.map(([genre,total])=>{const button=document.createElement("button");button.type="button";button.className="browse-genre-chip";button.dataset.discovery="genre:"+genre;const name=document.createElement("span");name.textContent=genre.replace(/\\b\\w/g,c=>c.toUpperCase());const amount=document.createElement("small");amount.textContent=total+" "+(total===1?"title":"titles");button.append(name,amount);return button}));
+    genreRail.replaceChildren(...featured.map(([genre,total])=>{const button=document.createElement("button");button.type="button";button.className="browse-genre-chip";button.dataset.discovery=discoveryQueryFor("genre",genre);const name=document.createElement("span");name.textContent=genre.replace(/\\b\\w/g,c=>c.toUpperCase());const amount=document.createElement("small");amount.textContent=total+" "+(total===1?"title":"titles");button.append(name,amount);return button}));
     if(genreTotal)genreTotal.textContent=counts.size+" genres";
     const emptyActions=document.querySelector(".empty-search-actions");
     if(emptyActions){
       const reset=$("emptySearchReset");
-      const suggestions=featured.slice(0,2).map(([genre])=>{const button=document.createElement("button");button.type="button";button.dataset.discovery="genre:"+genre;button.textContent="Explore "+genre;return button});
+      const suggestions=featured.slice(0,2).map(([genre])=>{const button=document.createElement("button");button.type="button";button.dataset.discovery=discoveryQueryFor("genre",genre);button.textContent="Explore "+genre;return button});
       emptyActions.replaceChildren(...suggestions,...(reset?[reset]:[]));
     }
   }
@@ -509,7 +510,7 @@ function renderActiveBrowseFilters(){
   const clear=document.createElement("button");clear.type="button";clear.className="active-filter-clear";clear.dataset.browseClear="all";clear.textContent="Clear all";host.append(clear);
 }
 
-function normalizeSearchText(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9+]+/g," ").trim()}
+function normalizeSearchText(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}+]+/gu," ").trim()}
 function searchDistance(a,b,limit=2){
   if(Math.abs(a.length-b.length)>limit)return limit+1;
   let previous=Array.from({length:b.length+1},(_,i)=>i);
@@ -1242,6 +1243,7 @@ $("authForm").onsubmit=async e=>{
   const submit=$("authForm").querySelector(".auth-submit");
   if(submit.disabled)return;
   submit.disabled=true;
+  const previousSession={token:personalized.token,account:personalized.account,serverLibrary:personalized.serverLibrary,preferences:personalized.preferences,history:personalized.history,activityLog:personalized.activityLog,list:new Set(state.list)};
   const mode=state.authMode||"register";
   const payload={email:$("authEmail").value.trim(),password:$("authPassword").value};
   if(mode==="register")payload.displayName=$("authName").value.trim();
@@ -1252,10 +1254,14 @@ $("authForm").onsubmit=async e=>{
     personalized.token=response.token;personalized.account=response.profile;
     storage.set("storyspace.token",response.token);storage.set("storyspace.account",JSON.stringify(response.profile));
     $("authStatus").textContent="Account ready. Syncing your profile…";
-    await syncAccount();
-    if(!personalized.token||!personalized.account)throw new Error("The server could not verify this session. Please sign in again.");
+    const synced=await syncAccount();
+    if(!synced||!personalized.token||!personalized.account)throw new Error("Sign-in could not finish syncing your profile. The temporary session was rolled back; please try again when the service is available.");
     closeAuth();showToast("Welcome, "+(personalized.account.displayName||"Explorer"));openPreferences();
   }catch(err){
+    personalized.token=previousSession.token;personalized.account=previousSession.account;personalized.serverLibrary=previousSession.serverLibrary;personalized.preferences=previousSession.preferences;personalized.history=previousSession.history;personalized.activityLog=previousSession.activityLog;state.list=new Set(previousSession.list);
+    if(previousSession.token)storage.set("storyspace.token",previousSession.token);else storage.remove("storyspace.token");
+    if(previousSession.account)storage.set("storyspace.account",JSON.stringify(previousSession.account));else storage.remove("storyspace.account");
+    storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));savePrefs();updateAccountUI();renderHome();
     const hint=window.StoryspaceNative?.native?"Configure the HTTPS API endpoint for this app build.":"Check that the Java API is running and the API URL is correct.";
     $("authStatus").textContent=(err.message||"Sign-in failed")+" · "+hint;
   }finally{
@@ -1266,6 +1272,7 @@ document.querySelectorAll(".mood-pill").forEach(old=>{const fresh=old.cloneNode(
 function toggleList(m){const id=m.apiId||m.id;if(personalized.token&&m.apiId){const present=!state.list.has(m.id);const queuedOp=queueLibraryOp(m.apiId,present);if(present)state.list.add(m.id);else state.list.delete(m.id);persistList();recordActivityEvent(m,present?"save":"unsave");persistLocalProfiles();renderHome();sendLibraryOp(m.apiId,queuedOp).then(async()=>{clearLibraryOp(m.apiId,queuedOp);await syncAccount();showToast(present?"Added to My Universe":"Removed from My Universe")}).catch(e=>{showToast("Saved locally · will sync when you reconnect: "+e.message)});return;}if(state.list.has(m.id)){state.list.delete(m.id);showToast("Removed from My Universe")}else{state.list.add(m.id);showToast("Saved to My Universe")}persistList();recordInterest(m,"save");renderHome();if(state.view==="mylist")showView("mylist")}
 function playMovie(m){recordInterest(m,"play");closeDetails();closePreferences();showToast("Preview concept · "+m.title+" · media player not connected");renderHome()}
 function openDetails(m){
+ window.StoryspaceDetailsTabs?.reset?.();
  if(!kidsSafe(m)){showToast("This title is hidden by the Kids Mode age guide");return}
  recordInterest(m,"details");$("modalCollectionsPanel").hidden=true;$("modalCollectionsToggle").setAttribute("aria-expanded","false");state.selected=m;
  const poster=m.demo?safeMediaUrl(m.poster):catalogueArtwork(m,false),backdrop=m.demo?(safeMediaUrl(m.backdrop)||safeMediaUrl(m.poster)):catalogueArtwork(m,true);
