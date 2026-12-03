@@ -38,6 +38,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
   mvc.perform(get("/api/subscriptions/me").header("Authorization",bearer)).andExpect(status().isOk()).andExpect(jsonPath("$.plan").value("FREE"));
   mvc.perform(get("/api/admin/metrics").header("Authorization",bearer)).andExpect(status().isForbidden());
  }
+ @Test void paymentCheckoutFailsClosedAndHistoryIsPrivateToAuthenticatedAccount()throws Exception{
+  String email="payments-"+System.nanoTime()+"@example.test";
+  MvcResult registration=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+    .content(mapper.writeValueAsString(java.util.Map.of("email",email,"password","strong-password-123","displayName","Payment Tester"))))
+    .andExpect(status().isOk()).andReturn();
+  String bearer="Bearer "+mapper.readTree(registration.getResponse().getContentAsString()).get("token").asText();
+  mvc.perform(post("/api/payments/checkout").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON)
+    .content(mapper.writeValueAsString(java.util.Map.of("planKey","PLUS"))))
+    .andExpect(status().isServiceUnavailable());
+  mvc.perform(get("/api/payments/history").header("Authorization",bearer))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0))
+    .andExpect(header().string("Cache-Control","no-store"));
+  mvc.perform(get("/api/payments/history")).andExpect(status().isUnauthorized());
+ }
  @Autowired io.storyspace.accounts.AccountRepository accounts;
  @Autowired io.storyspace.catalog.TitleRepository titles;
  @Autowired io.storyspace.reviews.CommunityReviewRepository reviews;
