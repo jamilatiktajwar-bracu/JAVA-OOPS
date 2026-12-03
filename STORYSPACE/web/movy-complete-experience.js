@@ -1,12 +1,18 @@
 (()=>{"use strict";
 const ORDER=["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection","popularFilmsSection","popularSeriesSection","ssPopularGenres"];
-const HOME_ONLY_HIDE=["firstRunGuide","welcomeLine","watchLaterOpen","storyspaceWatchLater","watchPartyHub","watchPartyHubPanel","resumeHub","moodSection","discoveryTastePanel","viewingInsights","storyJournalHub","collectionsSection","smartCollectionSuggestions","collectionInsights","demoCinemaSection","mylistSection","ssCommunityFollowingShelf","ssCommunityTasteMatchPanel"];
 const LABELS={continueSection:"Continue watching",watchlistSection:"Watchlist",topSection:"Top 10 on StorySpace",upcomingSection:"Current & upcoming TV shows",trendingSection:"Trending this week",freshSection:"Recently added",originalsSection:"Only on StorySpace",quality4kSection:"Recently added in 4K",topRatedSection:"Top rated",popularFilmsSection:"Popular movies",popularSeriesSection:"Popular series"};
 function homeHost(){return document.querySelector(".content-area")}
 function arrangeHome(){
  const host=homeHost();if(!host)return;
  let cursor=host.firstElementChild;
  ORDER.forEach(id=>{const node=document.getElementById(id);if(!node||node.parentElement!==host)return;if(node===cursor){cursor=cursor.nextElementSibling;return}host.insertBefore(node,cursor)});
+}
+function arrangeKidsFirst(){
+ const host=homeHost(),kids=document.getElementById("kidsSection"),welcome=document.getElementById("kidsWelcome");
+ const before=document.getElementById("continueSection");
+ if(!host||!kids||kids.hidden||!before||before.parentElement!==host)return;
+ if(welcome&&!welcome.hidden&&welcome.parentElement===host)host.insertBefore(welcome,before);
+ host.insertBefore(kids,before);
 }
 function setNavLabels(){
  const navLabels={home:"Home",series:"TV Shows",movies:"Movies",new:"New",mylist:"My List"};
@@ -27,10 +33,11 @@ function refreshRows(){
  if(continueRow&&continueSection)continueSection.dataset.hasItems=String(!!continueRow.querySelector(".movie-card"));
 }
 function refresh(){
- arrangeHome();setNavLabels();labelSectionHeadings();refreshRows();
+ arrangeHome();arrangeKidsFirst();setNavLabels();labelSectionHeadings();refreshRows();
 }
 function observeRows(){
  if(!("MutationObserver"in window))return;
+ const kids=document.getElementById("kidsSection");if(kids)new MutationObserver(arrangeKidsFirst).observe(kids,{attributes:true,attributeFilter:["hidden"]});
  ["continueRow","watchlistRow","topRow","upcomingRow","trendingRow","freshRow"].forEach(id=>{
   const row=document.getElementById(id);if(!row)return;
   new MutationObserver(refreshRows).observe(row,{childList:true,subtree:true});
