@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import java.util.List;
+import java.util.List;\nimport java.util.Arrays;
 import java.util.UUID;
 
 @RestController
@@ -37,7 +37,7 @@ public class AdminController {
             boolean original
     ) {}
 
-    public record PublicationRequest(boolean published) {}
+    public record PublicationRequest(boolean published) {}\n\n    public record AdminTitleDto(UUID id, String slug, String name, String synopsis, List<String> genres, List<String> moods, String language, int releaseYear, String ageRating, String format, double score, String posterUrl, String backdropUrl, boolean featured, boolean original, boolean published) {}
 
     @GetMapping
     public List<Title> all() {
@@ -45,7 +45,7 @@ public class AdminController {
     }
 
     @PostMapping
-    public Title create(@Valid @RequestBody CreateTitle request) {
+    public AdminTitleDto create(@Valid @RequestBody CreateTitle request) {
         if (titles.existsBySlug(request.slug().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Slug is already in use.");
         }
@@ -57,7 +57,7 @@ public class AdminController {
     }
 
     @PutMapping("/{id}")
-    public Title update(@PathVariable UUID id, @Valid @RequestBody CreateTitle request) {
+    public AdminTitleDto update(@PathVariable UUID id, @Valid @RequestBody CreateTitle request) {
         Title title = requireTitle(id);
         String slug = request.slug().trim();
         if (titles.existsBySlugAndIdNot(slug, id)) {
@@ -88,6 +88,19 @@ public class AdminController {
     private Title requireTitle(UUID id) {
         return titles.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Catalogue title not found."));
+    }
+
+    private AdminTitleDto dto(Title title) {
+        return new AdminTitleDto(title.getId(), title.getSlug(), title.getName(), title.getSynopsis(),
+                split(title.getGenres()), split(title.getMoods()), title.getLanguage(),
+                title.getReleaseYear(), title.getAgeRating(), title.getFormat(),
+                title.getCommunityScore(), title.getPosterUrl(), title.getBackdropUrl(),
+                title.isFeatured(), title.isOriginal(), title.isPublished());
+    }
+
+    private List<String> split(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        return Arrays.stream(value.split(",")).map(String::trim).filter(part -> !part.isBlank()).toList();
     }
 
     private String safeUrl(String value) {
