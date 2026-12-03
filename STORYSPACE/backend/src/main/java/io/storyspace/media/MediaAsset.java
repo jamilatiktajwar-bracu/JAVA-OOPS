@@ -49,6 +49,24 @@ public class MediaAsset {
     @Column(name = "ingest_verified", nullable = false)
     private boolean ingestVerified;
 
+    @Column(name = "ingest_provider_key", length = 40)
+    private String ingestProviderKey;
+
+    @Column(name = "upload_session_id", length = 200)
+    private String uploadSessionId;
+
+    @Column(name = "source_checksum", length = 64)
+    private String sourceChecksum;
+
+    @Column(name = "manifest_checksum", length = 64)
+    private String manifestChecksum;
+
+    @Column(name = "duration_seconds")
+    private Long durationSeconds;
+
+    @Column(name = "ingest_verified_at")
+    private Instant ingestVerifiedAt;
+
     @Column(name = "asset_status", nullable = false, length = 24)
     private String status = "INGEST_PENDING";
 
@@ -89,9 +107,21 @@ public class MediaAsset {
         this.updatedAt = Instant.now();
     }
 
-    public void applyIngestResult(String verifiedManifestObjectKey, String verifiedContentType) {
+    public void recordUploadSession(String providerUploadId) {
+        this.uploadSessionId = providerUploadId;
+        this.ingestProviderKey = this.providerKey;
+        markIngestPending();
+    }
+
+    public void applyIngestResult(String verifiedManifestObjectKey, String verifiedContentType,
+                                  String verifiedSourceChecksum, String verifiedManifestChecksum,
+                                  Long verifiedDurationSeconds, Instant verifiedAt) {
         this.manifestObjectKey = verifiedManifestObjectKey;
         this.contentType = verifiedContentType;
+        this.sourceChecksum = verifiedSourceChecksum;
+        this.manifestChecksum = verifiedManifestChecksum;
+        this.durationSeconds = verifiedDurationSeconds;
+        this.ingestVerifiedAt = verifiedAt;
         this.ingestVerified = true;
         this.status = this.rightsVerified ? "READY" : "INGEST_PENDING";
         this.updatedAt = Instant.now();
@@ -99,6 +129,10 @@ public class MediaAsset {
 
     public void markIngestPending() {
         this.ingestVerified = false;
+        this.sourceChecksum = null;
+        this.manifestChecksum = null;
+        this.durationSeconds = null;
+        this.ingestVerifiedAt = null;
         this.status = "INGEST_PENDING";
         this.updatedAt = Instant.now();
     }
@@ -132,6 +166,12 @@ public class MediaAsset {
     public Instant getRightsEnd() { return rightsEnd; }
     public boolean isRightsVerified() { return rightsVerified; }
     public boolean isIngestVerified() { return ingestVerified; }
+    public String getIngestProviderKey() { return ingestProviderKey; }
+    public String getUploadSessionId() { return uploadSessionId; }
+    public String getSourceChecksum() { return sourceChecksum; }
+    public String getManifestChecksum() { return manifestChecksum; }
+    public Long getDurationSeconds() { return durationSeconds; }
+    public Instant getIngestVerifiedAt() { return ingestVerifiedAt; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
