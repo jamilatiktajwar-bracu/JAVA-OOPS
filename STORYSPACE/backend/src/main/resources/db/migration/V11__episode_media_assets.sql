@@ -1,0 +1,32 @@
+CREATE TABLE episode_media_assets (
+    id UUID PRIMARY KEY,
+    episode_id UUID NOT NULL UNIQUE,
+    provider_key VARCHAR(40) NOT NULL,
+    storage_object_key VARCHAR(512) NOT NULL,
+    manifest_object_key VARCHAR(512) NOT NULL,
+    content_type VARCHAR(120) NOT NULL,
+    rights_holder VARCHAR(200) NOT NULL,
+    agreement_reference VARCHAR(120) NOT NULL,
+    territories VARCHAR(1000) NOT NULL,
+    rights_start TIMESTAMP WITH TIME ZONE NOT NULL,
+    rights_end TIMESTAMP WITH TIME ZONE,
+    rights_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    ingest_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    ingest_provider_key VARCHAR(40),
+    upload_session_id VARCHAR(200),
+    source_checksum VARCHAR(64),
+    manifest_checksum VARCHAR(64),
+    duration_seconds BIGINT,
+    ingest_verified_at TIMESTAMP WITH TIME ZONE,
+    asset_status VARCHAR(24) NOT NULL DEFAULT 'INGEST_PENDING',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT fk_episode_media_episode FOREIGN KEY (episode_id) REFERENCES catalog_episodes(id) ON DELETE CASCADE,
+    CONSTRAINT ck_episode_media_status CHECK (asset_status IN ('INGEST_PENDING','READY','REVOKED','FAILED')),
+    CONSTRAINT ck_episode_media_rights_window CHECK (rights_end IS NULL OR rights_end > rights_start),
+    CONSTRAINT ck_episode_media_duration CHECK (duration_seconds IS NULL OR duration_seconds > 0),
+    CONSTRAINT ck_episode_media_source_checksum CHECK (source_checksum IS NULL OR CHAR_LENGTH(source_checksum) = 64),
+    CONSTRAINT ck_episode_media_manifest_checksum CHECK (manifest_checksum IS NULL OR CHAR_LENGTH(manifest_checksum) = 64)
+);
+CREATE INDEX idx_episode_media_status ON episode_media_assets(asset_status);
+CREATE INDEX idx_episode_media_provider ON episode_media_assets(provider_key);
