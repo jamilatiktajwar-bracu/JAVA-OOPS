@@ -1377,9 +1377,10 @@ async function openPlayer(m){
   video.onerror=null;setPlayerRecovery("");
   video.src=m.demo?"https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4":"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
-  if(m.streamUrl){
-    const stream=safeMediaUrl(m.streamUrl);
-    if(stream){video.src=stream;setPlayerSource("APPROVED MEDIA",m.demo?"Demo footage supplied by the content owner":"Owner-approved community media · Not independently licensed by StorySpace");$( "playerNotice").textContent=m.demo?"Sample video stream · Demo footage, not a licensed film.":"Community-hosted media · owner-approved upload.";if(request!==playerLoadId||$("playerBackdrop").hidden)return;video.load();try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}return;}
+  // A catalogue-supplied URL is never trusted as licensed playback. Direct URLs are allowed only for explicitly marked demo clips.
+  if(m.demo&&m.streamUrl){
+    const sampleStream=safeMediaUrl(m.streamUrl);
+    if(sampleStream){video.src=sampleStream;setPlayerSource("SAMPLE CLIP","Demo footage supplied for this sample title · Not licensed movie playback");$("playerNotice").textContent="Sample video stream · Demo footage, not a licensed film.";if(request!==playerLoadId||$("playerBackdrop").hidden)return;video.load();try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}return;}
   }
 
   let playbackFallbackNotice="";
