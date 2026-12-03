@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=__dirname,html=fs.readFileSync(path.join(root,"index.html"),"utf8"),media=fs.readFileSync(path.join(root,"media-uploads.js"),"utf8");
+assert.equal((html.match(/<script src="media-uploads\.js"><\/script>/g)||[]).length,1,"media upload controller must load exactly once");
+for(const id of ["openMediaHub","mediaHubBackdrop","mediaHubClose","mediaConfigForm","mediaHealthCheck","mediaMovieFile","mediaUploadStart","mediaQueueRefresh"])assert.ok(html.includes('id="'+id+'"'),"media upload control missing: "+id);
+assert.match(media,/\$\("openMediaHub"\)\?\.addEventListener\("click",openHub\)/,"Upload navigation must open the media hub");
+assert.match(media,/\$\("mediaHubClose"\)\?\.addEventListener\("click",closeHub\)/,"Media hub close control must work");
+assert.match(media,/e\.key==="Escape"&&!\$\("mediaHubBackdrop"\)\?\.hidden/,"Escape must dismiss the media hub");
+assert.match(media,/const safeSessionGet=key=>\{try\{return sessionStorage\.getItem\(key\)\|\|""\}catch\{return ""\}\}/,"session storage reads must tolerate blocked browser storage");
+assert.match(media,/const safeSessionSet=\(key,value\)=>\{try\{sessionStorage\.setItem\(key,value\);return true\}catch\{return false\}\}/,"session storage writes must tolerate blocked browser storage");
+const rawAdminReads=[...media.matchAll(/sessionStorage\.getItem\("storyspace\.mediaAdmin"\)/g)];
+assert.equal(rawAdminReads.length,0,"media admin token reads must use the guarded storage helper");
+assert.match(media,/\$\("mediaConfigForm"\)\?\.addEventListener\("submit",async e=>/,"media host connection form must handle submit");
+assert.match(media,/\$\("mediaUploadStart"\)\?\.addEventListener\("click",async\(\)=>/,"upload action must be wired");
+assert.match(media,/credentials:"omit"/,"media upload requests must not forward browser credentials");
+console.log("Storyspace media upload interaction tests passed: navigation, dismissal, storage failure safety, secure host setup and upload action wiring.");
