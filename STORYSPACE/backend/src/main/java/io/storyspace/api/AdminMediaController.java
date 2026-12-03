@@ -110,7 +110,7 @@ public class AdminMediaController {
                         request.rightsVerified(), request.ingestVerified(), status));
         asset.configure(provider, objectKey, manifestKey, contentType, holder, agreement,
                 territoryList, request.rightsStart(), request.rightsEnd(),
-                request.rightsVerified(), status);
+                request.rightsVerified(), request.ingestVerified(), status);
         return dto(assets.save(asset));
     }
 
