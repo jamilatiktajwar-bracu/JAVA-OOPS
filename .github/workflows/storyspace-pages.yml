@@ -22,6 +22,11 @@ jobs:
         uses: actions/checkout@v7
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Configure shared StorySpace API endpoint
+        working-directory: STORYSPACE/platforms/mobile
+        env:
+          STORYSPACE_API_ROOT: ${{ vars.STORYSPACE_API_ROOT }}
+        run: node configure-api-root.js
       - name: Upload static web frontend
         uses: actions/upload-pages-artifact@v5
         with:
