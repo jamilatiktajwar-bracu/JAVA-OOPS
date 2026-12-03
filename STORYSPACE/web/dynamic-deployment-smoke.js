@@ -13,7 +13,7 @@ assert.match(blueprint,/dockerContext:\s*\./,"Render must build from repository 
 assert.match(blueprint,/name:\s*storyspace-db/,"Render must provision the shared PostgreSQL database");
 assert.match(blueprint,/https:\/\/jamilatiktajwar-bracu\.github\.io/,"Render CORS must allow the current GitHub Pages origin");
 assert.match(blueprint,/CORS_ALLOWED_ORIGINS/,"CORS must remain explicitly configurable");
-for(const token of ['"/"','"/index.html"','"/assets/**"','"/**/*.css"','"/**/*.js"'])assert.ok(security.includes(token),"public web assets should be accessible: "+token);
+for(const token of ['"/"','"/index.html"','"/assets/**"','"/*.css"','"/*.js"'])assert.ok(security.includes(token),"public web assets should be accessible: "+token);
 assert.match(security,/\.anyRequest\(\)\.authenticated\(\)/,"private API routes must remain protected");
 assert.match(app,/window\.StoryspaceBackendBridge/,"the web client must expose backend connection state");
 assert.match(app,/publishBackendStatus\(true/,"successful API responses must update live backend state");
