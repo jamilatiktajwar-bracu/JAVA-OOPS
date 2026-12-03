@@ -91,7 +91,7 @@
     input.value = match.title;
     status.textContent = "Selected " + match.title;
     hide();
-    document.dispatchEvent(new CustomEvent("storyspace:suggestion-selected", { detail: { item: match.item, title: match.title } }));
+    if(typeof CustomEvent==="function"&&typeof document.dispatchEvent==="function")document.dispatchEvent(new CustomEvent("storyspace:suggestion-selected", { detail: { item: match.item, title: match.title } }));
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }
   function render() {
