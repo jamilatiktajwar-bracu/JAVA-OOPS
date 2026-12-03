@@ -38,4 +38,28 @@ class PaymentTransactionStateTest {
         assertThrows(IllegalStateException.class,()->tx.markRefunded(Instant.now()));
         assertEquals("PENDING",tx.getStatus());
     }
+
+    @Test void pendingCheckoutExpiresAfterItsDeadline() throws Exception {
+        PaymentTransaction tx=pending();
+        var field=PaymentTransaction.class.getDeclaredField("expiresAt");
+        field.setAccessible(true);
+        Instant now=Instant.parse("2026-12-03T12:00:00Z");
+        field.set(tx,now.minusSeconds(1));
+        assertTrue(tx.expireIfDue(now));
+        assertEquals("EXPIRED",tx.getStatus());
+        assertFalse(tx.expireIfDue(now.plusSeconds(1)));
+        assertThrows(IllegalStateException.class,()->tx.markFailed(now.plusSeconds(2)));
+    }
+
+    @Test void verifiedLatePaidWebhookCanReconcileExpiredCheckout() throws Exception {
+        PaymentTransaction tx=pending();
+        var field=PaymentTransaction.class.getDeclaredField("expiresAt");
+        field.setAccessible(true);
+        Instant now=Instant.parse("2026-12-03T12:00:00Z");
+        field.set(tx,now.minusSeconds(1));
+        assertTrue(tx.expireIfDue(now));
+        assertTrue(tx.markPaid(now.plusSeconds(5)));
+        assertEquals("PAID",tx.getStatus());
+        assertEquals(now.plusSeconds(5),tx.getPaidAt());
+    }
 }
