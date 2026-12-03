@@ -16,5 +16,9 @@ public class Title {
  public Title(String slug,String name,String synopsis,String genres,String moods,String language,int releaseYear,String ageRating,String format,double score,String poster,String backdrop,boolean featured,boolean original){
   this.slug=slug;this.name=name;this.synopsis=synopsis;this.genres=genres;this.moods=moods;this.language=language;this.releaseYear=releaseYear;this.ageRating=ageRating;this.format=format;this.communityScore=score;this.posterUrl=poster;this.backdropUrl=backdrop;this.featured=featured;this.original=original;
  }
+ public void updateMetadata(String slug,String name,String synopsis,String genres,String moods,String language,int releaseYear,String ageRating,String format,double score,String poster,String backdrop,boolean featured,boolean original){
+  this.slug=slug;this.name=name;this.synopsis=synopsis;this.genres=genres;this.moods=moods;this.language=language;this.releaseYear=releaseYear;this.ageRating=ageRating;this.format=format;this.communityScore=score;this.posterUrl=poster;this.backdropUrl=backdrop;this.featured=featured;this.original=original;
+ }
+ public void setPublished(boolean published){this.published=published;}
  public UUID getId(){return id;}public String getSlug(){return slug;}public String getName(){return name;}public String getSynopsis(){return synopsis;}public String getGenres(){return genres;}public String getMoods(){return moods;}public String getLanguage(){return language;}public int getReleaseYear(){return releaseYear;}public String getAgeRating(){return ageRating;}public String getFormat(){return format;}public double getCommunityScore(){return communityScore;}public String getPosterUrl(){return posterUrl;}public String getBackdropUrl(){return backdropUrl;}public boolean isFeatured(){return featured;}public boolean isOriginal(){return original;}public boolean isPublished(){return published;}
 }
