@@ -15,8 +15,8 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("9");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets", "catalog_episodes"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
@@ -26,6 +26,23 @@ class DatabaseMigrationTest {
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
                 Integer.class, "user_library", column)).isEqualTo(1);
         }
+    }
+
+
+    @Test
+    void episodeCatalogueSupportsSeasonOrderingAndLocalizedTracks() {
+        for (String column : new String[]{"title_id", "season_number", "episode_number",
+                "runtime_seconds", "subtitles_json", "audio_tracks_json", "published"}) {
+            assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+                Integer.class, "catalog_episodes", column)).isEqualTo(1);
+        }
+        assertThat(jdbc.queryForList(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            String.class, "catalog_episodes"))
+            .extracting(String::toLowerCase)
+            .contains("uq_catalog_episode_number", "ck_catalog_episode_season",
+                      "ck_catalog_episode_number", "ck_catalog_episode_runtime");
     }
 
     @Test
