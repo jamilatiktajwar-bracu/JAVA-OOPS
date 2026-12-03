@@ -29,9 +29,11 @@ public interface MediaIngestProvider {
 
     record IngestResult(
             boolean complete,
+            String uploadSessionId,
             String manifestObjectKey,
             String manifestContentType,
-            String assetChecksum,
+            String sourceChecksum,
+            String manifestChecksum,
             Long durationSeconds
     ) {}
 }
