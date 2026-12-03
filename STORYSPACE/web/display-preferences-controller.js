@@ -6,7 +6,7 @@ const root=document.documentElement,byId=id=>document.getElementById(id);
 const motionMedia=typeof window.matchMedia==="function"?window.matchMedia("(prefers-reduced-motion: reduce)"):{matches:false};
 const storage=()=>{try{return window.localStorage;}catch{return null;}};
 let preferences=Core.read(storage()),focusReturn=null;
-const dialog=byId("displaySettingsDialog"),openButton=byId("displaySettingsOpen");
+const dialog=byId("displaySettingsDialog"),openButton=byId("displaySettingsOpen"),quickOpenButton=byId("displaySettingsQuickOpen");
 const profileMenu=byId("profileMenu"),profileButton=byId("profileButton"),status=byId("ssDisplayStatus");
 const nativeDialog=!!dialog&&typeof dialog.showModal==="function"&&typeof dialog.close==="function";
 const controls={
@@ -108,6 +108,7 @@ function resetSettings(){
  announce(cleared?"All display preferences reset":"Reset applied for this session · device storage is unavailable");
 }
 openButton?.addEventListener("click",openSettings);
+quickOpenButton?.addEventListener("click",openSettings);
 controls.compact?.addEventListener("change",event=>update("compact",event.currentTarget.checked));
 controls.contrast?.addEventListener("change",event=>update("contrast",event.currentTarget.checked));
 controls.motion?.addEventListener("change",event=>update("motion",event.currentTarget.value));
