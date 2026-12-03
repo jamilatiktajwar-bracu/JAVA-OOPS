@@ -1206,10 +1206,62 @@ setInterval(()=>{
   nextHero();
 },60000);
 
-async function openMembership(){if(!personalized.account){openAuth("register");showToast("Sign in first to manage a membership");return}$("subscriptionBackdrop").hidden=false;document.body.style.overflow="hidden";await renderMembership()}
+async function openMembership(){
+ if(!personalized.account){openAuth("register");showToast("Sign in first to manage a membership");return}
+ $("subscriptionBackdrop").hidden=false;document.body.style.overflow="hidden";await renderMembership();
+}
 function closeMembership(){$("subscriptionBackdrop").hidden=true;document.body.style.overflow=""}
-async function renderMembership(){const grid=$("planGrid");grid.innerHTML="";try{const [plans,current]=await Promise.all([api("/subscriptions/plans"),api("/subscriptions/me")]);$("subscriptionCurrent").textContent="Current demo membership: "+current.plan+" · "+current.status;plans.forEach(p=>{const card=document.createElement("article");card.className="plan-card"+(p.id===current.plan?" current":"");card.innerHTML=`<h3>${escapeHTML(p.name)}</h3><div class="plan-price">${p.price===0?"Free":"৳"+escapeHTML(p.price)}<small> / ${escapeHTML(p.period)}</small></div><ul>${p.features.map(x=>"<li>"+escapeHTML(x)+"</li>").join("")}</ul><button class="primary-button" data-plan="${escapeHTML(p.id)}">${p.id===current.plan?"Current plan":"Choose "+escapeHTML(p.name)}</button>`;grid.append(card)});grid.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{try{const r=await api("/subscriptions/activate",{method:"POST",body:{plan:b.dataset.plan}});$("subscriptionCurrent").textContent="Plan set: "+r.plan+" · "+r.status+" (demo, no charge)";await renderMembership();showToast("Demo membership updated")}catch(e){showToast(e.message)}})}catch(e){$("subscriptionCurrent").textContent=e.message;grid.innerHTML="<p>Membership demo is unavailable until the Java API is running.</p>"}}
-async function cancelMembership(){try{const r=await api("/subscriptions/cancel",{method:"POST"});$("subscriptionCurrent").textContent="Demo membership: "+r.plan+" · "+r.status;showToast("Demo membership cancelled")}catch(e){showToast(e.message)}}
+async function renderMembership(){
+ const grid=$("planGrid");grid.replaceChildren();
+ try{
+  const [plans,current]=await Promise.all([api("/subscriptions/plans"),api("/subscriptions/me")]);
+  $("subscriptionCurrent").textContent="Current membership: "+current.plan+" · "+current.status+(current.cancelAtPeriodEnd?" · Ends "+new Date(current.endsAt).toLocaleDateString():"");
+  plans.forEach(plan=>{
+   const card=document.createElement("article");card.className="plan-card"+(plan.id===current.plan?" current":"");
+   const heading=document.createElement("h3");heading.textContent=plan.name;
+   const price=document.createElement("div");price.className="plan-price";price.textContent=plan.price===0?"Free":"৳"+plan.price;
+   const period=document.createElement("small");period.textContent=" / "+plan.period;price.append(period);
+   const features=document.createElement("ul");plan.features.forEach(feature=>{const li=document.createElement("li");li.textContent=feature;features.append(li)});
+   const button=document.createElement("button");button.type="button";button.className="primary-button";
+   button.textContent=plan.id===current.plan&&!current.cancelAtPeriodEnd?"Current plan":plan.id==="PLUS"?"Continue to secure checkout":"Choose "+plan.name;
+   button.disabled=plan.id===current.plan&&!current.cancelAtPeriodEnd;
+   button.addEventListener("click",async()=>{
+    button.disabled=true;
+    try{
+     if(plan.id==="PLUS"){
+      const checkout=await api("/payments/checkout",{method:"POST",body:{planKey:"PLUS"}});
+      const target=new URL(checkout.checkoutUrl);
+      if(target.protocol!=="https:")throw new Error("Payment provider returned an unsafe checkout URL.");
+      window.location.assign(target.href);
+     }else{
+      await api("/subscriptions/activate",{method:"POST",body:{plan:"FREE"}});
+      await renderMembership();showToast("Free plan selected");
+     }
+    }catch(error){showToast(error.message);button.disabled=false}
+   });
+   card.append(heading,price,features,button);grid.append(card);
+  });
+  const history=$("paymentHistory");history.replaceChildren();
+  try{
+   const entries=await api("/payments/history");
+   if(!entries.length){const empty=document.createElement("p");empty.className="payment-history-empty";empty.textContent="No payment transactions yet.";history.append(empty)}
+   entries.forEach(entry=>{
+    const row=document.createElement("article");row.className="payment-history-row";
+    const info=document.createElement("div");const ref=document.createElement("strong");ref.textContent=entry.merchantReference;
+    const meta=document.createElement("small");meta.textContent=[entry.plan,new Date(entry.createdAt).toLocaleString(),entry.paidAt?"Paid "+new Date(entry.paidAt).toLocaleString():""].filter(Boolean).join(" · ");
+    info.append(ref,meta);
+    const amount=document.createElement("b");amount.textContent=(entry.currency==="BDT"?"৳":entry.currency+" ")+(Number(entry.amountMinor)/100).toFixed(2);
+    const status=document.createElement("span");status.className="payment-status payment-status-"+String(entry.status).toLowerCase();status.textContent=entry.status;
+    row.append(info,amount,status);history.append(row);
+   });
+  }catch(error){const note=document.createElement("p");note.className="payment-history-empty";note.textContent=error.message;history.append(note)}
+ }catch(error){$("subscriptionCurrent").textContent=error.message;grid.innerHTML="<p>Membership is unavailable. Sign in and connect to the Storyspace API.</p>"}
+}
+async function cancelMembership(){
+ const button=$("cancelSubscription");button.disabled=true;
+ try{const result=await api("/subscriptions/cancel",{method:"POST"});$("subscriptionCurrent").textContent=result.cancelAtPeriodEnd?"Cancellation scheduled · Access remains until "+new Date(result.endsAt).toLocaleDateString():"Membership cancelled";await renderMembership();showToast(result.cancelAtPeriodEnd?"Renewal cancelled; access remains through the paid period":"Membership cancelled")}
+ catch(error){showToast(error.message)}finally{button.disabled=false}
+}
 
 let adminCmsCatalog=[];
 let adminCmsMediaAssets=[];
