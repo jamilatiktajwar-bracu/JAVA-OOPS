@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const ORDER=["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection","popularFilmsSection","popularSeriesSection","ssPopularGenres"];
+const ORDER=["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection","platformCollectionsSection","ssPopularGenres","popularFilmsSection","popularSeriesSection"];
 const LABELS={continueSection:"Continue watching",watchlistSection:"Watchlist",topSection:"Top 10 on StorySpace",upcomingSection:"Current & upcoming TV shows",trendingSection:"Trending this week",freshSection:"Recently added",originalsSection:"Only on StorySpace",quality4kSection:"Recently added in 4K",topRatedSection:"Top rated",popularFilmsSection:"Popular movies",popularSeriesSection:"Popular series"};
 function homeHost(){return document.querySelector(".content-area")}
 function arrangeHome(){
