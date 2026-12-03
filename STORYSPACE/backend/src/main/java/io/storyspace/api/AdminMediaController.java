@@ -213,6 +213,13 @@ public class AdminMediaController {
                         "The upload provider returned an invalid request header.");
             }
         });
+        if (grant.uploadId() == null || grant.uploadId().isBlank() || grant.uploadId().length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "The upload provider returned an invalid upload session identifier.");
+        }
+        // A new ingest supersedes the previous manifest. Disable playback until the provider verifies the replacement.
+        asset.markIngestPending();
+        assets.save(asset);
         return new UploadSessionDto(grant.uploadId(), grant.uploadUrl(), method, headers, grant.expiresAt());
     }
 
