@@ -8,5 +8,11 @@ import io.storyspace.accounts.Account;import io.storyspace.subscriptions.*;impor
   repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(a.getId(),"ACTIVE").ifPresent(Subscription::cancel);
   Instant end=plan.equals("FREE")?null:Instant.now().plus(30,ChronoUnit.DAYS);repo.save(new Subscription(a,plan,end));return current(a);}
  @Transactional public Map<String,Object> cancel(Account a){var s=repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(a.getId(),"ACTIVE").orElseThrow(()->new IllegalArgumentException("No active subscription found."));s.cancel();repo.save(s);return Map.of("plan",s.getPlanKey(),"status",s.getStatus(),"cancelledAt",s.getCancelledAt().toString(),"demo",true);}
- public boolean hasPaidAccess(Account a){return repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(a.getId(),"ACTIVE").map(s->s.getPlanKey().equals("PLUS")).orElse(false);}
+ @Transactional public Map<String,Object> activateVerifiedPayment(Account a,String plan) {
+  if (!"PLUS".equals(plan)) throw new IllegalArgumentException("Unsupported paid plan.");
+  repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(a.getId(),"ACTIVE").ifPresent(Subscription::cancel);
+  repo.save(new Subscription(a,"PLUS",Instant.now().plus(30,ChronoUnit.DAYS)));
+  return current(a);
+ }
+ public boolean hasPaidAccess(Account a){return repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(a.getId(),"ACTIVE").filter(s->s.getPlanKey().equals("PLUS")&&(s.getEndsAt()==null||s.getEndsAt().isAfter(Instant.now()))).isPresent();}
 }
