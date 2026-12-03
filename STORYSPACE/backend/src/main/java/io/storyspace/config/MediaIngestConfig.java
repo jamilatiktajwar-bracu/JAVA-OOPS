@@ -2,7 +2,6 @@ package io.storyspace.config;
 
 import io.storyspace.media.MediaIngestProvider;
 import io.storyspace.media.EpisodeMediaIngestProvider;
-import io.storyspace.media.EpisodeMediaIngestProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
