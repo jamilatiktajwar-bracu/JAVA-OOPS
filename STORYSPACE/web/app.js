@@ -1571,9 +1571,9 @@ $("adminTitleForm").onsubmit=async e=>{
  $("adminStatus").textContent=editingId?"Saving catalogue changes…":"Creating catalogue title…";
  try{
   const saved=await api(editingId?"/admin/catalog/"+encodeURIComponent(editingId):"/admin/catalog",{method:editingId?"PUT":"POST",body});
-  const mapped=apiTitle(saved),index=movies.findIndex(item=>String(item.apiId||"")===String(saved.id)||item.title?.toLowerCase()===(saved.name||"").toLowerCase());
-  if(index>=0)movies[index]=mapped;else movies.unshift(mapped);
-  renderHome();$("adminStatus").textContent=(editingId?"Updated ":"Created ")+mapped.title;
+  const mapped=apiTitle(saved);
+  syncAdminCatalogInBrowse(saved);
+  $("adminStatus").textContent=(editingId?"Updated ":"Created ")+mapped.title;
   resetAdminTitleEditor();await refreshAdminCms();showToast(editingId?"Catalogue title updated":"Catalogue title created");
  }catch(error){$("adminStatus").textContent=error.message;}
 };
