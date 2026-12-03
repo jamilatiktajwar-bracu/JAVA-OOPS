@@ -1,6 +1,6 @@
 (()=>{"use strict";
-const sections=["continueSection","trendingSection","freshSection","popularFilmsSection","popularSeriesSection","topSection","originalsSection","demoCinemaSection"];
-const labels={continueSection:"Continue watching",topSection:"Top 10 on StorySpace",trendingSection:"Trending this week",originalsSection:"Only on StorySpace"};
+const sections=["continueSection","trendingSection","freshSection","popularFilmsSection","popularSeriesSection","topSection","originalsSection","demoCinemaSection","topRatedSection","upcomingSection","quality4kSection","platformCollectionsSection"];
+const labels={continueSection:"Continue watching",topSection:"Top 10 on StorySpace",trendingSection:"Trending this week",originalsSection:"Only on StorySpace",topRatedSection:"Top rated",upcomingSection:"Coming soon",quality4kSection:"4K picks",platformCollectionsSection:"Explore collections"};
 function updateShelf(section){
  const row=section.querySelector(".movie-row");if(!row)return;
  if(section.id==="topSection"){
@@ -61,7 +61,7 @@ document.addEventListener("click",event=>{
 
 function enhance(){
  buildPopularGenres();
- sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(".section-heading h2");if(h&&labels[id]&&h.textContent!==labels[id])h.textContent=labels[id];updateShelf(section)});
+ sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(":scope > .section-heading h2");if(h&&labels[id]&&h.textContent!==labels[id])h.textContent=labels[id];if(id!=="platformCollectionsSection")updateShelf(section)});document.querySelectorAll(".ss-platform-shelf").forEach(updateShelf);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enhance,{once:true});else enhance();
 const content=document.querySelector(".content-area");
