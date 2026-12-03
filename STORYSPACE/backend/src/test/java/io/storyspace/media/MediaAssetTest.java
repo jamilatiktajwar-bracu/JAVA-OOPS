@@ -49,17 +49,26 @@ class MediaAssetTest {
         Instant start = Instant.parse("2026-01-01T00:00:00Z");
         Instant now = Instant.parse("2026-06-01T00:00:00Z");
         MediaAsset rightsPending = asset("INGEST_PENDING", false, false, start, null);
+        rightsPending.recordUploadSession("upload-rights-pending");
         rightsPending.applyIngestResult("private/hls/verified/master.m3u8",
-                "application/vnd.apple.mpegurl");
+                "application/vnd.apple.mpegurl", "a".repeat(64), "b".repeat(64),
+                5400L, now);
         assertTrue(rightsPending.isIngestVerified());
         assertEquals("INGEST_PENDING", rightsPending.getStatus());
         assertFalse(rightsPending.isPlayableAt(now));
 
         MediaAsset rightsApproved = asset("INGEST_PENDING", true, false, start, null);
+        rightsApproved.recordUploadSession("upload-rights-approved");
         rightsApproved.applyIngestResult("private/hls/verified/master.m3u8",
-                "application/vnd.apple.mpegurl");
+                "application/vnd.apple.mpegurl", "a".repeat(64), "b".repeat(64),
+                5400L, now);
         assertEquals("READY", rightsApproved.getStatus());
         assertTrue(rightsApproved.isPlayableAt(now));
+        assertEquals("upload-rights-approved", rightsApproved.getUploadSessionId());
+        assertEquals("a".repeat(64), rightsApproved.getSourceChecksum());
+        assertEquals("b".repeat(64), rightsApproved.getManifestChecksum());
+        assertEquals(5400L, rightsApproved.getDurationSeconds());
+        assertEquals(now, rightsApproved.getIngestVerifiedAt());
     }
 
     @Test
@@ -68,8 +77,13 @@ class MediaAssetTest {
         Instant now = Instant.parse("2026-06-01T00:00:00Z");
         MediaAsset ready = asset("READY", true, true, start, null);
         assertTrue(ready.isPlayableAt(now));
-        ready.markIngestPending();
+        ready.recordUploadSession("replacement-upload");
+        assertEquals("replacement-upload", ready.getUploadSessionId());
         assertFalse(ready.isIngestVerified());
+        assertNull(ready.getSourceChecksum());
+        assertNull(ready.getManifestChecksum());
+        assertNull(ready.getDurationSeconds());
+        assertNull(ready.getIngestVerifiedAt());
         assertEquals("INGEST_PENDING", ready.getStatus());
         assertFalse(ready.isPlayableAt(now));
         ready.markRevoked();
