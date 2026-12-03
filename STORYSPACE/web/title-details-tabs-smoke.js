@@ -64,4 +64,5 @@ assert.equal(api.current(), "reviews", "programmatic tab selection should work")
 api.reset();
 assert.equal(api.current(), "overview", "opening a new story should reset to overview");
 assert.deepEqual(panels.map(panel => panel.hidden), [false, true, true], "reset should restore the overview panel");
+const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");assert.match(app,/function openDetails\\(m\\)\\{\\s*window\\.StoryspaceDetailsTabs\\?\\.reset\\?\\.\\(\\);/,"opening another title must reset the modal to its Overview tab");
 process.stdout.write("Storyspace details-tab tests passed: default, selection, panel visibility, arrow wrapping, Home/End and reset.\\n");
