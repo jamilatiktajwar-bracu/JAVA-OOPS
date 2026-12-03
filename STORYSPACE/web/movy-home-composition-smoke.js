@@ -29,4 +29,6 @@ console.log("StorySpace streaming homepage composition order and offline asset c
 assert.match(streaming,/function scheduleEnhance\(\)/,"streaming shelf updates must be coalesced");
 assert.match(streaming,/if\(relevant\)scheduleEnhance\(\)/,"streaming shelf observer must ignore unrelated DOM mutations");
 assert.match(streaming,/storyspace:catalog-updated/,"streaming discovery must refresh when the catalogue changes");
-console.log("StorySpace streaming shelf performance checks passed: coalesced updates and scoped DOM observation.");
+assert.match(streaming,/\[\.\.\.record\.addedNodes\]\.some\(matches\)/,"streaming observer must detect newly inserted shelves");
+assert.match(streaming,/\.matches\?\.\("\.movie-row,\.ss-platform-shelf,#platformCollectionsRows,#ssPopularGenresList"\)/,"streaming observer must scope newly inserted catalogue nodes");
+console.log("StorySpace streaming shelf performance checks passed: coalesced updates, scoped observation and dynamically inserted shelves.");

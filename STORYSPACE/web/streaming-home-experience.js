@@ -74,9 +74,15 @@ function scheduleEnhance(){
 const content=document.querySelector(".content-area");
 if(content){
  const observer=new MutationObserver(records=>{
+  const matches=node=>{
+   if(!node||node.nodeType!==1)return false;
+   return node.matches?.(".movie-row,.ss-platform-shelf,#platformCollectionsRows,#ssPopularGenresList")||
+    !!node.querySelector?.(".movie-row,.ss-platform-shelf,#platformCollectionsRows,#ssPopularGenresList");
+  };
   const relevant=records.some(record=>{
    const target=record.target.nodeType===1?record.target:record.target.parentElement;
-   return !!target&&(target.closest?.(".movie-row")||target.id==="platformCollectionsRows"||target.id==="ssPopularGenresList");
+   return !!target&&(target.closest?.(".movie-row")||target.id==="platformCollectionsRows"||target.id==="ssPopularGenresList"||
+    [...record.addedNodes].some(matches));
   });
   if(relevant)scheduleEnhance();
  });
