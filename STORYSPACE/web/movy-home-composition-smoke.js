@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=__dirname;
-const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"app.js"),"utf8"),js=fs.readFileSync(path.join(root,"movy-home-composition.js"),"utf8"),css=fs.readFileSync(path.join(root,"movy-full-experience.css"),"utf8");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"app.js"),"utf8"),js=fs.readFileSync(path.join(root,"movy-home-composition.js"),"utf8"),css=fs.readFileSync(path.join(root,"movy-full-experience.css"),"utf8"),streaming=fs.readFileSync(path.join(root,"streaming-home-experience.js"),"utf8");
 for(const id of ["hero","continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","topRatedSection","quality4kSection","platformCollectionsSection","popularFilmsSection","popularSeriesSection","ssPopularGenres","demoCinemaSection"])assert.ok(html.includes('id="'+id+'"'),"homepage needs "+id);
 assert.match(app,/saved:()=>movies\.filter\(m=>state\.list\.has\(m\.id\)(?:&&!?m\.demo)?\)/,"home composition needs the real saved catalogue");
 assert.match(app,/renderRow\("watchlistRow",watchlist\)/,"watchlist must use the existing catalogue card renderer");
@@ -25,3 +25,8 @@ assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection"
 assert.match(html,/homepage-streaming-composition\.css/,"homepage composition stylesheet must be linked");
 assert.match(fs.readFileSync(path.join(root,"sw.js"),"utf8"),/homepage-streaming-composition\.css/,"homepage composition stylesheet must be in the offline shell");
 console.log("StorySpace streaming homepage composition order and offline asset checks passed.");
+
+assert.match(streaming,/function scheduleEnhance\(\)/,"streaming shelf updates must be coalesced");
+assert.match(streaming,/if\(relevant\)scheduleEnhance\(\)/,"streaming shelf observer must ignore unrelated DOM mutations");
+assert.match(streaming,/storyspace:catalog-updated/,"streaming discovery must refresh when the catalogue changes");
+console.log("StorySpace streaming shelf performance checks passed: coalesced updates and scoped DOM observation.");

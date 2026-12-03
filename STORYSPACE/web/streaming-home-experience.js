@@ -64,7 +64,25 @@ function enhance(){
  sections.forEach(id=>{const section=document.getElementById(id);if(!section)return;const h=section.querySelector(":scope > .section-heading h2");if(h&&labels[id]&&h.textContent!==labels[id])h.textContent=labels[id];if(id!=="platformCollectionsSection")updateShelf(section)});document.querySelectorAll(".ss-platform-shelf").forEach(updateShelf);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enhance,{once:true});else enhance();
+let enhanceQueued=false;
+function scheduleEnhance(){
+ if(enhanceQueued)return;
+ enhanceQueued=true;
+ const run=()=>{enhanceQueued=false;enhance()};
+ if(typeof requestAnimationFrame==="function")requestAnimationFrame(run);else queueMicrotask(run);
+}
 const content=document.querySelector(".content-area");
-if(content)new MutationObserver(()=>enhance()).observe(content,{childList:true,subtree:true});
-window.StoryspaceStreamingHome=Object.freeze({refresh:enhance});
+if(content){
+ const observer=new MutationObserver(records=>{
+  const relevant=records.some(record=>{
+   const target=record.target.nodeType===1?record.target:record.target.parentElement;
+   return !!target&&(target.closest?.(".movie-row")||target.id==="platformCollectionsRows"||target.id==="ssPopularGenresList");
+  });
+  if(relevant)scheduleEnhance();
+ });
+ observer.observe(content,{childList:true,subtree:true});
+}
+document.addEventListener("storyspace:catalog-updated",scheduleEnhance);
+document.addEventListener("storyspace:interest-updated",scheduleEnhance);
+window.StoryspaceStreamingHome=Object.freeze({refresh:enhance,schedule:scheduleEnhance});
 })();
