@@ -28,6 +28,10 @@ jobs:
         run: |
           node --check STORYSPACE/web/asset-reference-smoke.js
           node STORYSPACE/web/asset-reference-smoke.js
+          node --check STORYSPACE/web/api-runtime.js
+          node STORYSPACE/web/api-runtime-smoke.js
+          node --check STORYSPACE/web/offline-status.js
+          node STORYSPACE/web/offline-status-smoke.js
           node --check STORYSPACE/web/app.js
           node --check STORYSPACE/web/admin-payment-reconciliation-smoke.js
           node STORYSPACE/web/admin-payment-reconciliation-smoke.js
