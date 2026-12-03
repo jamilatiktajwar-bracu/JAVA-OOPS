@@ -10,3 +10,13 @@ assert.match(js,/item\.genre\|\|item\.genres/,"genre shelves must use catalogue 
 assert.match(css,/#hero\{min-height:clamp/,"featured hero must receive the cinematic homepage treatment");
 assert.match(css,/#topSection \.ss-top-rank/,"Top 10 must show prominent ranking numerals");
 console.log("StorySpace homepage composition smoke checks passed: featured hero, saved watchlist, Top 10, discovery rails and catalogue-driven genres.");
+
+// Additional parity checks for populated rails and working discovery actions.
+assert.match(app,/const setShelf=\(sectionId,rowId,items\)/,"catalogue-driven shelf helper must exist");
+assert.match(app,/rankRow\("topRow",ordered\.filter\(kidsSafe\)\.slice\(0,10\)\)/,"Top 10 must be ranked and limited to ten eligible titles");
+assert.match(app,/safeMediaUrl\(m\.backdrop\)\|\|safeMediaUrl\(m\.poster\)/,"hero must prefer validated backdrop artwork");
+assert.match(app,/if\(quality\)addMeta\(quality,"quality"\)/,"hero quality badge must not be invented");
+assert.match(js,/button\.dataset\.discovery=name/,"genre chips must trigger the existing discovery search");
+assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection"/,"homepage shelves must follow streaming-first order");
+assert.match(css,/\.ss-ranked-card \.ss-top-rank/,"Top 10 must show visible rank numerals");
+console.log("StorySpace streaming homepage parity checks passed: real catalogue rails, Top 10 ranking, backdrop validation and genre discovery.");
