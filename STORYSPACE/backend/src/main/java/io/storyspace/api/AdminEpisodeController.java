@@ -4,6 +4,8 @@ import io.storyspace.catalog.Episode;
 import io.storyspace.catalog.EpisodeRepository;
 import io.storyspace.catalog.Title;
 import io.storyspace.catalog.TitleRepository;
+import io.storyspace.catalog.EpisodeTrackMetadataValidator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ import java.util.UUID;
 public class AdminEpisodeController {
     private final TitleRepository titles;
     private final EpisodeRepository episodes;
+    private final ObjectMapper objectMapper;
 
     public AdminEpisodeController(TitleRepository titles, EpisodeRepository episodes) {
         this.titles = titles;
@@ -82,7 +85,7 @@ public class AdminEpisodeController {
         episodes.delete(episode);
     }
 
-    private Title requireTitle(UUID id) {
+    private void validateTracks(EpisodeRequest request) {\n        try {\n            EpisodeTrackMetadataValidator.validate(objectMapper, request.subtitlesJson(), true);\n            EpisodeTrackMetadataValidator.validate(objectMapper, request.audioTracksJson(), false);\n        } catch (IllegalArgumentException ex) {\n            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());\n        }\n    }\n\n    private Title requireTitle(UUID id) {
         return titles.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Title not found."));
     }
