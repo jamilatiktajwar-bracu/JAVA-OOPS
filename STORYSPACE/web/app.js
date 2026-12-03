@@ -1161,7 +1161,125 @@ async function openMembership(){if(!personalized.account){openAuth("register");s
 function closeMembership(){$("subscriptionBackdrop").hidden=true;document.body.style.overflow=""}
 async function renderMembership(){const grid=$("planGrid");grid.innerHTML="";try{const [plans,current]=await Promise.all([api("/subscriptions/plans"),api("/subscriptions/me")]);$("subscriptionCurrent").textContent="Current demo membership: "+current.plan+" · "+current.status;plans.forEach(p=>{const card=document.createElement("article");card.className="plan-card"+(p.id===current.plan?" current":"");card.innerHTML=`<h3>${escapeHTML(p.name)}</h3><div class="plan-price">${p.price===0?"Free":"৳"+escapeHTML(p.price)}<small> / ${escapeHTML(p.period)}</small></div><ul>${p.features.map(x=>"<li>"+escapeHTML(x)+"</li>").join("")}</ul><button class="primary-button" data-plan="${escapeHTML(p.id)}">${p.id===current.plan?"Current plan":"Choose "+escapeHTML(p.name)}</button>`;grid.append(card)});grid.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{try{const r=await api("/subscriptions/activate",{method:"POST",body:{plan:b.dataset.plan}});$("subscriptionCurrent").textContent="Plan set: "+r.plan+" · "+r.status+" (demo, no charge)";await renderMembership();showToast("Demo membership updated")}catch(e){showToast(e.message)}})}catch(e){$("subscriptionCurrent").textContent=e.message;grid.innerHTML="<p>Membership demo is unavailable until the Java API is running.</p>"}}
 async function cancelMembership(){try{const r=await api("/subscriptions/cancel",{method:"POST"});$("subscriptionCurrent").textContent="Demo membership: "+r.plan+" · "+r.status;showToast("Demo membership cancelled")}catch(e){showToast(e.message)}}
-async function openAdmin(){if(!personalized.account||personalized.account.role!=="ADMIN"){showToast("Creator console is restricted to administrator accounts");return}$("adminBackdrop").hidden=false;document.body.style.overflow="hidden";try{const m=await api("/admin/metrics");$("adminStats").innerHTML=Object.entries(m).map(([k,v])=>`<div class="admin-stat"><small>${escapeHTML(k.toUpperCase())}</small><b>${escapeHTML(v)}</b></div>`).join("")}catch(e){$("adminStats").textContent=e.message}window.StoryspaceCreatorDashboard?.refresh()}
+
+let adminCmsCatalog=[];
+let adminCmsMediaAssets=[];
+function resetAdminTitleEditor(){
+  const form=$("adminTitleForm");
+  form.reset();
+  $("adminEditingId").value="";
+  $("adminTitleSave").textContent="Create catalogue title";
+  $("adminTitleCancelEdit").hidden=true;
+}
+function editAdminTitle(item){
+  const form=$("adminTitleForm");
+  $("adminEditingId").value=item.id;
+  for(const key of ["slug","name","synopsis","genres","moods","language","releaseYear","ageRating","format","score","posterUrl","backdropUrl"]){
+    const field=form.elements.namedItem(key);
+    if(field)field.value=item[key]??"";
+  }
+  form.elements.namedItem("featured").checked=Boolean(item.featured);
+  form.elements.namedItem("original").checked=Boolean(item.original);
+  $("adminTitleSave").textContent="Save catalogue changes";
+  $("adminTitleCancelEdit").hidden=false;
+  $("adminStatus").textContent="Editing "+(item.name||item.slug);
+  form.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  form.elements.namedItem("name").focus();
+}
+function renderAdminCatalogList(){
+  const host=$("adminCatalogList");
+  if(!host)return;
+  host.replaceChildren();
+  if(!adminCmsCatalog.length){
+    const empty=document.createElement("p");empty.className="admin-cms-empty";empty.textContent="No catalogue titles were returned.";host.append(empty);return;
+  }
+  adminCmsCatalog.forEach(item=>{
+    const row=document.createElement("article");row.className="admin-catalog-row";
+    const copy=document.createElement("div");copy.className="admin-catalog-copy";
+    const title=document.createElement("strong");title.textContent=item.name||item.slug||"Untitled";
+    const meta=document.createElement("small");meta.textContent=[item.slug,item.releaseYear,item.format,item.published?"Published":"Unpublished"].filter(Boolean).join(" · ");
+    copy.append(title,meta);
+    const actions=document.createElement("div");actions.className="admin-catalog-actions";
+    const make=(label,action)=>{const button=document.createElement("button");button.type="button";button.className="secondary-button";button.textContent=label;button.dataset.cmsAction=action;button.dataset.titleId=item.id;return button};
+    actions.append(make("Edit","edit"),make(item.published?"Unpublish":"Publish",item.published?"unpublish":"publish"));
+    if(item.published)actions.append(make("Archive","archive"));
+    row.append(copy,actions);host.append(row);
+  });
+}
+function localDateTime(value){
+  if(!value)return "";
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return "";
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function resetAdminMediaEditor(){
+  const form=$("adminMediaAssetForm");form.reset();
+  $("adminMediaRevoke").disabled=true;
+  $("adminMediaStatus").textContent="No media-rights record is loaded for this title.";
+}
+async function loadAdminMediaAsset(){
+  const titleId=$("adminMediaTitle").value;
+  resetAdminMediaEditor();
+  if(!titleId)return;
+  try{
+    const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId));
+    const form=$("adminMediaAssetForm");
+    for(const key of ["providerKey","storageObjectKey","manifestObjectKey","contentType","rightsHolder","agreementReference","territories","status"]){
+      const field=form.elements.namedItem(key);if(field)field.value=asset[key]??"";
+    }
+    form.elements.namedItem("rightsStart").value=localDateTime(asset.rightsStart);
+    form.elements.namedItem("rightsEnd").value=localDateTime(asset.rightsEnd);
+    form.elements.namedItem("rightsVerified").checked=Boolean(asset.rightsVerified);
+    $("adminMediaRevoke").disabled=asset.status==="REVOKED";
+    $("adminMediaStatus").textContent="Loaded "+asset.status+" asset · rights "+(asset.rightsVerified?"verified by administrator":"not verified");
+  }catch(error){
+    $("adminMediaStatus").textContent=error.status===404?"No asset exists for this title yet. Register it below.":error.message;
+  }
+}
+async function refreshAdminCms(){
+  const status=$("adminCatalogStatus");
+  try{
+    const [catalog,media]=await Promise.all([api("/admin/catalog"),api("/admin/media/assets")]);
+    adminCmsCatalog=Array.isArray(catalog)?catalog:[];
+    adminCmsMediaAssets=Array.isArray(media)?media:[];
+    renderAdminCatalogList();
+    const select=$("adminMediaTitle"),previous=select.value;
+    select.replaceChildren();
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Select catalogue title…";select.append(placeholder);
+    adminCmsCatalog.forEach(item=>{
+      const option=document.createElement("option");option.value=item.id;
+      const asset=adminCmsMediaAssets.find(a=>a.titleId===item.id);
+      option.textContent=(item.name||item.slug)+(item.published?"":" · unpublished")+(asset?" · media "+asset.status:" · no media asset");
+      select.append(option);
+    });
+    if(adminCmsCatalog.some(item=>item.id===previous))select.value=previous;
+    status.textContent=adminCmsCatalog.length+" catalogue title(s) · "+adminCmsMediaAssets.length+" media asset record(s).";
+    await loadAdminMediaAsset();
+  }catch(error){
+    status.textContent=error.message;
+    $("adminCatalogList").replaceChildren();
+  }
+}
+async function handleAdminCatalogAction(event){
+  const button=event.target.closest("button[data-cms-action]");
+  if(!button)return;
+  const item=adminCmsCatalog.find(row=>row.id===button.dataset.titleId);
+  if(!item)return;
+  const action=button.dataset.cmsAction;
+  try{
+    if(action==="edit"){editAdminTitle(item);return;}
+    if(action==="archive"&&!window.confirm("Archive "+(item.name||item.slug)+"? It will be unpublished, not deleted."))return;
+    if(action==="publish"||action==="unpublish"){
+      await api("/admin/catalog/"+encodeURIComponent(item.id)+"/publication",{method:"PATCH",body:{published:action==="publish"}});
+      $("adminCatalogStatus").textContent=(action==="publish"?"Published ":"Unpublished ")+(item.name||item.slug)+".";
+    }else if(action==="archive"){
+      await api("/admin/catalog/"+encodeURIComponent(item.id),{method:"DELETE"});
+      $("adminCatalogStatus").textContent="Archived "+(item.name||item.slug)+".";
+    }
+    await refreshAdminCms();
+  }catch(error){$("adminCatalogStatus").textContent=error.message;}
+}
+async function openAdmin(){if(!personalized.account||personalized.account.role!=="ADMIN"){showToast("Creator console is restricted to administrator accounts");return}$("adminBackdrop").hidden=false;document.body.style.overflow="hidden";try{const m=await api("/admin/metrics");$("adminStats").innerHTML=Object.entries(m).map(([k,v])=>`<div class="admin-stat"><small>${escapeHTML(k.toUpperCase())}</small><b>${escapeHTML(v)}</b></div>`).join("")}catch(e){$("adminStats").textContent=e.message}await refreshAdminCms();window.StoryspaceCreatorDashboard?.refresh()}
 function closeAdmin(){$("adminBackdrop").hidden=true;document.body.style.overflow=""}
 let playerLoadId=0,activePlayerTitle=null,lastProgressPersistAt=0,lastProgressSyncAt=0,lastRemoteProgress=0;
 function refreshContinueRow(){
@@ -1433,7 +1551,38 @@ $("playerPip").onclick=async()=>{try{if(document.pictureInPictureElement)await d
 $("playerFullscreen").onclick=async()=>{try{const panel=$("playerBackdrop");if(document.fullscreenElement)await document.exitFullscreen();else if(panel.requestFullscreen)await panel.requestFullscreen();else if(playerVideo.webkitEnterFullscreen)playerVideo.webkitEnterFullscreen();else showToast("Fullscreen isn't supported")}catch{showToast("Fullscreen couldn't start")}};
 $("playerSpeed").value="1";
 
-$("adminTitleForm").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;const d=new FormData(f);const body={slug:d.get("slug"),name:d.get("name"),synopsis:d.get("synopsis"),genres:d.get("genres"),moods:d.get("moods"),language:d.get("language"),releaseYear:Number(d.get("releaseYear")),ageRating:d.get("ageRating"),format:d.get("format"),score:Number(d.get("score")),posterUrl:d.get("posterUrl"),backdropUrl:d.get("backdropUrl"),featured:d.get("featured")==="on",original:d.get("original")==="on"};$("adminStatus").textContent="Publishing…";try{const created=await api("/admin/catalog",{method:"POST",body});const m=apiTitle(created);movies.unshift(m);renderHome();$("adminStatus").textContent="Added "+m.title;f.reset();showToast("Catalog title added")}catch(err){$("adminStatus").textContent=err.message}};
+$("adminTitleForm").onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget,d=new FormData(f),editingId=String(d.get("editingId")||"");
+ const body={slug:d.get("slug"),name:d.get("name"),synopsis:d.get("synopsis"),genres:d.get("genres"),moods:d.get("moods"),language:d.get("language"),releaseYear:Number(d.get("releaseYear")),ageRating:d.get("ageRating"),format:d.get("format"),score:Number(d.get("score")),posterUrl:d.get("posterUrl"),backdropUrl:d.get("backdropUrl"),featured:d.get("featured")==="on",original:d.get("original")==="on"};
+ $("adminStatus").textContent=editingId?"Saving catalogue changes…":"Creating catalogue title…";
+ try{
+  const saved=await api(editingId?"/admin/catalog/"+encodeURIComponent(editingId):"/admin/catalog",{method:editingId?"PUT":"POST",body});
+  const mapped=apiTitle(saved),index=movies.findIndex(item=>String(item.apiId||"")===String(saved.id)||item.title?.toLowerCase()===(saved.name||"").toLowerCase());
+  if(index>=0)movies[index]=mapped;else movies.unshift(mapped);
+  renderHome();$("adminStatus").textContent=(editingId?"Updated ":"Created ")+mapped.title;
+  resetAdminTitleEditor();await refreshAdminCms();showToast(editingId?"Catalogue title updated":"Catalogue title created");
+ }catch(error){$("adminStatus").textContent=error.message;}
+};
+$("adminTitleCancelEdit").addEventListener("click",resetAdminTitleEditor);
+$("adminCatalogRefresh").addEventListener("click",refreshAdminCms);
+$("adminCatalogList").addEventListener("click",handleAdminCatalogAction);
+$("adminMediaTitle").addEventListener("change",loadAdminMediaAsset);
+$("adminMediaAssetForm").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,d=new FormData(form),titleId=$("adminMediaTitle").value;
+ if(!titleId){$("adminMediaStatus").textContent="Select a catalogue title first.";return;}
+ let start,end;
+ try{start=new Date(d.get("rightsStart")).toISOString();end=d.get("rightsEnd")?new Date(d.get("rightsEnd")).toISOString():null;}
+ catch{$("adminMediaStatus").textContent="Enter a valid license date window.";return;}
+ const body={providerKey:d.get("providerKey"),storageObjectKey:d.get("storageObjectKey"),manifestObjectKey:d.get("manifestObjectKey"),contentType:d.get("contentType"),rightsHolder:d.get("rightsHolder"),agreementReference:d.get("agreementReference"),territories:d.get("territories"),rightsStart:start,rightsEnd:end,rightsVerified:d.get("rightsVerified")==="on",status:d.get("status")};
+ $("adminMediaStatus").textContent="Saving private media and rights metadata…";
+ try{const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId),{method:"PUT",body});$("adminMediaStatus").textContent="Saved "+asset.status+" metadata. Playback still requires a configured ingest and delivery provider."; $("adminMediaRevoke").disabled=asset.status==="REVOKED";await refreshAdminCms();}
+ catch(error){$("adminMediaStatus").textContent=error.message;}
+});
+$("adminMediaRevoke").addEventListener("click",async()=>{
+ const titleId=$("adminMediaTitle").value;if(!titleId)return;
+ try{const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId)+"/revoke",{method:"POST"});$("adminMediaStatus").textContent="Media asset revoked. Playback will remain disabled."; $("adminMediaRevoke").disabled=true;await refreshAdminCms();}
+ catch(error){$("adminMediaStatus").textContent=error.message;}
+});
 function updateAccountUI(){const acc=personalized.account;const localName=activeLocalProfile?.name||"Explorer";const label=String(localName).slice(0,1).toUpperCase();const avatar=document.querySelector(".profile-button .avatar");if(avatar)avatar.textContent=label;const row=document.querySelector(".profile-row");if(row){row.replaceChildren();const icon=document.createElement("span");icon.className="avatar";icon.textContent=label;const details=document.createElement("div");const name=document.createElement("b");name.textContent=localName;const sub=document.createElement("small");sub.textContent=acc?acc.email+" · local profile":"Local profile · saved on this device";details.append(name,sub);row.append(icon,details)}const action=$("accountAction");if(action)action.textContent=acc?"Sign out":"Sign in / create account";const admin=$("adminAction");if(admin)admin.hidden=acc?.role!=="ADMIN";const membership=$("subscriptionAction");if(membership)membership.textContent=acc?"Membership & plans":"Sign in for membership";}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdrop").hidden)closePlayer();if(!$("subscriptionBackdrop").hidden)closeMembership();if(!$("adminBackdrop").hidden)closeAdmin();if(!$("authBackdrop").hidden)closeAuth();if(!$("preferencesBackdrop").hidden)closePreferences()}});
 
