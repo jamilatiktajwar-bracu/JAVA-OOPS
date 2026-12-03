@@ -1,8 +1,6 @@
 /* Clean Movy-style homepage: keep the homepage focused on discovery and catalogue rails. */
 body:has(.nav-link[data-view="home"].active) .first-run-guide,
 body:has(.nav-link[data-view="home"].active) .welcome-line,
-body:has(.nav-link[data-view="home"].active) #kidsWelcome,
-body:has(.nav-link[data-view="home"].active) #kidsSection,
 body:has(.nav-link[data-view="home"].active) #watchLaterOpen,
 body:has(.nav-link[data-view="home"].active) #storyspaceWatchLater,
 body:has(.nav-link[data-view="home"].active) #watchPartyHub,
@@ -33,4 +31,18 @@ body:has(.nav-link[data-view="home"].active) .topbar #openMediaHub{display:none!
 @media(max-width:760px){
  body:has(.nav-link[data-view="home"].active) .content-area>.movie-section{margin-block:24px 30px}
  body:has(.nav-link[data-view="home"].active) #hero{border-radius:0!important}
+}
+
+/* Quiet, streaming-service header hierarchy. */
+body:has(.nav-link[data-view="home"].active) .topbar{min-height:68px;padding-inline:clamp(18px,4vw,64px)}
+body:has(.nav-link[data-view="home"].active) .topbar .notification-wrap,
+body:has(.nav-link[data-view="home"].active) .topbar .command-palette-trigger{display:none!important}
+body:has(.nav-link[data-view="home"].active) .topbar .main-nav{gap:clamp(16px,2.2vw,32px)}
+body:has(.nav-link[data-view="home"].active) .topbar .nav-link{font-size:13px;font-weight:650}
+body:has(.nav-link[data-view="home"].active) .topbar .brand-word{font-size:18px;letter-spacing:.12em}
+body:has(.nav-link[data-view="home"].active) .topbar .search-box input{min-width:190px}
+body:has(.nav-link[data-view="home"].active) .topbar .profile-button{min-width:42px}
+@media(max-width:760px){
+ body:has(.nav-link[data-view="home"].active) .topbar{min-height:60px;padding-inline:14px}
+ body:has(.nav-link[data-view="home"].active) .topbar .brand-word{font-size:14px}
 }
