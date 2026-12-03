@@ -16,7 +16,7 @@ Public catalogue endpoints continue to return published titles only. Catalogue m
 
 ## Title-linked media CMS
 
-Migration V8 creates one `media_assets` record per catalogue title. It stores a provider key, private object-storage keys, HLS/DASH content type, rights holder, agreement reference, territory codes, license start/end, rights-verification flag and ingest status. It does **not** store a public playback URL, signed URL, DRM token or storage credential.
+Migration V8 creates one `media_assets` record per catalogue title. It stores a provider key, private object-storage keys, HLS/DASH content type, rights holder, agreement reference, territory codes, license start/end, rights-verification flag and ingest status. Migration V9 persists the upload session ID, ingest provider, source and manifest SHA-256 checksums, verified duration and ingest verification timestamp. It does **not** store a public playback URL, signed URL, DRM token or storage credential.
 
 Admin-only endpoints:
 
@@ -70,7 +70,7 @@ The server then calls `MediaDeliveryProvider.issuePlayback(asset, account, reque
 
 The current membership/billing flows are also demo-only and do not verify a real payment. A production entitlement/billing integration is still required.
 
-The `MediaIngestProvider` interface is a separate provider boundary for private source upload and ingest verification. `POST .../upload-session` returns a single-use, short-lived HTTPS upload grant only when a configured adapter issues one. The browser uploads the selected source file directly to that grant with credentials omitted; the file bytes do not pass through the StorySpace application server. `POST .../verify-ingest` asks the adapter to inspect the resulting private source, transcoding job and adaptive manifest. The adapter must return a verified manifest object key, HLS/DASH content type, SHA-256 checksum and positive duration before the server marks ingest verified.
+The `MediaIngestProvider` interface is a separate provider boundary for private source upload and ingest verification. `POST .../upload-session` returns a single-use, short-lived HTTPS upload grant only when a configured adapter issues one. The browser uploads the selected source file directly to that grant with credentials omitted; the file bytes do not pass through the StorySpace application server. `POST .../verify-ingest` asks the adapter to inspect the resulting private source, transcoding job and adaptive manifest. The adapter must return the matching upload session ID, a verified manifest object key, HLS/DASH content type, source and manifest SHA-256 checksums and positive duration before the server marks ingest verified. The verification evidence is retained on the media asset record for later auditing.
 
 The default adapter in `MediaIngestConfig` returns empty results and issues no upload URLs. Until a provider-specific implementation replaces it, upload-session requests return `503`, and ingest verification cannot be completed. The default adapter in `MediaDeliveryConfig` also returns an empty result. Until a delivery adapter is installed, playback returns `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` even for an asset with verified rights and ingest metadata. This is intentional fail-closed behavior.
 
