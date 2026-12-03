@@ -130,3 +130,36 @@ body .player-panel{font-size:calc(13px * var(--ss-text-scale,1))!important}
  .ss-display-dialog::backdrop{backdrop-filter:none!important}
  .ss-back-top,.ss-scroll-progress span{transition:none!important}
 }
+
+
+/* Presets and a complete non-native dialog fallback for older embedded WebViews. */
+body.ss-display-dialog-open{overflow:hidden!important}
+.ss-display-dialog.ss-display-fallback-open{
+ display:block!important;position:fixed!important;inset:0!important;z-index:1200!important;
+ width:min(590px,calc(100vw - 24px))!important;max-height:min(840px,calc(100dvh - 20px))!important;
+ margin:auto!important;overflow:auto!important;overscroll-behavior:contain!important
+}
+.ss-display-dialog.ss-display-fallback-open::before{
+ content:"";position:fixed;inset:0;z-index:-1;background:#030405e8;backdrop-filter:blur(10px)
+}
+.ss-display-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 4px}
+.ss-display-presets button{
+ min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;
+ padding:8px 9px;border:1px solid #ffffff1e;border-radius:8px;background:#ffffff08;color:#e9edf2;text-align:left
+}
+.ss-display-presets button strong{font-size:10px;font-weight:800;line-height:1.1}
+.ss-display-presets button small{color:#9fa7b1;font-size:9px;line-height:1.15}
+.ss-display-presets button.is-active,.ss-display-presets button[aria-pressed="true"]{
+ border-color:var(--ss-pref-accent)!important;background:var(--ss-pref-accent-soft)!important;
+ box-shadow:inset 0 0 0 1px var(--ss-pref-accent-soft)
+}
+.ss-display-presets button.is-active strong{color:var(--ss-pref-accent-strong)}
+.ss-display-presets button:focus-visible{outline:2px solid var(--ss-pref-accent)!important;outline-offset:2px!important}
+.ss-display-preview{transition:border-color .18s ease,background .18s ease}
+.ss-display-preview strong{font-size:calc(17px * var(--ss-text-scale,1))!important}
+.ss-display-preview p{font-size:calc(11px * var(--ss-text-scale,1))!important}
+@media(max-width:480px){
+ .ss-display-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .ss-display-presets button{min-height:50px;padding:8px}
+ .ss-display-dialog.ss-display-fallback-open{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}
+}
