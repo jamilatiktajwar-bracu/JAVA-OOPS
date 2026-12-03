@@ -38,5 +38,5 @@ public class PaymentTransaction {
     public String getPlanKey(){return planKey;} public String getStatus(){return status;}
     public String getMerchantReference(){return merchantReference;} public long getAmountMinor(){return amountMinor;}
     public String getCurrency(){return currency;} public String getProviderKey(){return providerKey;}
-    public String getProviderTransactionId(){return providerTransactionId;} public Instant getPaidAt(){return paidAt;}
+    public String getProviderTransactionId(){return providerTransactionId;} public Instant getPaidAt(){return paidAt;} public Instant getCreatedAt(){return createdAt;}
 }
