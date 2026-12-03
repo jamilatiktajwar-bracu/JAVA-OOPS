@@ -64,3 +64,17 @@ body{background:radial-gradient(ellipse at 50% -18%,#1a2c3d 0,transparent 42%),v
 /* Genre discovery layer inspired by streaming catalogue taxonomy. */
 .ss-popular-genres{margin-top:18px;padding-top:16px;border-top:1px solid #ffffff12}.ss-popular-genres-heading{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.ss-popular-genres-heading strong{font-size:13px;color:#edf6ff}.ss-popular-genres-heading span{font-size:10px;color:var(--ss-muted)}.ss-popular-genres-list{display:flex;gap:8px;flex-wrap:wrap}.ss-genre-chip{border:1px solid #ffffff20;background:#ffffff08;color:#dce7f3;border-radius:999px;padding:8px 13px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:background .16s,border-color .16s,color .16s}.ss-genre-chip:hover,.ss-genre-chip:focus-visible{border-color:#8af4e5a0;background:#8af4e516;color:#cafff5}.ss-genre-chip:focus-visible{outline:2px solid var(--ss-accent);outline-offset:3px}
 @media(max-width:680px){.ss-popular-genres-heading{flex-wrap:wrap;gap:4px 9px}.ss-popular-genres-list{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none;overscroll-behavior-inline:contain}.ss-genre-chip{flex:0 0 auto}}
+
+
+/* Data-driven editorial shelves: render only when catalogue metadata supports the claim. */
+#topRatedSection,#upcomingSection,#quality4kSection,#platformCollectionsSection{content-visibility:auto;contain-intrinsic-size:auto 330px}
+#topRatedSection .section-kicker{color:#e8bd70}
+#upcomingSection .section-kicker{color:#9dc5ff}
+#quality4kSection .section-kicker{color:#8af4e5}
+#platformCollectionsRows{display:grid;gap:clamp(18px,2.4vw,30px)}
+.ss-platform-shelf{min-width:0}
+.ss-platform-shelf-heading{padding-inline:var(--ss-rail-edge,clamp(18px,3.1vw,46px));margin:0 0 8px!important}
+.ss-platform-shelf-heading h2{font-size:clamp(16px,1.6vw,20px)!important;color:#dce8f4!important}
+.ss-platform-shelf-heading>span{color:#8999ac;font-size:10px;white-space:nowrap}
+.ss-platform-shelf .movie-row{padding-top:6px}
+@media(max-width:760px){#platformCollectionsRows{gap:15px}.ss-platform-shelf-heading{margin-bottom:5px!important}}
