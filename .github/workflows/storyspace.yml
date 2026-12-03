@@ -37,6 +37,8 @@ jobs:
           node STORYSPACE/web/movy-home-composition-smoke.js
           node --check STORYSPACE/web/catalogue-artwork-smoke.js
           node STORYSPACE/web/catalogue-artwork-smoke.js
+          node --check STORYSPACE/web/catalogue-integration-smoke.js
+          node STORYSPACE/web/catalogue-integration-smoke.js
           node --check STORYSPACE/web/movy-home-experience-smoke.js
           node STORYSPACE/web/movy-home-experience-smoke.js
           node --check STORYSPACE/web/footer-pages.js
