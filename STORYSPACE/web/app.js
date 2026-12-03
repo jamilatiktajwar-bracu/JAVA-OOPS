@@ -1296,7 +1296,14 @@ async function loadAdminMediaAsset(){
     $("adminMediaRevoke").disabled=revoked;
     $("adminMediaVerifyIngest").disabled=revoked||asset.ingestVerified;
     $("adminMediaUpload").disabled=revoked;
-    $("adminMediaStatus").textContent="Loaded "+asset.status+" · rights "+(asset.rightsVerified?"verified":"not verified")+" · ingest "+(asset.ingestVerified?"provider verified":"pending");
+    const audit=asset.ingestVerified?[
+      "Provider "+(asset.ingestProviderKey||"unknown"),
+      "Duration "+(Number(asset.durationSeconds)||0)+" sec",
+      "Source SHA-256 "+String(asset.sourceChecksum||"").slice(0,16)+"…",
+      "Manifest SHA-256 "+String(asset.manifestChecksum||"").slice(0,16)+"…",
+      asset.ingestVerifiedAt?"Verified "+new Date(asset.ingestVerifiedAt).toLocaleString():""
+    ].filter(Boolean).join(" · "):"No provider verification evidence stored yet.";
+    $("adminMediaStatus").textContent="Loaded "+asset.status+" · rights "+(asset.rightsVerified?"verified":"not verified")+" · ingest "+(asset.ingestVerified?"provider verified":"pending")+" · "+audit;
   }catch(error){
     $("adminMediaStatus").textContent=error.status===404?"No media asset exists for this title yet. Save its rights metadata first.":error.message;
   }
