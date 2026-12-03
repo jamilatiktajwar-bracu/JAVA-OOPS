@@ -68,9 +68,9 @@ class PaymentWebhookServiceTest {
     @Test void webhookLookupUsesPessimisticRowLock(){
         try {
             var method=PaymentTransactionRepository.class.getMethod("findByMerchantReferenceForUpdate",String.class);
-            assertNotNull(method.getAnnotation(jakarta.persistence.Lock.class));
-            assertEquals(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE,
-                    method.getAnnotation(jakarta.persistence.Lock.class).value());
+            assertNotNull(method.getAnnotation(org.springframework.data.jpa.repository.Lock.class));
+            assertEquals(org.springframework.data.jpa.repository.LockModeType.PESSIMISTIC_WRITE,
+                    method.getAnnotation(org.springframework.data.jpa.repository.Lock.class).value());
         } catch(ReflectiveOperationException ex){fail(ex);}
     }
 }
