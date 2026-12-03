@@ -1206,6 +1206,16 @@ function renderAdminCatalogList(){
     row.append(copy,actions);host.append(row);
   });
 }
+function syncAdminCatalogInBrowse(item){
+  const index=movies.findIndex(row=>String(row.apiId||"")===String(item.id));
+  if(item.published){
+    const mapped=apiTitle(item);
+    if(index>=0)movies[index]=mapped;else movies.unshift(mapped);
+  }else if(index>=0){
+    movies.splice(index,1);
+  }
+  renderHome();
+}
 function localDateTime(value){
   if(!value)return "";
   const date=new Date(value);
@@ -1269,13 +1279,16 @@ async function handleAdminCatalogAction(event){
   try{
     if(action==="edit"){editAdminTitle(item);return;}
     if(action==="archive"&&!window.confirm("Archive "+(item.name||item.slug)+"? It will be unpublished, not deleted."))return;
+    let changed=null;
     if(action==="publish"||action==="unpublish"){
-      await api("/admin/catalog/"+encodeURIComponent(item.id)+"/publication",{method:"PATCH",body:{published:action==="publish"}});
+      changed=await api("/admin/catalog/"+encodeURIComponent(item.id)+"/publication",{method:"PATCH",body:{published:action==="publish"}});
       $("adminCatalogStatus").textContent=(action==="publish"?"Published ":"Unpublished ")+(item.name||item.slug)+".";
     }else if(action==="archive"){
       await api("/admin/catalog/"+encodeURIComponent(item.id),{method:"DELETE"});
+      changed={...item,published:false};
       $("adminCatalogStatus").textContent="Archived "+(item.name||item.slug)+".";
     }
+    if(changed)syncAdminCatalogInBrowse(changed);
     await refreshAdminCms();
   }catch(error){$("adminCatalogStatus").textContent=error.message;}
 }
