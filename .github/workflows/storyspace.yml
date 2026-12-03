@@ -29,6 +29,8 @@ jobs:
           node --check STORYSPACE/web/asset-reference-smoke.js
           node STORYSPACE/web/asset-reference-smoke.js
           node --check STORYSPACE/web/app.js
+          node --check STORYSPACE/web/admin-payment-reconciliation-smoke.js
+          node STORYSPACE/web/admin-payment-reconciliation-smoke.js
           node --check STORYSPACE/web/footer-pages.js
           node --check STORYSPACE/web/footer-pages-smoke.js
           node STORYSPACE/web/footer-pages-smoke.js
