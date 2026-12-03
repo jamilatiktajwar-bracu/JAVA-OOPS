@@ -221,6 +221,7 @@
   <div class="journal-hub-list" id="storyJournalHubList" aria-live="polite"></div><div class="journal-hub-more-row"><button type="button" class="secondary-button" id="storyJournalHubMore" hidden>Show more reflections</button><span id="storyJournalHubStatus" role="status" aria-live="polite"></span></div>
 </section>
         <section class="movie-section" id="continueSection"><div class="section-heading"><h2>Pick up your journey</h2><button type="button" class="see-all" data-view="continue">View all <span>↗</span></button></div><div class="movie-row" id="continueRow"></div></section>
+        <section class="movie-section" id="watchlistSection" hidden><div class="section-heading"><div><span class="section-kicker">SAVED FOR LATER</span><h2>My Watchlist</h2></div><button type="button" class="see-all" data-view="mylist">View all <span>↗</span></button></div><div class="movie-row" id="watchlistRow"></div></section>
         <section class="movie-section" id="trendingSection"><div class="section-heading"><div><span class="section-kicker">BASED ON YOUR LAST 7 DAYS</span><h2>Your weekly trends</h2></div><button type="button" class="see-all" data-view="trending">Explore <span>↗</span></button></div><div class="movie-row" id="trendingRow"></div></section>
         <section class="movie-section" id="freshSection"><div class="section-heading"><div><span class="section-kicker">JUST LANDED</span><h2>Recently added</h2></div><button type="button" class="see-all" data-view="new">Explore <span>↗</span></button></div><div class="movie-row" id="freshRow"></div></section>
         <section class="movie-section" id="popularFilmsSection"><div class="section-heading"><div><span class="section-kicker">FEATURED FILMS</span><h2>Popular movies</h2></div><button type="button" class="see-all" data-view="movies">Explore <span>↗</span></button></div><div class="movie-row" id="popularFilmsRow"></div></section>
@@ -232,6 +233,7 @@
         <section class="movie-section" id="upcomingSection" hidden><div class="section-heading"><div><span class="section-kicker">ON THE HORIZON</span><h2>Coming soon</h2></div><button type="button" class="see-all" data-view="new">Explore <span>↗</span></button></div><div class="movie-row" id="upcomingRow"></div></section>
         <section class="movie-section" id="quality4kSection" hidden><div class="section-heading"><div><span class="section-kicker">ULTRA HIGH DEFINITION</span><h2>4K picks</h2></div><button type="button" class="see-all" data-view="home">Explore <span>↗</span></button></div><div class="movie-row" id="quality4kRow"></div></section>
         <section class="movie-section" id="platformCollectionsSection" hidden><div class="section-heading"><div><span class="section-kicker">BY NETWORK & STUDIO</span><h2>Explore collections</h2></div><span class="section-subtitle">Only catalogue-confirmed labels</span></div><div id="platformCollectionsRows"></div></section>
+        <section class="ss-popular-genres" id="ssPopularGenres" aria-labelledby="ssPopularGenresTitle"><div class="ss-popular-genres-heading"><strong id="ssPopularGenresTitle">Explore by genre</strong><span>Find your next world</span></div><div class="ss-popular-genres-list" id="ssPopularGenresList" aria-label="Popular genres"></div></section>
         <section class="movie-section custom-collections-section" id="collectionsSection">
           <div class="section-heading"><div><span class="section-kicker">YOUR PERSONAL SHELVES</span><h2>My Collections</h2><p class="section-subtitle">Gather stories into your own worlds and moods.</p></div><div class="collection-toolbar"><button class="secondary-button collection-pinned-filter" id="collectionPinnedFilter" type="button" aria-pressed="false">☆ Pinned only</button><span class="collection-pinned-summary" id="collectionPinnedSummary" aria-live="polite">0 pinned · 0 total</span><button class="secondary-button" id="collectionCreateToggle" type="button">＋ New collection</button><button class="secondary-button" id="collectionExport" type="button">↓ Backup</button><button class="secondary-button" id="collectionImportToggle" type="button">↑ Import</button><input id="collectionImportFile" type="file" accept="application/json,.json" hidden><p class="collection-backup-status" id="collectionBackupStatus" role="status" aria-live="polite"></p></div></div>
           <form class="collection-create-form" id="collectionCreateForm" hidden>
@@ -564,6 +566,7 @@
   <script src="native-bridge.js"></script>
   <script src="footer-pages.js"></script>
   <script src="app.js"></script>
+  <script src="movy-home-composition.js"></script>
   <script src="taste-recommendations.js"></script>
   <script src="streaming-home-experience.js"></script>
   <script src="profile-menu-a11y.js"></script>
