@@ -14,4 +14,5 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     Optional<PaymentTransaction> findByMerchantReferenceForUpdate(@Param("reference") String reference);
     Optional<PaymentTransaction> findByMerchantReference(String reference);
     Optional<PaymentTransaction> findByProviderKeyAndProviderTransactionId(String provider,String transaction);
+    java.util.List<PaymentTransaction> findAllByAccount_IdOrderByCreatedAtDesc(java.util.UUID accountId);
 }
