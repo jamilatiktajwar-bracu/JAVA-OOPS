@@ -14,7 +14,7 @@
     if(configured){
       try{
         const url=new URL(configured,options.origin||protocol+"//"+hostname);
-        const secure=url.protocol==="https:"||local&&url.protocol==="http:";
+        const secure=url.protocol==="https:"||(!native&&local&&url.protocol==="http:");
         const sameOriginPath=!/^https?:\/\//i.test(configured)&&!native&&url.origin===(options.origin||url.origin);
         if(!secure&&!sameOriginPath)return{root:null,configured:false,reason:"The configured StorySpace API must use HTTPS."};
         if(url.username||url.password||url.search||url.hash)return{root:null,configured:false,reason:"The configured StorySpace API URL cannot contain credentials, query parameters or a fragment."};
