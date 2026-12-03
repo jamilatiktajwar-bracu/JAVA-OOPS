@@ -27,7 +27,7 @@ public class AdminMediaController {
     private static final Pattern COUNTRY_CODES = Pattern.compile("[A-Z]{2}(,[A-Z]{2})*");
     private static final List<String> CONTENT_TYPES = List.of(
             "application/vnd.apple.mpegurl",
-            "application/x-mpegURL",
+            "application/x-mpegurl",
             "application/dash+xml"
     );
 
@@ -90,7 +90,7 @@ public class AdminMediaController {
         String provider = request.providerKey().trim().toUpperCase(Locale.ROOT);
         String objectKey = request.storageObjectKey().trim();
         String manifestKey = request.manifestObjectKey().trim();
-        String contentType = request.contentType().trim();
+        String contentType = request.contentType().trim().toLowerCase(Locale.ROOT);
         String holder = request.rightsHolder().trim();
         String agreement = request.agreementReference().trim();
         String territoryList = Arrays.stream(request.territories().toUpperCase(Locale.ROOT).split(","))
