@@ -89,6 +89,25 @@ public class MediaAsset {
         this.updatedAt = Instant.now();
     }
 
+    public void applyIngestResult(String verifiedManifestObjectKey, String verifiedContentType) {
+        this.manifestObjectKey = verifiedManifestObjectKey;
+        this.contentType = verifiedContentType;
+        this.ingestVerified = true;
+        this.status = this.rightsVerified ? "READY" : "INGEST_PENDING";
+        this.updatedAt = Instant.now();
+    }
+
+    public void markIngestPending() {
+        this.ingestVerified = false;
+        this.status = "INGEST_PENDING";
+        this.updatedAt = Instant.now();
+    }
+
+    public void markRevoked() {
+        this.status = "REVOKED";
+        this.updatedAt = Instant.now();
+    }
+
     public boolean isPlayableAt(Instant now) {
         return rightsVerified
                 && ingestVerified
