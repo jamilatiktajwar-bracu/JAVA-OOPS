@@ -35,6 +35,8 @@ assert.ok(app.includes('if(previousSession.token)storage.set("storyspace.token",
 assert.ok(app.includes('storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));savePrefs();updateAccountUI();renderHome();'),"Login rollback must restore the guest library and refresh account UI");
 
 const smartViews=fs.readFileSync(path.join(root,"universe-smart-views.js"),"utf8");
+assert.ok(app.includes('profileId:()=>String(activeLocalProfile?.id||"guest")'),"the application must expose the selected local profile through the Universe bridge");
+assert.ok(smartViews.includes("win.StoryspaceUniverseBridge?.profileId?.()"),"Smart Views must use the selected profile id instead of a module-local variable");
 assert.ok(smartViews.includes("shouldRefreshStorageEvent(e.key,storageKey())"),"My Universe Smart Views must handle browser storage reset events");
 assert.ok(smartViews.includes('e.key===null?"Saved views cleared after device storage was reset."'),"My Universe must explain why saved views disappeared after a storage reset");
 
