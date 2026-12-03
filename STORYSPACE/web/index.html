@@ -421,12 +421,17 @@
       <label>Allowed territories (ISO codes)<input name="territories" maxlength="1000" placeholder="BD,IN" required></label>
       <label>Rights start<input name="rightsStart" type="datetime-local" required></label>
       <label>Rights end · leave blank for no expiry<input name="rightsEnd" type="datetime-local"></label>
-      <label>Ingest status<select name="status"><option value="INGEST_PENDING">Ingest pending</option><option value="READY">Ready · rights must be verified</option><option value="REVOKED">Revoked</option></select></label>
     </div>
     <label class="admin-media-check"><input type="checkbox" name="rightsVerified"> I have independently verified the rights agreement and permitted territories.</label>
-    <label class="admin-media-check"><input type="checkbox" name="ingestVerified"> I have verified the private source object, generated manifest and playback quality checks.</label>
+    <p class="admin-media-pipeline-note">Ingest status is controlled by the connected upload/transcoding provider. It cannot be marked ready manually.</p>
     <div class="admin-cms-form-actions"><button class="primary-button" type="submit" id="adminMediaSave">Save media-rights record</button><button class="secondary-button" type="button" id="adminMediaRevoke" disabled>Revoke asset</button></div>
-    <p class="admin-cms-status" id="adminMediaStatus" role="status" aria-live="polite">No media asset selected.</p>
+    <section class="admin-ingest-workflow" aria-labelledby="adminIngestTitle">
+      <h4 id="adminIngestTitle">Private source upload &amp; verification</h4>
+      <label>Source video<input id="adminMediaSourceFile" type="file" accept="video/mp4,video/quicktime,video/webm"></label>
+      <div class="admin-cms-form-actions"><button class="secondary-button" type="button" id="adminMediaUpload" disabled>Upload source video</button><button class="secondary-button" type="button" id="adminMediaVerifyIngest" disabled>Verify ingest &amp; manifest</button></div>
+      <p class="admin-ingest-note">A provider must issue a short-lived private upload URL, ingest the source and verify its adaptive manifest before this title can become playable.</p>
+    </section>
+    <p class="admin-cms-status" id="adminMediaStatus" role="status" aria-live="polite">No media selected. Upload remains disabled until a provider is connected.</p>
   </form>
 </section>
 <section class="creator-studio-drafts" id="creatorStudioDrafts" aria-labelledby="creatorStudioTitle">
