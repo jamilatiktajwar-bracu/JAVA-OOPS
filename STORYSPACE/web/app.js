@@ -1228,8 +1228,8 @@ async function renderMembership(){
    const period=document.createElement("small");period.textContent=" / "+plan.period;price.append(period);
    const features=document.createElement("ul");plan.features.forEach(feature=>{const li=document.createElement("li");li.textContent=feature;features.append(li)});
    const button=document.createElement("button");button.type="button";button.className="primary-button";
-   button.textContent=plan.id===current.plan&&!current.cancelAtPeriodEnd?"Current plan":plan.id==="PLUS"?"Continue to secure checkout":"Choose "+plan.name;
-   button.disabled=plan.id===current.plan&&!current.cancelAtPeriodEnd;
+   button.textContent=plan.id===current.plan?(plan.id==="PLUS"?"Renew PLUS":"Current plan"):plan.id==="PLUS"?"Continue to secure checkout":"Choose "+plan.name;
+   button.disabled=plan.id===current.plan&&plan.id!=="PLUS";
    button.addEventListener("click",async()=>{
     button.disabled=true;
     try{
