@@ -15,8 +15,8 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets", "catalog_episodes"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets", "catalog_episodes", "episode_media_assets"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
@@ -127,5 +127,22 @@ class DatabaseMigrationTest {
             .extracting(String::toLowerCase)
             .contains("uq_user_library_account_title", "ck_user_library_progress", "ck_user_library_rating",
                       "ck_user_library_resume_position", "ck_user_library_duration");
+    }
+
+    @Test
+    void episodeMediaAssetsArePrivateAndRequireVerifiedRightsAndIngest() {
+        for (String column : new String[]{"episode_id", "provider_key", "storage_object_key",
+                "manifest_object_key", "rights_verified", "ingest_verified",
+                "upload_session_id", "source_checksum", "manifest_checksum", "duration_seconds"}) {
+            assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+                Integer.class, "episode_media_assets", column)).isEqualTo(1);
+        }
+        assertThat(jdbc.queryForList(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            String.class, "episode_media_assets"))
+            .extracting(String::toLowerCase)
+            .contains("fk_episode_media_episode", "ck_episode_media_status",
+                      "ck_episode_media_rights_window", "ck_episode_media_duration");
     }
 }
