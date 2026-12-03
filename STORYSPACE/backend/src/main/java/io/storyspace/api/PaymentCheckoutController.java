@@ -23,7 +23,7 @@ public class PaymentCheckoutController {
     public record CheckoutRequest(@NotBlank String planKey) {}
     @PostMapping("/checkout")
     public ResponseEntity<Map<String,Object>> create(@RequestBody CheckoutRequest input) {
-        if(input==null||!"PLUS".equalsIgnoreCase(input.planKey().trim()))
+        if(input==null||input.planKey()==null||!"PLUS".equalsIgnoreCase(input.planKey().trim()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported payment plan.");
         var account=current.require();
         String reference="SS-"+UUID.randomUUID().toString().replace("-","");
@@ -37,7 +37,7 @@ public class PaymentCheckoutController {
         if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null
                 ||!reference.equals(session.merchantReference())||session.providerKey()==null
                 ||!session.providerKey().matches("[A-Za-z][A-Za-z0-9_-]{1,39}")
-                ||session.providerTransactionId()==null||session.providerTransactionId().isBlank()
+                ||session.providerTransactionId()==null||session.providerTransactionId().isBlank()||session.providerTransactionId().length()>200
                 ||session.providerTransactionId().length()>200)
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Payment provider returned an invalid checkout session.");
         transactions.save(new PaymentTransaction(session.providerKey().toUpperCase(),session.providerTransactionId(),
