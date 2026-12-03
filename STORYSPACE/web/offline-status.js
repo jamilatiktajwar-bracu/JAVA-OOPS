@@ -24,13 +24,20 @@ function networkSummary(info={}){
   if(dataSaver)hints.push("Data Saver is enabled; large media downloads may use more data.");
   return{label:parts.join(" · "),hint:hints.join(" "),limited,dataSaver};
 }
-function model(online,pending,signedIn,lastSuccess=0,failed=false,network={}){
-  const count=Math.max(0,Number(pending)||0),visible=!online||count>0,summary=networkSummary(network);
-  let message="";
+function model(online,pending,signedIn,lastSuccess=0,failed=false,network={},backend={configured:true,available:null,message:""}){
+  const count=Math.max(0,Number(pending)||0),summary=networkSummary(network);
+  const configured=backend?.configured!==false,available=backend?.available===true;
+  const serviceUnavailable=!configured||backend?.available===false;
+  const visible=!online||count>0||serviceUnavailable;
+  let title=online?"Connection restored":"Offline mode",message="";
   if(!online)message="Local browsing and your private journal remain available.";
+  else if(!configured){title="Live service not configured";message=String(backend?.message||"Connect a deployed StorySpace API to enable cloud accounts and cross-device sync.");}
+  else if(backend?.available===false){title="Cloud service unavailable";message=String(backend?.message||"StorySpace could not reach its live backend. Local browsing remains available.");}
   if(count)message+=(message?" · ":"")+count+" account library update"+(count===1?"":"s")+" waiting to sync.";
   if(online&&count&&summary.hint)message+=(message?" · ":"")+summary.hint;
-  return{visible,title:online?"Connection restored":"Offline mode",message,retryVisible:!!online&&!!signedIn&&count>0,retryDisabled:!online||!signedIn||count===0,lastSuccessAt:Math.max(0,Number(lastSuccess)||0),failed:!!failed,networkLabel:summary.label,limitedConnection:summary.limited,dataSaver:summary.dataSaver};
+  const healthRetry=!!online&&configured&&backend?.available===false;
+  const syncRetry=!!online&&!!signedIn&&count>0;
+  return{visible,title,message,retryVisible:healthRetry||syncRetry,retryDisabled:!online||!(healthRetry||syncRetry),lastSuccessAt:Math.max(0,Number(lastSuccess)||0),failed:!!failed,networkLabel:summary.label,limitedConnection:summary.limited,dataSaver:summary.dataSaver,backendConfigured:configured,backendAvailable:available};
 }
 function mount(win){
   const doc=win?.document,host=doc?.getElementById("ssNetworkStatus");
@@ -39,6 +46,7 @@ function mount(win){
   const $=id=>doc.getElementById(id);
   const title=$("ssNetworkTitle"),message=$("ssNetworkMessage"),syncMeta=$("ssNetworkSyncMeta"),networkMeta=$("ssNetworkConnectionMeta"),button=$("ssNetworkRetry");
   let busy=false,failed=false,nativeOnline=null,nativeNetwork={},retryTimer=null;
+  let backend={configured:bridgeValue(win.StoryspaceBackendBridge,"configured",false)===true,available:bridgeValue(win.StoryspaceBackendBridge,"available",null),message:String(bridgeValue(win.StoryspaceBackendBridge,"message","")||"")};
   function bridgeValue(bridge,key,fallback){
     try{return typeof bridge?.[key]==="function"?bridge[key]():fallback;}
     catch{return fallback;}
@@ -55,7 +63,7 @@ function mount(win){
     const bridge=win.StoryspaceSyncBridge,signed=bridgeValue(bridge,"isSignedIn",false)===true;
     const pending=Math.max(0,Number(bridgeValue(bridge,"pending",0))||0);
     const lastSuccess=Math.max(0,Number(bridgeValue(bridge,"lastSuccess",0))||0);
-    const isOnline=online(),current=model(isOnline,pending,signed,lastSuccess,failed,networkInfo());
+    const isOnline=online(),current=model(isOnline,pending,signed,lastSuccess,failed,networkInfo(),backend);
     host.hidden=!current.visible;
     title.textContent=current.title;
     message.textContent=current.message;
@@ -64,25 +72,34 @@ function mount(win){
     networkMeta.textContent=current.networkLabel;
     networkMeta.hidden=!current.networkLabel;
     button.hidden=!current.retryVisible;
+    button.textContent=backend.available===false?"Retry connection":"Retry sync";
     button.disabled=current.retryDisabled||busy;
     host.dataset.offline=String(!isOnline);
+    host.dataset.backendConfigured=String(current.backendConfigured);
+    host.dataset.backendAvailable=String(current.backendAvailable);
     host.dataset.pending=String(pending);
     host.dataset.failed=String(current.failed);
     host.dataset.limited=String(current.limitedConnection);
     host.dataset.dataSaver=String(current.dataSaver);
   }
   async function retry(){
-    if(busy||!online()||bridgeValue(win.StoryspaceSyncBridge,"isSignedIn",false)!==true)return;
-    busy=true;
-    button.textContent="Syncing…";
-    button.disabled=true;
+    const bridge=win.StoryspaceSyncBridge,backendBridge=win.StoryspaceBackendBridge;
+    const signed=bridgeValue(bridge,"isSignedIn",false)===true,pending=Math.max(0,Number(bridgeValue(bridge,"pending",0))||0);
+    const needsHealthCheck=backend.configured&&backend.available===false,needsSync=signed&&pending>0;
+    if(busy||!online()||(!needsHealthCheck&&!needsSync))return;
+    busy=true;button.textContent=needsHealthCheck?"Checking service…":"Syncing…";button.disabled=true;
     try{
-      const bridge=win.StoryspaceSyncBridge;
-      if(typeof bridge?.sync!=="function")throw new Error("Account sync is unavailable.");
-      failed=(await bridge.sync())===false;
+      if(needsHealthCheck){
+        if(typeof backendBridge?.check!=="function")throw new Error("The StorySpace service check is unavailable.");
+        await backendBridge.check();
+      }
+      if(needsSync){
+        if(typeof bridge?.sync!=="function")throw new Error("Account sync is unavailable.");
+        failed=(await bridge.sync())===false;
+      }else failed=false;
     }
     catch{failed=true;}
-    finally{busy=false;button.textContent="Retry sync";render();}
+    finally{busy=false;render();}
   }
   function clearRetry(){
     if(retryTimer!==null){win.clearTimeout(retryTimer);retryTimer=null;}
@@ -108,6 +125,7 @@ function mount(win){
     handleReconnect();
   });
   connection?.addEventListener?.("change",render);
+  win.addEventListener("storyspace:backend-status",event=>{const detail=event.detail||{};backend={configured:detail.configured!==false,available:detail.available===true,message:String(detail.message||"")};render();});
   win.addEventListener("storage",render);
   doc.addEventListener("storyspace:library-sync-state",event=>{
     if(event.detail?.success===true)failed=false;
