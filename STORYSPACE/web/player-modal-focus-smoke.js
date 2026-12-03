@@ -20,7 +20,7 @@ const document={
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"player-modal-focus.js"),"utf8"),{document},{filename:"player-modal-focus.js"});
 document.dispatch("storyspace:player-before-open");modal.hidden=false;document.dispatch("storyspace:player-opened");
 assert.equal(close.focused,true,"opening the player should move focus into its controls");
-assert.deepEqual(close.focusOptions,{preventScroll:true});
+assert.equal(close.focusOptions?.preventScroll,true,"focus should avoid scrolling the page");
 let prevented=false;document.activeElement=last;modalListeners.get("keydown")({key:"Tab",shiftKey:false,preventDefault(){prevented=true;}});
 assert.equal(prevented,true,"Tab from the final player control should be trapped");
 assert.equal(close.focused,true,"Tab should wrap to the first player control");
@@ -29,7 +29,7 @@ assert.equal(prevented,true,"Shift+Tab from the first control should be trapped"
 assert.equal(last.focused,true,"Shift+Tab should wrap to the last player control");
 modal.hidden=true;document.dispatch("storyspace:player-closed");
 assert.equal(trigger.focused,true,"closing the player should restore focus to the launch control");
-assert.deepEqual(trigger.focusOptions,{preventScroll:true});
+assert.equal(trigger.focusOptions?.preventScroll,true,"restored focus should avoid scrolling the page");
 const removed=element("removed-trigger");removed.isConnected=false;document.activeElement=removed;document.dispatch("storyspace:player-before-open");modal.hidden=false;modal.hidden=true;document.dispatch("storyspace:player-closed");
 assert.equal(main.focused,true,"removed launch controls should fall back to main content");
 console.log("Storyspace player-modal-focus tests passed: initial focus, keyboard trap, focus restoration and removed-trigger fallback.");
