@@ -11,8 +11,10 @@
     if(event.data?.type!=="queue-changed")return;
     renderQueue();
   });
-  const readConfig=()=>{try{return JSON.parse(sessionStorage.getItem(CONFIG_KEY)||"{}")}catch{return {}}};
-  const saveConfig=value=>sessionStorage.setItem(CONFIG_KEY,JSON.stringify(value));
+  const safeSessionGet=key=>{try{return sessionStorage.getItem(key)||""}catch{return ""}};
+  const safeSessionSet=(key,value)=>{try{sessionStorage.setItem(key,value);return true}catch{return false}};
+  const readConfig=()=>{try{return JSON.parse(safeSessionGet(CONFIG_KEY)||"{}")}catch{return {}}};
+  const saveConfig=value=>safeSessionSet(CONFIG_KEY,JSON.stringify(value));
   const cleanRoot=value=>String(value||"").trim().replace(/\/+$/,"");
   const validRoot=value=>{try{const u=new URL(value);return u.protocol==="https:"||["localhost","127.0.0.1"].includes(u.hostname)}catch{return false}};
   function openDb(){
@@ -210,7 +212,7 @@
     return true;
   }
   async function syncOwnerQueueStatuses(pendingItems){
-    const cfg=readConfig(),root=cleanRoot(cfg.root),token=$("mediaAdminToken")?.value.trim()||sessionStorage.getItem("storyspace.mediaAdmin")||"";
+    const cfg=readConfig(),root=cleanRoot(cfg.root),token=$("mediaAdminToken")?.value.trim()||safeSessionGet("storyspace.mediaAdmin");
     if(!validRoot(root)||token.length<32)return;
     const catalog=await request(root,"/api/catalog",token,{headers:{"x-storyspace-admin-token":token},cache:"no-store"});
     if(!Array.isArray(catalog))throw new Error("Media server returned an invalid catalog");
@@ -410,7 +412,7 @@
   }
 
   async function cleanupMediaStorage(){
-    const root=cleanRoot(readConfig().root),token=$("mediaAdminToken")?.value.trim()||sessionStorage.getItem("storyspace.mediaAdmin")||"";
+    const root=cleanRoot(readConfig().root),token=$("mediaAdminToken")?.value.trim()||safeSessionGet("storyspace.mediaAdmin");
     const button=$("mediaCleanup"),status=$("mediaCleanupStatus");
     if(!validRoot(root)||token.length<32){showToast("Enter a valid media server address and owner admin key first");return}
     if(button)button.disabled=true;
@@ -461,10 +463,11 @@
     $("mediaAdminToken").value=sessionStorage.getItem("storyspace.mediaAdmin")||"";
     renderQueue();refreshCommunityCatalog();checkServerHealth();
   }
-  function closeHub(){$("mediaHubBackdrop").hidden=true;document.body.style.overflow=""}
+  function closeHub(){const backdrop=$("mediaHubBackdrop");if(!backdrop||backdrop.hidden)return;backdrop.hidden=true;document.body.style.overflow="";$("openMediaHub")?.focus()}
   $("openMediaHub")?.addEventListener("click",openHub);
   $("mediaHubClose")?.addEventListener("click",closeHub);
   $("mediaHubBackdrop")?.addEventListener("click",e=>{if(e.target===$("mediaHubBackdrop"))closeHub()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("mediaHubBackdrop")?.hidden){e.preventDefault();closeHub()}});
   $("mediaConfigForm")?.addEventListener("submit",async e=>{
     e.preventDefault();const root=cleanRoot($("mediaServerRoot").value),uploadToken=$("mediaUploadToken").value.trim();
     if(!validRoot(root)){showToast("Use a valid HTTPS media server address");return}
@@ -484,7 +487,7 @@
         :"Could not verify media server: "+error.message);
     }finally{if(saveButton)saveButton.disabled=false}
   });
-  $("mediaAdminLoad")?.addEventListener("click",()=>{const token=$("mediaAdminToken").value.trim();if(token.length<32){showToast("Admin key must contain at least 32 characters");return}sessionStorage.setItem("storyspace.mediaAdmin",token);loadPending()});
+  $("mediaAdminLoad")?.addEventListener("click",()=>{const token=$("mediaAdminToken").value.trim();if(token.length<32){showToast("Admin key must contain at least 32 characters");return}safeSessionSet("storyspace.mediaAdmin",token);loadPending()});
   $("mediaQueueRefresh")?.addEventListener("click",renderQueue);
   $("mediaMovieFile")?.addEventListener("change",e=>{selectedFile=e.target.files?.[0]||null;selectedHandle=null;$("mediaFileNote").textContent=selectedFile?selectedFile.name+" · "+fmt(selectedFile.size):"MP4, M4V, WebM or MOV · up to 15 GB (server limit)"});
   $("mediaUploadStart")?.addEventListener("click",async()=>{
