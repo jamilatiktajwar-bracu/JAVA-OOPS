@@ -1,53 +1,95 @@
-# Licensed media integration contract
+# Licensed media and catalogue integration
 
-StorySpace currently has a catalogue and authenticated media API, but it does **not** have a licensed media ingest, storage, transcoding, CDN or DRM provider connected. The player must not treat a sample clip as the featured title.
+StorySpace now has a rights-aware media asset registry linked to catalogue titles and a provider-neutral playback delivery interface. This is an integration foundation, **not a connected streaming provider**. The default delivery adapter deliberately returns no playback grant.
 
-## Current behavior
+## Catalogue CMS
 
-- `GET /api/media/{titleId}/preview` returns a clearly marked CC0 sample clip (`previewOnly: true`, `sourceType: CC0_SAMPLE`). It is not the film or episode.
-- `GET /api/media/{titleId}/playback` requires an authenticated account and an active playback entitlement. Until a licensed asset is configured for a title, it fails closed with HTTP 503 and `code: LICENSED_MEDIA_NOT_CONFIGURED`.
-- Both media responses use `Cache-Control: no-store` so private access decisions and media metadata are not stored by shared caches.
-- The web player calls the playback endpoint first. It only accepts a playback URL when the response is `status: READY` and the URL passes the client HTTPS/same-origin safety check. Otherwise it shows a labelled sample preview.
+Admin-only catalogue endpoints:
 
-## Playback-ready response contract
+- `GET /api/admin/catalog` — all titles, including unpublished.
+- `POST /api/admin/catalog` — create a title.
+- `PUT /api/admin/catalog/{id}` — update title metadata.
+- `PATCH /api/admin/catalog/{id}/publication` — publish or unpublish.
+- `DELETE /api/admin/catalog/{id}` — soft archive (sets `published=false`; does not delete the record).
 
-When a title has a verified rights record and a playable asset, the media service may return:
+Public catalogue endpoints continue to return published titles only. Catalogue metadata is independent of media availability: publishing a title does not imply that its film or episodes are licensed or playable.
+
+## Title-linked media CMS
+
+Migration V8 creates one `media_assets` record per catalogue title. It stores a provider key, private object-storage keys, HLS/DASH content type, rights holder, agreement reference, territory codes, license start/end, rights-verification flag and ingest status. It does **not** store a public playback URL, signed URL, DRM token or storage credential.
+
+Admin-only endpoints:
+
+- `GET /api/admin/media/assets` — list configured title assets.
+- `GET /api/admin/media/titles/{titleId}` — inspect a title's media record.
+- `PUT /api/admin/media/titles/{titleId}` — create/update media and rights metadata.
+- `POST /api/admin/media/titles/{titleId}/revoke` — revoke an asset without deleting its rights history.
+
+Example request body (the object keys below are examples only):
 
 ```json
 {
-  "titleId": "catalogue-title-uuid",
-  "status": "READY",
-  "playbackUrl": "https://media.example.com/signed/title/master.m3u8",
+  "providerKey": "MUX",
+  "storageObjectKey": "private/source/title-123/master.mov",
+  "manifestObjectKey": "private/hls/title-123/master.m3u8",
   "contentType": "application/vnd.apple.mpegurl",
-  "expiresAt": "2026-12-03T08:00:00Z",
-  "drm": {
-    "scheme": "widevine",
-    "licenseUrl": "https://license.example.com/widevine"
-  }
+  "rightsHolder": "Example Rights Holder",
+  "agreementReference": "CONTRACT-2026-001",
+  "territories": "BD,IN",
+  "rightsStart": "2026-01-01T00:00:00Z",
+  "rightsEnd": "2027-01-01T00:00:00Z",
+  "rightsVerified": false,
+  "status": "INGEST_PENDING"
 }
 ```
 
-The values above are an interface example only, not working media endpoints or credentials. Never commit signed URLs, license tokens, storage keys or provider secrets.
+Storage references must be private object keys, not URLs or file-system paths. Territory values are comma-separated ISO alpha-2 country codes. Only HLS and DASH manifest content types are accepted. A record cannot be set to `READY` until an administrator explicitly sets `rightsVerified=true`; that flag records an operator assertion and does not itself validate a contract.
 
-## Required production work
+Current asset states are:
 
-1. Attach a per-title media asset record with territory, rights owner, license start/end, allowed devices, and publication state.
-2. Ingest only media supplied by a rights holder or an authorized distributor; verify the chain of rights before publication.
-3. Transcode to adaptive HLS/DASH renditions, generate thumbnails, captions and audio-language tracks.
-4. Store originals and renditions in private object storage; serve through a CDN with short-lived signed URLs.
-5. Integrate DRM/license acquisition where the rights contract requires it (for example Widevine/FairPlay/PlayReady).
-6. Check subscription entitlement, title availability, territory and license dates on every playback-token request.
-7. Return a short-lived playback token/manifest URL and optional caption/audio metadata. Never expose origin storage credentials.
-8. Add provider webhooks, playback audit events, revocation, concurrency limits, monitoring and a takedown workflow.
-9. Test HLS/DASH playback on supported browsers and Android devices, including expired tokens, revoked rights, offline mode and seek/resume.
+- `INGEST_PENDING` — uploaded/registered, but not approved for playback.
+- `READY` — rights are declared verified and the asset is ready for a delivery adapter.
+- `REVOKED` — disabled while preserving its metadata record.
 
-## Acceptance checks
+## Playback and provider boundary
 
-- Unconfigured titles return `503 LICENSED_MEDIA_NOT_CONFIGURED`.
-- Accounts without entitlement receive `403 SUBSCRIPTION_REQUIRED`.
-- Unpublished or unknown titles are not playable.
-- No sample clip is ever labelled as the title's actual content.
-- A playback URL is issued only after a server-side rights and entitlement check.
-- Media responses are private and not cacheable by shared caches.
+`GET /api/media/{titleId}/playback` requires an authenticated account and an active playback entitlement. It then checks that the title is published, that a title-linked asset exists, that the asset is `READY`, that rights are marked verified and that the current time is inside the license window.
 
-Do not enable production playback by simply setting a public URL on a catalogue item. Connect a verified media provider and rights-aware asset service first.
+The server then calls `MediaDeliveryProvider.issuePlayback(asset, account, request)`. A production adapter must:
+
+1. Use trusted edge/network metadata to resolve the client country; never trust a client-supplied country header.
+2. Enforce the asset's territory list, device policy, subscription/entitlement and any rights restrictions.
+3. Resolve the private manifest object key using provider credentials stored only in deployment secrets.
+4. Issue a short-lived HTTPS signed manifest URL or a DRM playback session; do not return a permanent origin URL.
+5. Integrate DRM/license acquisition when required by the content agreement.
+6. Return a grant with an expiry between five seconds and thirty minutes from issue time.
+7. Record playback authorization/audit events and support immediate revocation.
+
+The default adapter in `MediaDeliveryConfig` returns an empty result. Until a provider-specific implementation replaces it, the playback API returns `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` even for an asset marked `READY`. This is intentional fail-closed behavior.
+
+Important playback outcomes:
+
+- `403 SUBSCRIPTION_REQUIRED` — the account has no active paid playback entitlement.
+- `503 MEDIA_ASSET_NOT_CONFIGURED` — no title-linked asset exists.
+- `503 MEDIA_ASSET_NOT_READY` — ingest is pending or revoked.
+- `503 MEDIA_RIGHTS_NOT_VERIFIED` — rights approval is absent.
+- `503 MEDIA_RIGHTS_OUTSIDE_WINDOW` — license dates do not cover the request.
+- `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` — no production delivery adapter is connected.
+- `502 INVALID_PLAYBACK_GRANT` — a provider returned an insecure URL or invalid expiry.
+
+Media responses use `Cache-Control: no-store`. The web player only switches from its labelled sample preview when the API responds with `status: READY`, a secure URL and an expiry. CC0 sample footage is never labelled as the real title.
+
+## Production work still required
+
+1. Choose and contract an authorized media/storage provider.
+2. Build a signed-upload workflow and ingest queue; do not upload multi-gigabyte files through the catalogue JSON API.
+3. Validate rights-holder provenance and contract terms before setting `rightsVerified=true`.
+4. Transcode originals into adaptive HLS/DASH profiles and validate every rendition.
+5. Generate subtitle/caption and audio-language tracks, artwork and content checksums.
+6. Store originals and renditions in private object storage; deliver through a CDN.
+7. Implement the provider adapter, short-lived URL signing, territory/device checks, DRM and provider webhooks.
+8. Add episode-level asset records for series (the current V8 model is one asset per title).
+9. Add ingest/audit history, concurrent stream policy, monitoring, takedown workflow, billing verification and security review.
+10. Test migration V8 on a disposable H2 database and a production-like PostgreSQL database before deployment.
+
+Do not enable production playback by entering a public URL in a catalogue field. Use the media CMS to register private object references, verify rights, complete ingest and connect a provider adapter.
