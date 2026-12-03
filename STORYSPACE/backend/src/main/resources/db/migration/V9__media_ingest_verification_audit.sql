@@ -13,8 +13,8 @@ ALTER TABLE media_assets
 
 ALTER TABLE media_assets
     ADD CONSTRAINT ck_media_assets_source_checksum
-    CHECK (source_checksum IS NULL OR source_checksum ~ '^[A-Fa-f0-9]{64}$');
+    CHECK (source_checksum IS NULL OR LENGTH(source_checksum) = 64);
 
 ALTER TABLE media_assets
     ADD CONSTRAINT ck_media_assets_manifest_checksum
-    CHECK (manifest_checksum IS NULL OR manifest_checksum ~ '^[A-Fa-f0-9]{64}$');
+    CHECK (manifest_checksum IS NULL OR LENGTH(manifest_checksum) = 64);
