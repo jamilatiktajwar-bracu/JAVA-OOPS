@@ -16,6 +16,9 @@ let imported=views.importViews(store,backup,7000);assert.equal(imported.ok,true)
 imported=views.importViews(store,{...backup,views:[...backup.views,{id:"fresh",name:"Fresh",filters:{status:"unstarted"}}]},7000);assert.equal(imported.added,1);assert.equal(imported.store.views.length,2);
 assert.equal(views.importViews(store,{format:"other",version:1,views:[]}).ok,false);
 assert.equal(views.profileKey("profile / one"),"storyspace.universeSmartViews.v1.profile___one");
+assert.equal(views.shouldRefreshStorageEvent("storyspace.universeSmartViews.v1.guest","storyspace.universeSmartViews.v1.guest"),true,"same-profile updates in another tab must refresh");
+assert.equal(views.shouldRefreshStorageEvent(null,"storyspace.universeSmartViews.v1.guest"),true,"clearing browser storage in another tab must empty stale saved views");
+assert.equal(views.shouldRefreshStorageEvent("storyspace.other","storyspace.universeSmartViews.v1.guest"),false,"unrelated storage updates should be ignored");
 const full={version:1,views:Array.from({length:20},(_,i)=>({id:"v"+i,name:"View "+i,filters}))};
 assert.equal(views.saveView(full,"One more",filters,8000).ok,false);assert.equal(views.removeView(full,"v2").removed,true);assert.equal(views.removeView(full,"missing").removed,false);
 process.stdout.write("Storyspace Smart Views tests passed: filter normalization, profile-safe keys, duplicate updates, limits, backup validation and merge behavior.\n");
