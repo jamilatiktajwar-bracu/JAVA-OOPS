@@ -1240,6 +1240,7 @@ async function loadAdminMediaAsset(){
     form.elements.namedItem("rightsStart").value=localDateTime(asset.rightsStart);
     form.elements.namedItem("rightsEnd").value=localDateTime(asset.rightsEnd);
     form.elements.namedItem("rightsVerified").checked=Boolean(asset.rightsVerified);
+    form.elements.namedItem("ingestVerified").checked=Boolean(asset.ingestVerified);
     $("adminMediaRevoke").disabled=asset.status==="REVOKED";
     $("adminMediaStatus").textContent="Loaded "+asset.status+" asset · rights "+(asset.rightsVerified?"verified by administrator":"not verified");
   }catch(error){
@@ -1586,7 +1587,7 @@ $("adminMediaAssetForm").addEventListener("submit",async event=>{
  let start,end;
  try{start=new Date(d.get("rightsStart")).toISOString();end=d.get("rightsEnd")?new Date(d.get("rightsEnd")).toISOString():null;}
  catch{$("adminMediaStatus").textContent="Enter a valid license date window.";return;}
- const body={providerKey:d.get("providerKey"),storageObjectKey:d.get("storageObjectKey"),manifestObjectKey:d.get("manifestObjectKey"),contentType:d.get("contentType"),rightsHolder:d.get("rightsHolder"),agreementReference:d.get("agreementReference"),territories:d.get("territories"),rightsStart:start,rightsEnd:end,rightsVerified:d.get("rightsVerified")==="on",status:d.get("status")};
+ const body={providerKey:d.get("providerKey"),storageObjectKey:d.get("storageObjectKey"),manifestObjectKey:d.get("manifestObjectKey"),contentType:d.get("contentType"),rightsHolder:d.get("rightsHolder"),agreementReference:d.get("agreementReference"),territories:d.get("territories"),rightsStart:start,rightsEnd:end,rightsVerified:d.get("rightsVerified")==="on",ingestVerified:d.get("ingestVerified")==="on",status:d.get("status")};
  $("adminMediaStatus").textContent="Saving private media and rights metadata…";
  try{const asset=await api("/admin/media/titles/"+encodeURIComponent(titleId),{method:"PUT",body});$("adminMediaStatus").textContent="Saved "+asset.status+" metadata. Playback still requires a configured ingest and delivery provider."; $("adminMediaRevoke").disabled=asset.status==="REVOKED";await refreshAdminCms();}
  catch(error){$("adminMediaStatus").textContent=error.message;}
