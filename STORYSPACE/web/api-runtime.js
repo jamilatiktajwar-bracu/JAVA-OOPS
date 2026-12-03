@@ -22,11 +22,11 @@
         return{root:url.href.replace(/\/+$/,""),configured:true,source:"configured",reason:""};
       }catch{return{root:null,configured:false,reason:"The configured StorySpace API URL is invalid."};}
     }
+    if(native)return{root:null,configured:false,source:"native",reason:"Configure the HTTPS StorySpace API endpoint before building this app."};
     if(local)return{root:"http://localhost:8080/api",configured:true,source:"development",reason:""};
     if(hostname.endsWith(".github.io")||hostname==="github.io"){
       return{root:null,configured:false,source:"github-pages",reason:"Connect a deployed StorySpace API by setting the STORYSPACE_API_ROOT repository variable."};
     }
-    if(native)return{root:null,configured:false,source:"native",reason:"Configure the HTTPS StorySpace API endpoint before building this app."};
     return{root:"/api",configured:true,source:"same-origin",reason:""};
   }
   return Object.freeze({resolve});
