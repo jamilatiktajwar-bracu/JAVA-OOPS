@@ -50,5 +50,6 @@ assert.equal(listbox.hidden,true,"pointer selection should close suggestions");
 input.value="রহস্য";input.dispatch("input");assert.equal(listbox.hidden,false,"Bengali queries should show matching stories");assert.equal(listbox.children[0].children[0].textContent,"অন্ধকারের ওপারে","Bengali title suggestions should be selectable");
 input.value="zzzz";input.dispatch("input");
 assert.equal(listbox.hidden,true,"no-result queries should not leave an empty popover open");
-const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");assert.ok(app.includes(String.raw`replace(/[^\p{L}\p{N}+]+/gu," ")`),"main search matching must use Unicode-aware character classes");
+const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8"),slash=String.fromCharCode(92),quote=String.fromCharCode(34);
+assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"main search matching must use Unicode-aware character classes");
 process.stdout.write("Storyspace search-suggestion tests passed: matching, keyboard navigation, selection, Escape and empty results.\n");
