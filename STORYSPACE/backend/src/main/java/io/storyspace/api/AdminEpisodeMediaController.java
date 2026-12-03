@@ -112,7 +112,7 @@ public class AdminEpisodeMediaController {
         Account admin=current.require(); EpisodeMediaAsset asset=requireAsset(episodeId);
         var result=ingest.inspect(asset,admin,request).orElseThrow(()->new ResponseStatusException(
                 HttpStatus.SERVICE_UNAVAILABLE,"Episode ingest verification provider is not connected."));
-        if(!result.complete()||!asset.getUploadSessionId().equals(result.uploadSessionId())
+        if(!result.complete()||asset.getUploadSessionId()==null||!asset.getUploadSessionId().equals(result.uploadSessionId())
                 ||result.manifestObjectKey()==null||!KEY.matcher(result.manifestObjectKey()).matches()
                 ||!MANIFESTS.contains(result.manifestContentType())
                 ||result.sourceChecksum()==null||!HASH.matcher(result.sourceChecksum()).matches()
