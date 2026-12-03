@@ -1216,7 +1216,7 @@ async function renderMembership(){
  try{
   const [plans,current]=await Promise.all([api("/subscriptions/plans"),api("/subscriptions/me")]);
   $("subscriptionCurrent").textContent="Current membership: "+current.plan+" · "+current.status+(current.cancelAtPeriodEnd?" · Ends "+new Date(current.endsAt).toLocaleDateString():"");
-  plans.forEach(plan=>{
+  $("cancelSubscription").disabled=current.plan!=="PLUS"||Boolean(current.cancelAtPeriodEnd);\n  $("cancelSubscription").textContent=current.cancelAtPeriodEnd?"Cancellation scheduled":"Cancel renewal";\n  plans.forEach(plan=>{
    const card=document.createElement("article");card.className="plan-card"+(plan.id===current.plan?" current":"");
    const heading=document.createElement("h3");heading.textContent=plan.name;
    const price=document.createElement("div");price.className="plan-price";price.textContent=plan.price===0?"Free":"৳"+plan.price;
