@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=__dirname,app=fs.readFileSync(path.join(root,"app.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),css=fs.readFileSync(path.join(root,"movy-full-experience.css"),"utf8");
+const start=app.indexOf("async function playCatalogEpisode("),end=app.indexOf("async function openPlayer(m)",start),episode=app.slice(start,end);
+assert.ok(start>=0&&end>start,"episode playback helper must exist");
+assert.match(episode,/api\("\/episodes\/"\+encodeURIComponent\(episodeId\)\+"\/playback"\)/,"episode playback must use authenticated episode endpoint");
+assert.match(episode,/grant\?\.status!=="READY"/,"episode playback must require a ready grant");
+assert.match(episode,/safeMediaUrl\(grant\?\.playbackUrl\)/,"episode stream URLs must be validated");
+assert.match(episode,/video\.canPlayType\(type\)/,"unsupported native formats must fail gracefully");
+assert.match(app,/playCatalogEpisode\(m,episode,all,all\.indexOf\(episode\)\)/,"catalogue episode rows must open their matching episode");
+assert.match(html,/id="playerEpisodePrevious"/,"player must expose previous episode control");
+assert.match(html,/id="playerEpisodeNext"/,"player must expose next episode control");
+assert.match(app,/stepPlayerEpisode\(-1\)/,"previous episode control must be wired");
+assert.match(app,/stepPlayerEpisode\(1\)/,"next episode control must be wired");
+assert.match(css,/\.player-episode-navigation/,"episode navigation must have responsive styling");
+console.log("StorySpace episode navigation smoke checks passed: authenticated grants, safe streams, native format support and previous/next controls.");
