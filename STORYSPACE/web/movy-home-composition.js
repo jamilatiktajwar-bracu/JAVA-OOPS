@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const ORDER=["topSection","freshSection","upcomingSection","trendingSection","platformCollectionsSection","quality4kSection","topRatedSection","ssPopularGenres","popularFilmsSection","popularSeriesSection"];
+const ORDER=["topSection","upcomingSection","trendingSection","originalsSection","freshSection","quality4kSection","topRatedSection","ssPopularGenres","popularFilmsSection","popularSeriesSection"];
 function arrange(){
  const hero=document.getElementById("hero"),host=hero?.parentElement;if(!host)return;
  let cursor=hero.nextElementSibling;
