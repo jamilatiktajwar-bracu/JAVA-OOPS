@@ -1382,18 +1382,39 @@ async function openPlayer(m){
     if(stream){video.src=stream;setPlayerSource("APPROVED MEDIA",m.demo?"Demo footage supplied by the content owner":"Owner-approved community media · Not independently licensed by StorySpace");$( "playerNotice").textContent=m.demo?"Sample video stream · Demo footage, not a licensed film.":"Community-hosted media · owner-approved upload.";if(request!==playerLoadId||$("playerBackdrop").hidden)return;video.load();try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}return;}
   }
 
+  let playbackFallbackNotice="";
+  if(personalized.token&&m.apiId){
+    try{
+      const playback=await api("/media/"+encodeURIComponent(m.apiId)+"/playback");
+      if(request!==playerLoadId||$("playerBackdrop").hidden)return;
+      const licensedUrl=playback?.status==="READY"?safeMediaUrl(playback.playbackUrl):"";
+      if(licensedUrl){
+        video.src=licensedUrl;
+        setPlayerSource("LICENSED PLAYBACK",playback.contentType||"Owner-configured media stream");
+        $("playerNotice").textContent="Authorized playback stream supplied by StorySpace.";
+        video.load();
+        try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}
+        return;
+      }
+      playbackFallbackNotice=playback?.message||"Licensed playback is not configured for this title.";
+    }catch(error){
+      if(request!==playerLoadId||$("playerBackdrop").hidden)return;
+      playbackFallbackNotice=error.status===403?"Playback access is not included in the current account entitlement.":error.status===503?"Licensed movie playback is not connected yet.":"Could not verify playback access. Showing a sample preview instead.";
+    }
+  }
+
   try{
     if(personalized.token&&m.apiId){
       const data=await api("/media/"+encodeURIComponent(m.apiId)+"/preview");
       if(request!==playerLoadId||$("playerBackdrop").hidden)return;
       const preview=safeMediaUrl(data?.previewUrl);
-      if(preview){video.src=preview;setPlayerSource("SERVER PREVIEW","Preview stream supplied by the connected StorySpace service");$("playerNotice").textContent=data.notice||"Preview-only sample video."}
-      else{setPlayerSource("SAMPLE FALLBACK","Server preview unavailable · Showing CC0 sample footage");$("playerNotice").textContent="The server returned an unsupported preview URL. Showing the sample clip instead.";}
+      if(preview){video.src=preview;const sampleOnly=data?.previewOnly===true||data?.sourceType==="CC0_SAMPLE";setPlayerSource(sampleOnly?"SAMPLE CLIP":"SERVER PREVIEW",sampleOnly?"Server-provided CC0 sample footage · Not the featured title":"Preview stream supplied by the connected StorySpace service");$("playerNotice").textContent=[playbackFallbackNotice,data.notice||"Preview-only sample video."].filter(Boolean).join(" ")}
+      else{setPlayerSource("SAMPLE FALLBACK","Server preview unavailable · Showing CC0 sample footage");$("playerNotice").textContent=[playbackFallbackNotice,"The server returned an unsupported preview URL. Showing the sample clip instead."].filter(Boolean).join(" ")}
     }
   }catch(error){
     if(request!==playerLoadId||$("playerBackdrop").hidden)return;
     setPlayerSource("SAMPLE FALLBACK","Preview service unavailable · Showing CC0 sample footage");
-    $("playerNotice").textContent="Preview service unavailable. Showing the sample clip instead.";
+    $("playerNotice").textContent=[playbackFallbackNotice,"Preview service unavailable. Showing the sample clip instead."].filter(Boolean).join(" ");
   }
   if(request!==playerLoadId||$("playerBackdrop").hidden)return;
   video.load();
