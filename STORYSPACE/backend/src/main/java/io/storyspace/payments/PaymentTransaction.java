@@ -21,6 +21,7 @@ public class PaymentTransaction {
     @Column(nullable=false,length=3) private String currency;
     @Column(name="payment_status",nullable=false,length=20) private String status="PENDING";
     @Column(name="paid_at") private Instant paidAt;
+    @Column(name="expires_at",nullable=false) private Instant expiresAt;
     @Column(name="created_at",nullable=false) private Instant createdAt=Instant.now();
     @Column(name="updated_at",nullable=false) private Instant updatedAt=Instant.now();
 
@@ -28,10 +29,16 @@ public class PaymentTransaction {
     public PaymentTransaction(String provider,String transaction,String reference,Account account,String plan,long amount,String currency) {
         providerKey=provider;providerTransactionId=transaction;merchantReference=reference;
         this.account=account;planKey=plan;amountMinor=amount;this.currency=currency;
+        createdAt=Instant.now();updatedAt=createdAt;expiresAt=createdAt.plusSeconds(1800);
+    }
+    public boolean expireIfDue(Instant at) {
+        if(!"PENDING".equals(status)||expiresAt==null||expiresAt.isAfter(at)) return false;
+        status="EXPIRED";updatedAt=at;return true;
     }
     public boolean markPaid(Instant at) {
         if("PAID".equals(status)) return false;
-        if(!"PENDING".equals(status)) throw new IllegalStateException("Payment is not pending.");
+        if(!"PENDING".equals(status)&&!"EXPIRED".equals(status))
+            throw new IllegalStateException("Payment is not payable.");
         status="PAID";paidAt=at;updatedAt=at;return true;
     }
     public boolean markFailed(Instant at) {
@@ -50,4 +57,5 @@ public class PaymentTransaction {
     public String getCurrency(){return currency;} public String getProviderKey(){return providerKey;}
     public String getProviderTransactionId(){return providerTransactionId;}
     public Instant getPaidAt(){return paidAt;} public Instant getCreatedAt(){return createdAt;}
+    public Instant getExpiresAt(){return expiresAt;}
 }
