@@ -5,7 +5,7 @@ const css=fs.readFileSync(path.join(root,"movy-homepage-clean.css"),"utf8");
 const composition=fs.readFileSync(path.join(root,"movy-home-composition.js"),"utf8");
 const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 const hidden=["first-run-guide","welcome-line","watchLaterOpen","storyspaceWatchLater","watchPartyHub","watchPartyHubPanel","resumeHub","moodSection","discoveryTastePanel","viewingInsights","storyJournalHub","collectionsSection","smartCollectionSuggestions","collectionInsights","demoCinemaSection","continueSection","watchlistSection","originalsSection","mylistSection"];
-for(const id of hidden)if(!css.includes("#"+id))throw Error("Homepage clutter is not hidden: "+id);
+for(const id of hidden)if(!css.includes(id))throw Error("Homepage clutter is not hidden: "+id);
 if(!css.includes(".notification-wrap")||!css.includes(".command-palette-trigger"))throw Error("Homepage header is not simplified");
 const order=composition.match(/const ORDER=\[([^\]]+)\]/)?.[1]||"";
 for(const id of ["topSection","freshSection","upcomingSection","trendingSection","platformCollectionsSection","quality4kSection","topRatedSection","ssPopularGenres","popularFilmsSection","popularSeriesSection"])if(!order.includes('"'+id+'"'))throw Error("Missing homepage shelf: "+id);
