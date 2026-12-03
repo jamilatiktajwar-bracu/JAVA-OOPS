@@ -123,11 +123,11 @@ for(const token of ["PROFILE_AVATARS","PROFILE_THEMES","profileCleanName(raw)","
 for(const theme of ["data-profile-theme=\"ocean\"","data-profile-theme=\"ember\"","data-profile-theme=\"forest\""])if(!c.includes(theme))throw Error("Missing theme palette: "+theme);
 if(!sw.includes(((sw.match(/storyspace-shell-v\d+/)||[])[0]||"")))throw Error("Profile theme shell v38 missing");
 
-// Discovery taste balance and Not-for-me controls
-for(const token of ["taste-panel","taste-mode","tasteInsight","storyspace:interest-updated","storyspace:profile-updated","comfort","balanced","explore"])if(!e.includes(token))throw Error("Taste balance feature missing: "+token);
-for(const token of ["storyspace.discoveryDismissed","dismissed.add(String(movie.apiId||movie.id))","restore.hidden=dismissed.size===0","dismissed.clear()"])if(!e.includes(token))throw Error("Not-for-me persistence/restore missing: "+token);
-for(const token of [".taste-panel",".taste-mode[aria-pressed=\"true\"]",".discovery-restore",".discovery-dismiss"])if(!ec.includes(token))throw Error("Discovery personalization styles missing: "+token);
-if(!sw.includes(((sw.match(/storyspace-shell-v\d+/)||[])[0]||"")))throw Error("Discovery personalization shell v39 missing");
+// The legacy Discovery Studio, mood mixer and taste-profile panels are intentionally not mounted.
+if(!e.includes("Discovery Studio homepage panel intentionally removed"))throw Error("Legacy Discovery Studio UI should stay removed");
+const streamingDisplay=read("movy-complete-experience.css");
+for(const selector of ["#moodSection","#discoveryTastePanel","#discoveryStudioPlus",".discovery-studio-plus","#tasteRecommendations","#storyspaceWatchGoals"])if(!streamingDisplay.includes(selector))throw Error("Removed discovery panel must stay hidden: "+selector);
+for(const token of ["StoryspaceRecommendationBridge?.explain?.(item)","StoryspaceRecommendationBridge?.rank?.(item)","tasteRecommendationsRow"])if(!taste.includes(token))throw Error("Standalone recommendation shelf missing: "+token);
 
 // Watch Later and Resume Hub controls, modules and offline assets
 for(const id of ["watchLaterOpen","watchLaterCount","storyspaceWatchLater","watchLaterClose","watchLaterList","resumeHub","resumeHubClose","resumeHubList"])if(!h.includes('id="'+id+'"'))throw Error("Missing personal list/hub interface: "+id);
@@ -135,7 +135,7 @@ for(const asset of ["watch-later.js","resume-hub.js"])if(!h.includes(asset)||!sw
 for(const asset of ["watch-later","resume-hub"])if(!c.includes("."+asset+"-"))throw Error("Missing Watch Later/Resume Hub stylesheet rules: "+asset);
 for(const token of ["storyspace.watchLater.v1.","profileKey()","MAX","watchLaterCount","storyspace:profile-updated","toggle(id)","watchLaterOpen"])if(!read("watch-later.js").includes(token))throw Error("Watch Later persistence/control missing: "+token);
 for(const token of ["storyspace.resumePoints","resumeHubList","resumeHubClose","Clear progress","refreshContinueRow","storyspaceResumeHub"])if(!read("resume-hub.js").includes(token))throw Error("Resume Hub behavior missing: "+token);
-if(!e.includes("watch-later")||!e.includes("storyspaceWatchLater.toggle"))throw Error("Discovery Studio Watch Later actions missing");
+if(!read("watch-later.js").includes("storyspace.watchLater.v1.")||!read("watch-later.js").includes("toggle(id)"))throw Error("Standalone Watch Later actions missing");
 if(!c.includes(".watch-later-panel")||!c.includes(".resume-hub-card"))throw Error("Watch Later/Resume Hub responsive styles missing");
 if(!sw.includes(((sw.match(/storyspace-shell-v\d+/)||[])[0]||"")))throw Error("Personal lists shell v40 missing");
 
@@ -166,18 +166,9 @@ if(!read("watch-later.js").includes("storyspace:watchlater-updated"))throw Error
 
 if(!a.includes("refreshProfileWelcome();"))throw Error("Profile welcome invocation missing");
 
-// Discovery restore button should not trigger duplicate rerenders
-const discoveryRestoreHandler = read("enhancements.js").split('restore.addEventListener("click",()=>{dismissed.clear();persistDismissed();render(false)});').length - 1;
-if(discoveryRestoreHandler!==1)throw Error("Discovery restore handler must be registered exactly once");
-
-// Discovery UI state synchronization guards
-if((read("enhancements.js").match(/restore\.hidden=dismissed\.size===0;/g)||[]).length!==1)throw Error("Discovery restore visibility should update once");
-if(!read("enhancements.js").includes("syncTastePanel();"))throw Error("Taste profile controls are not synchronized after render");
-
-// Discovery recommendation cards keep nested actions semantically valid
-if(read("enhancements.js").includes('article.setAttribute("role", "button")')||read("enhancements.js").includes("article.tabIndex = 0;"))throw Error("Discovery cards must not expose nested interactive button semantics");
-if(!read("enhancements.js").includes('details.setAttribute("aria-label", "Explore " + title)'))throw Error("Discovery details action must remain keyboard accessible");
-
+// Legacy Discovery Studio DOM is deliberately not re-created; the remaining recommendation shelf uses one accessible card action.
+if(read("enhancements.js").includes('root.id = "discoveryStudio"'))throw Error("Removed Discovery Studio must not mount its legacy homepage panel");
+if(!read("taste-recommendations.js").includes('button.setAttribute("aria-label","View details for "+String(item.title||"Untitled story"))'))throw Error("Standalone recommendation cards need accessible detail actions");
 
 // Player reconnect/resume recovery regression guard
 for(const token of ["resume:true","if(position>0)","else if(Number.isFinite(video.duration)&&video.duration>0)video.currentTime=Math.min(position,Math.max(0,video.duration-.25))","recoveryTimer=setTimeout","Recovery timed out","removeEventListener","retry.disabled=true","Still offline · Check your internet connection"])if(!read("player-resilience.js").includes(token))throw Error("Player reconnect recovery regression missing: "+token);
