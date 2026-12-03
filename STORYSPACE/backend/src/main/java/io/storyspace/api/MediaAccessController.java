@@ -83,7 +83,7 @@ public class MediaAccessController {
             ), privateMediaHeaders(), HttpStatus.FORBIDDEN);
         }
 
-        MediaAsset asset = assets.findByTitleId(titleId).orElse(null);
+        MediaAsset asset = assets.findByTitle_Id(titleId).orElse(null);
         if (asset == null) {
             return unavailable(titleId, "MEDIA_ASSET_NOT_CONFIGURED",
                     "No title-linked media asset has been configured.");
