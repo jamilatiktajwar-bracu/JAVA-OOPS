@@ -1369,6 +1369,9 @@ async function openPlayer(m){
   activePlayerTitle=m;window.StoryspacePlayerNext?.setContext(m,movies,next=>playMovie(next));lastProgressPersistAt=0;lastProgressSyncAt=0;lastRemoteProgress=Number(m.progress)||0;
   closeDetails();$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";
   $("playerTitle").textContent=m.title||m.name||"Preview";
+  const sourceBadge=$("playerSourceBadge"),sourceLabel=$("playerSourceLabel"),sourceDetail=$("playerSourceDetail");
+  const setPlayerSource=(label,detail)=>{if(sourceBadge){sourceBadge.dataset.source=label.toLowerCase().replace(/[^a-z0-9]+/g,"-");sourceLabel.textContent=label;sourceDetail.textContent=detail}};
+  setPlayerSource("SAMPLE CLIP",m.demo?"Open-license sample footage · Not the featured title":"CC0 sample footage · Not the featured movie or episode");
   $("playerNotice").textContent=m.demo?"Open-license/sample streaming demo · External sample video.":"CC0 demo clip only; this is not the movie/series footage.";
   const video=$("previewVideo");video.dataset.demoStream=m.demo?"1":"0";$("playerRestart").disabled=true;setPlayerRecovery("");video.pause();
   video.onerror=null;setPlayerRecovery("");
@@ -1376,7 +1379,7 @@ async function openPlayer(m){
 
   if(m.streamUrl){
     const stream=safeMediaUrl(m.streamUrl);
-    if(stream){video.src=stream;$( "playerNotice").textContent=m.demo?"Sample video stream · Demo footage, not a licensed film.":"Community-hosted media · owner-approved upload.";if(request!==playerLoadId||$("playerBackdrop").hidden)return;video.load();try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}return;}
+    if(stream){video.src=stream;setPlayerSource("APPROVED MEDIA",m.demo?"Demo footage supplied by the content owner":"Owner-approved community media · Not independently licensed by StorySpace");$( "playerNotice").textContent=m.demo?"Sample video stream · Demo footage, not a licensed film.":"Community-hosted media · owner-approved upload.";if(request!==playerLoadId||$("playerBackdrop").hidden)return;video.load();try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}return;}
   }
 
   try{
@@ -1384,11 +1387,12 @@ async function openPlayer(m){
       const data=await api("/media/"+encodeURIComponent(m.apiId)+"/preview");
       if(request!==playerLoadId||$("playerBackdrop").hidden)return;
       const preview=safeMediaUrl(data?.previewUrl);
-      if(preview){video.src=preview;$("playerNotice").textContent=data.notice||"Preview-only sample video."}
-      else $("playerNotice").textContent="The server returned an unsupported preview URL. Showing the sample clip instead.";
+      if(preview){video.src=preview;setPlayerSource("SERVER PREVIEW","Preview stream supplied by the connected StorySpace service");$("playerNotice").textContent=data.notice||"Preview-only sample video."}
+      else{setPlayerSource("SAMPLE FALLBACK","Server preview unavailable · Showing CC0 sample footage");$("playerNotice").textContent="The server returned an unsupported preview URL. Showing the sample clip instead.";}
     }
   }catch(error){
     if(request!==playerLoadId||$("playerBackdrop").hidden)return;
+    setPlayerSource("SAMPLE FALLBACK","Preview service unavailable · Showing CC0 sample footage");
     $("playerNotice").textContent="Preview service unavailable. Showing the sample clip instead.";
   }
   if(request!==playerLoadId||$("playerBackdrop").hidden)return;
