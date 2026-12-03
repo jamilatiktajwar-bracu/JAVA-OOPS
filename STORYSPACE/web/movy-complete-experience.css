@@ -99,6 +99,11 @@ body{font-family:"DM Sans",system-ui,sans-serif!important}
 #ssPopularGenres .ss-popular-genres-list{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
 #ssPopularGenres .ss-genre-chip{min-height:37px!important;padding:8px 14px!important;border:1px solid #ffffff20!important;border-radius:5px!important;background:#191a1d!important;color:#e5e6e9!important;font-size:11px!important}
 #ssPopularGenres .ss-genre-chip:hover{border-color:#ffffff60!important;background:#242529!important;color:#fff!important}
+/* Removed discovery/taste/rhythm panels stay out of every primary screen, including dynamically mounted legacy components. */
+#moodSection,#discoveryTastePanel,#viewingInsights,#storyJournalHub,
+#discoveryStudioPlus,.discovery-studio-plus,#quickDiscovery,#tasteRecommendations,
+#personalSection,#storyspaceWatchGoals{display:none!important}
+body:has(.nav-link[data-view="home"].active) #continueSection[data-has-items="false"]{display:none!important}
 body:has(.nav-link[data-view="home"].active) .first-run-guide,
 body:has(.nav-link[data-view="home"].active) .welcome-line,
 body:has(.nav-link[data-view="home"].active) #watchLaterOpen,
