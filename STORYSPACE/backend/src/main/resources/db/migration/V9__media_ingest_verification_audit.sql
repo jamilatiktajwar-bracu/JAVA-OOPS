@@ -1,8 +1,8 @@
 -- Persist provider evidence for each verified source ingest.
 ALTER TABLE media_assets ADD COLUMN ingest_provider_key VARCHAR(40);
 ALTER TABLE media_assets ADD COLUMN upload_session_id VARCHAR(200);
-ALTER TABLE media_assets ADD COLUMN source_checksum CHAR(64);
-ALTER TABLE media_assets ADD COLUMN manifest_checksum CHAR(64);
+ALTER TABLE media_assets ADD COLUMN source_checksum VARCHAR(64);
+ALTER TABLE media_assets ADD COLUMN manifest_checksum VARCHAR(64);
 ALTER TABLE media_assets ADD COLUMN duration_seconds BIGINT;
 ALTER TABLE media_assets ADD COLUMN ingest_verified_at TIMESTAMP WITH TIME ZONE;
 
