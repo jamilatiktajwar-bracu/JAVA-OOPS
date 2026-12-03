@@ -12,7 +12,7 @@ public class MediaAsset {
     @GeneratedValue
     private UUID id;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "title_id", nullable = false, unique = true)
     private Title title;
 
