@@ -18,7 +18,7 @@ class FakeElement {
 }
 const input=new FakeElement("input"),searchBox=new FakeElement("div");searchBox.append(input);
 const document={activeElement:null,getElementById(id){return id==="searchInput"?input:id==="searchBox"?searchBox:null},createElement(tag){return new FakeElement(tag)},addEventListener(){}};
-const catalog=[{id:1,title:"Starline",genre:"Sci-Fi",year:2026},{id:2,title:"Star Voyager",genre:"Adventure",year:2025},{id:3,title:"Quiet Harbor",genre:"Drama",year:2024}];
+const catalog=[{id:1,title:"Starline",genre:"Sci-Fi",year:2026},{id:2,title:"Star Voyager",genre:"Adventure",year:2025},{id:3,title:"Quiet Harbor",genre:"Drama",year:2024},{id:4,title:"অন্ধকারের ওপারে",genre:"রহস্য",year:2026}];
 const window={StoryspaceQueueBridge:{catalog:()=>catalog}};
 class FakeEvent{constructor(type,options){this.type=type;this.bubbles=!!options?.bubbles}}
 const source=fs.readFileSync(path.join(__dirname,"search-suggestions.js"),"utf8");
@@ -26,6 +26,7 @@ vm.runInNewContext(source,{window,document,Event:FakeEvent},{filename:"search-su
 const listbox=searchBox.children.find(child=>child.id==="searchSuggestions");
 assert.ok(listbox,"suggestion listbox should be created");
 assert.equal(input.attributes["aria-autocomplete"],"list","input should announce list autocomplete");
+assert.equal(window.StoryspaceSearchSuggestions.normalize("রহস্য"),"রহস্য","normalization must retain Bengali letters");
 input.value="star";input.dispatch("input");
 assert.equal(listbox.hidden,false,"matching title suggestions should open");
 assert.equal(listbox.children.length,2,"matching titles should be ranked and shown");
@@ -46,6 +47,8 @@ assert.equal(input.value,"star","Escape should not erase the current query");
 input.value="quiet";input.dispatch("input");listbox.children[0].dispatch("click");
 assert.equal(input.value,"Quiet Harbor","pointer selection should choose a title");
 assert.equal(listbox.hidden,true,"pointer selection should close suggestions");
+input.value="রহস্য";input.dispatch("input");assert.equal(listbox.hidden,false,"Bengali queries should show matching stories");assert.equal(listbox.children[0].children[0].textContent,"অন্ধকারের ওপারে","Bengali title suggestions should be selectable");
 input.value="zzzz";input.dispatch("input");
 assert.equal(listbox.hidden,true,"no-result queries should not leave an empty popover open");
+const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8");assert.ok(app.includes(String.raw`replace(/[^\p{L}\p{N}+]+/gu," ")`),"main search matching must use Unicode-aware character classes");
 process.stdout.write("Storyspace search-suggestion tests passed: matching, keyboard navigation, selection, Escape and empty results.\n");
