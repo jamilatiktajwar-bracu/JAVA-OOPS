@@ -86,3 +86,65 @@ body:has(#hero:not([hidden])) .app-shell{overflow:clip}
 }
 @media(hover:hover){#hero:hover .hero-art{transform:scale(1.045)}}
 @media(prefers-reduced-motion:reduce){#hero *,#topSection *,#ssPopularGenres *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Reference-matched mobile streaming home: restrained black canvas, editorial hero, compact rails. */
+:root{--ss-home-gutter:clamp(16px,3.8vw,58px);--ss-home-rail-gap:clamp(10px,1.15vw,16px)}
+html,body{background:#080809;color:#f5f5f5}
+body:has(.nav-link[data-view="home"].active) .app-shell{background:#080809}
+body:has(.nav-link[data-view="home"].active) .topbar{position:sticky;top:0;z-index:80;min-height:62px;padding-inline:clamp(14px,3.5vw,52px);background:rgba(8,8,10,.96);border-bottom:1px solid #ffffff12;backdrop-filter:blur(18px)}
+body:has(.nav-link[data-view="home"].active) .topbar .brand-mark{width:24px;height:28px;color:#ed1c24}
+body:has(.nav-link[data-view="home"].active) .topbar .brand-word{font-family:"Space Grotesk",sans-serif;font-size:18px;font-weight:800;letter-spacing:.09em}
+body:has(.nav-link[data-view="home"].active) .topbar .brand-tag{display:none}
+body:has(.nav-link[data-view="home"].active) .topbar .nav-link{color:#d0d0d3}
+body:has(.nav-link[data-view="home"].active) .topbar .nav-link.active{color:#fff}
+body:has(.nav-link[data-view="home"].active) .topbar .nav-link.active:after{background:#ed1c24}
+body:has(.nav-link[data-view="home"].active) #hero{min-height:clamp(500px,64vw,690px);max-height:720px;margin:0 0 4px;background:#09090b}
+body:has(.nav-link[data-view="home"].active) #hero .hero-vignette{background:linear-gradient(90deg,#080809 0%,#080809e8 16%,#0808099c 43%,#08080930 76%,#08080908 100%),linear-gradient(0deg,#080809 0%,#0808099c 10%,transparent 46%,#08080940 100%)}
+body:has(.nav-link[data-view="home"].active) #hero .eyebrow{color:#f0f0f0;letter-spacing:.13em}
+body:has(.nav-link[data-view="home"].active) #hero .hero-meta .top10{background:#ed1c24;border-color:#ed1c24;color:white}
+body:has(.nav-link[data-view="home"].active) #hero .hero-actions .primary-button{background:#f4f4f4;color:#111;border:0;border-radius:5px}
+body:has(.nav-link[data-view="home"].active) #hero .hero-actions .secondary-button{background:#ffffff24;color:#fff;border:1px solid #ffffff28;border-radius:5px}
+body:has(.nav-link[data-view="home"].active) #hero .hero-surprise{display:none}
+body:has(.nav-link[data-view="home"].active) #hero .hero-rating{display:none}
+body:has(.nav-link[data-view="home"].active) #hero .hero-controls{right:var(--ss-home-gutter);bottom:24px}
+body:has(.nav-link[data-view="home"].active) .content-area{padding-inline:var(--ss-home-gutter);max-width:none}
+body:has(.nav-link[data-view="home"].active) .content-area>.movie-section{margin-block:24px 31px}
+body:has(.nav-link[data-view="home"].active) .content-area>.movie-section .section-heading h2{font-size:clamp(18px,1.8vw,23px);letter-spacing:-.025em}
+body:has(.nav-link[data-view="home"].active) .content-area>.movie-section .section-kicker{display:none}
+body:has(.nav-link[data-view="home"].active) .content-area>.movie-section .see-all{border:0;background:none;color:#bdbdc2}
+body:has(.nav-link[data-view="home"].active) .content-area .movie-row>.movie-card{border-radius:5px;border:0;box-shadow:none;background:#171719}
+body:has(.nav-link[data-view="home"].active) .content-area .movie-row>.movie-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px #000a}
+body:has(.nav-link[data-view="home"].active") #topSection .movie-card .ss-top-rank{color:#fff;text-shadow:0 2px 8px #000}
+body:has(.nav-link[data-view="home"].active) #ssPopularGenres{margin:26px 0 38px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+body:has(.nav-link[data-view="home"].active) #ssPopularGenres .ss-popular-genres-heading strong{font-size:21px}
+body:has(.nav-link[data-view="home"].active) #ssPopularGenres .ss-genre-chip{border-radius:4px;background:#202024;border-color:#ffffff12;color:#eee}
+body:has(.nav-link[data-view="home"].active) .app-shell>footer{background:#080809}
+@media(max-width:760px){
+ body:has(.nav-link[data-view="home"].active) .topbar{min-height:54px;padding-inline:13px}
+ body:has(.nav-link[data-view="home"].active) .topbar .brand-word{font-size:14px;letter-spacing:.08em}
+ body:has(.nav-link[data-view="home"].active) .topbar .main-nav{display:none}
+ body:has(.nav-link[data-view="home"].active) .topbar .search-box input{min-width:0;width:min(34vw,150px)}
+ body:has(.nav-link[data-view="home"].active) #hero{min-height:clamp(460px,68svh,590px);max-height:620px;margin-bottom:0}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-art{background-position:60% center}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-vignette{background:linear-gradient(0deg,#080809 0%,#080809ee 17%,#0808099c 51%,#08080912 100%),linear-gradient(90deg,#08080940,transparent)}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-content{padding:28px 16px 76px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-title{font-size:clamp(43px,12vw,66px);letter-spacing:-.065em}
+ body:has(.nav-link[data-view="home"].active) #hero .eyebrow{font-size:8px;margin-bottom:12px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-description{max-width:92%;font-size:12px;line-height:1.5;margin-bottom:16px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-meta{gap:6px;margin-bottom:12px;font-size:10px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-meta>span{padding:4px 6px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-actions{gap:8px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-actions button{min-height:39px;padding:0 15px;font-size:11px}
+ body:has(.nav-link[data-view="home"].active) #hero .hero-controls{bottom:17px;right:14px}
+ body:has(.nav-link[data-view="home"].active) .content-area{padding-inline:13px}
+ body:has(.nav-link[data-view="home"].active) .content-area>.movie-section{margin-block:19px 25px}
+ body:has(.nav-link[data-view="home"].active) .content-area>.movie-section .section-heading{margin-bottom:8px}
+ body:has(.nav-link[data-view="home"].active) .content-area>.movie-section .section-heading h2{font-size:17px}
+ body:has(.nav-link[data-view="home"].active) .content-area .movie-row{gap:9px;padding:4px 1px 13px}
+ body:has(.nav-link[data-view="home"].active) .content-area .movie-row>.movie-card{flex-basis:clamp(112px,31vw,140px);width:clamp(112px,31vw,140px);border-radius:4px}
+ body:has(.nav-link[data-view="home"].active) #topSection .movie-row>.movie-card{flex-basis:clamp(130px,36vw,154px);width:clamp(130px,36vw,154px)}
+ body:has(.nav-link[data-view="home"].active) #topSection .movie-card .ss-top-rank{font-size:76px;right:-5px;bottom:-10px}
+ body:has(.nav-link[data-view="home"].active) #ssPopularGenres{margin:22px 0 30px}
+}
+@media(prefers-reduced-motion:reduce){body:has(.nav-link[data-view="home"].active) #hero *,body:has(.nav-link[data-view="home"].active) .movie-card{transition:none!important}}
