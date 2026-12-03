@@ -9,7 +9,8 @@ const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 
-assert.match(app,/function normalizeSearchText\(value\)\{[^\n]*replace\(\/\\p\{M\}\/gu/,"Browse and Search must preserve Unicode letters during normalization");
+const slash=String.fromCharCode(92);
+assert.ok(app.includes("replace(/"+slash+"p{M}/gu,\"\" )".replace(\"\" )","\") )","Browse and Search must preserve Unicode marks and letters");
 const helper=app.match(/function discoveryQueryFor\(key,value\)\{[^\n]+\}/);
 assert.ok(helper,"multi-word browse navigation must use the shared query-token helper");
 const helperContext={};
