@@ -9,6 +9,10 @@ import java.util.Optional;
 
 @Configuration
 public class PaymentProviderConfig {
+    @Bean @ConditionalOnMissingBean(PaymentCheckoutProvider.class)
+    PaymentCheckoutProvider disabledPaymentCheckoutProvider() {
+        return (account,reference,plan,amount,currency) -> Optional.empty();
+    }
     @Bean @ConditionalOnMissingBean(PaymentWebhookProvider.class)
     PaymentWebhookProvider disabledPaymentWebhookProvider() {
         return (body,signature) -> Optional.empty();
