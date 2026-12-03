@@ -111,6 +111,8 @@ jobs:
           node STORYSPACE/web/player-gestures-smoke.js
           node --check STORYSPACE/web/player-shortcuts.js
           node --check STORYSPACE/web/player-settings.js
+          node --check STORYSPACE/web/player-episode-navigation-smoke.js
+          node STORYSPACE/web/player-episode-navigation-smoke.js
           node --check STORYSPACE/web/player-offline.js
           node --check STORYSPACE/web/player-offline-smoke.js
           node --check STORYSPACE/web/native-bridge.js
