@@ -78,3 +78,6 @@ body{background:radial-gradient(ellipse at 50% -18%,#1a2c3d 0,transparent 42%),v
 .ss-platform-shelf-heading>span{color:#8999ac;font-size:10px;white-space:nowrap}
 .ss-platform-shelf .movie-row{padding-top:6px}
 @media(max-width:760px){#platformCollectionsRows{gap:15px}.ss-platform-shelf-heading{margin-bottom:5px!important}}
+
+/* Episode navigation appears only after an authorized episode grant succeeds. */
+.player-episode-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border:1px solid #ffffff20;border-radius:12px;background:#101b2b}.player-episode-navigation[hidden]{display:none}.player-episode-navigation span{color:#c6d6e8;font-size:13px;text-align:center}.player-episode-navigation button{min-height:40px}@media(max-width:620px){.player-episode-navigation{display:grid;grid-template-columns:1fr 1fr}.player-episode-navigation span{grid-column:1/-1;grid-row:1}.player-episode-navigation button{width:100%;font-size:12px}}
