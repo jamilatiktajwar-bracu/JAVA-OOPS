@@ -1,0 +1,113 @@
+package io.storyspace.media;
+
+import io.storyspace.catalog.Title;
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "media_assets")
+public class MediaAsset {
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "title_id", nullable = false, unique = true)
+    private Title title;
+
+    @Column(name = "provider_key", nullable = false, length = 40)
+    private String providerKey;
+
+    @Column(name = "storage_object_key", nullable = false, length = 512)
+    private String storageObjectKey;
+
+    @Column(name = "manifest_object_key", nullable = false, length = 512)
+    private String manifestObjectKey;
+
+    @Column(name = "content_type", nullable = false, length = 120)
+    private String contentType;
+
+    @Column(name = "rights_holder", nullable = false, length = 200)
+    private String rightsHolder;
+
+    @Column(name = "agreement_reference", nullable = false, length = 120)
+    private String agreementReference;
+
+    @Column(nullable = false, length = 1000)
+    private String territories;
+
+    @Column(name = "rights_start", nullable = false)
+    private Instant rightsStart;
+
+    @Column(name = "rights_end")
+    private Instant rightsEnd;
+
+    @Column(name = "rights_verified", nullable = false)
+    private boolean rightsVerified;
+
+    @Column(name = "asset_status", nullable = false, length = 24)
+    private String status = "INGEST_PENDING";
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    protected MediaAsset() {}
+
+    public MediaAsset(Title title, String providerKey, String storageObjectKey,
+                      String manifestObjectKey, String contentType, String rightsHolder,
+                      String agreementReference, String territories, Instant rightsStart,
+                      Instant rightsEnd, boolean rightsVerified, String status) {
+        this.title = title;
+        configure(providerKey, storageObjectKey, manifestObjectKey, contentType, rightsHolder,
+                agreementReference, territories, rightsStart, rightsEnd, rightsVerified, status);
+        this.createdAt = Instant.now();
+    }
+
+    public void configure(String providerKey, String storageObjectKey, String manifestObjectKey,
+                          String contentType, String rightsHolder, String agreementReference,
+                          String territories, Instant rightsStart, Instant rightsEnd,
+                          boolean rightsVerified, String status) {
+        this.providerKey = providerKey;
+        this.storageObjectKey = storageObjectKey;
+        this.manifestObjectKey = manifestObjectKey;
+        this.contentType = contentType;
+        this.rightsHolder = rightsHolder;
+        this.agreementReference = agreementReference;
+        this.territories = territories;
+        this.rightsStart = rightsStart;
+        this.rightsEnd = rightsEnd;
+        this.rightsVerified = rightsVerified;
+        this.status = status;
+        this.updatedAt = Instant.now();
+    }
+
+    public boolean isPlayableAt(Instant now) {
+        return rightsVerified
+                && "READY".equals(status)
+                && rightsStart != null
+                && !now.isBefore(rightsStart)
+                && (rightsEnd == null || now.isBefore(rightsEnd))
+                && storageObjectKey != null && !storageObjectKey.isBlank()
+                && manifestObjectKey != null && !manifestObjectKey.isBlank();
+    }
+
+    public UUID getId() { return id; }
+    public Title getTitle() { return title; }
+    public String getProviderKey() { return providerKey; }
+    public String getStorageObjectKey() { return storageObjectKey; }
+    public String getManifestObjectKey() { return manifestObjectKey; }
+    public String getContentType() { return contentType; }
+    public String getRightsHolder() { return rightsHolder; }
+    public String getAgreementReference() { return agreementReference; }
+    public String getTerritories() { return territories; }
+    public Instant getRightsStart() { return rightsStart; }
+    public Instant getRightsEnd() { return rightsEnd; }
+    public boolean isRightsVerified() { return rightsVerified; }
+    public String getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}
