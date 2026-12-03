@@ -51,5 +51,5 @@ input.value="রহস্য";input.dispatch("input");assert.equal(listbox.hidde
 input.value="zzzz";input.dispatch("input");
 assert.equal(listbox.hidden,true,"no-result queries should not leave an empty popover open");
 const app=fs.readFileSync(path.join(__dirname,"app.js"),"utf8"),slash=String.fromCharCode(92),quote=String.fromCharCode(34);
-assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"main search matching must use Unicode-aware character classes");
+assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{M}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"main search matching must retain combining marks in non-Latin scripts");
 process.stdout.write("Storyspace search-suggestion tests passed: matching, keyboard navigation, selection, Escape and empty results.\n");
