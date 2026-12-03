@@ -1408,7 +1408,37 @@ async function handleAdminCatalogAction(event){
     await refreshAdminCms();
   }catch(error){$("adminCatalogStatus").textContent=error.message;}
 }
-async function openAdmin(){if(!personalized.account||personalized.account.role!=="ADMIN"){showToast("Creator console is restricted to administrator accounts");return}$("adminBackdrop").hidden=false;document.body.style.overflow="hidden";try{const m=await api("/admin/metrics");$("adminStats").innerHTML=Object.entries(m).map(([k,v])=>`<div class="admin-stat"><small>${escapeHTML(k.toUpperCase())}</small><b>${escapeHTML(v)}</b></div>`).join("")}catch(e){$("adminStats").textContent=e.message}await refreshAdminCms();window.StoryspaceCreatorDashboard?.refresh()}
+async function refreshAdminPaymentReconciliation(){
+ const status=$("adminPaymentStatus"),list=$("adminPaymentList"),summary=$("adminPaymentSummary");
+ if(!status||!list||!summary)return;
+ const button=$("adminPaymentRefresh");if(button)button.disabled=true;
+ status.textContent="Loading pending and expired payment references…";
+ try{
+  const queue=await api("/admin/payments/reconciliation");
+  const items=Array.isArray(queue?.items)?queue.items:[];
+  const pending=items.filter(item=>item.status==="PENDING").length;
+  const expired=items.filter(item=>item.status==="EXPIRED").length;
+  summary.innerHTML='<span><b>'+pending+'</b><small>Pending</small></span><span><b>'+expired+'</b><small>Expired</small></span><span><b>'+items.length+'</b><small>In queue · '+Number(queue?.limit||200)+'</small></span>';
+  if(!items.length){
+   list.innerHTML='<p class="admin-cms-empty">The reconciliation queue is clear. No pending or expired payments were returned.</p>';
+  }else{
+   list.innerHTML=items.map(item=>{
+    const amount=Number(item.amountMinor);
+    const formatted=Number.isFinite(amount)?new Intl.NumberFormat(undefined,{style:"currency",currency:String(item.currency||"BDT"),maximumFractionDigits:2}).format(amount/100):escapeHTML(item.amountMinor)+" "+escapeHTML(item.currency||"");
+    const created=item.createdAt?new Date(item.createdAt).toLocaleString():"Unknown";
+    const expires=item.expiresAt?new Date(item.expiresAt).toLocaleString():"Not recorded";
+    const statusLabel=String(item.status||"UNKNOWN");
+    return '<article class="admin-payment-row"><div class="admin-payment-main"><strong>'+escapeHTML(item.merchantReference||"No reference")+'</strong><span class="admin-payment-state '+(statusLabel==="EXPIRED"?"is-expired":"is-pending")+'">'+escapeHTML(statusLabel)+'</span></div><div class="admin-payment-meta"><span>'+escapeHTML(item.provider||"Unknown provider")+' · '+escapeHTML(item.plan||"Unknown plan")+'</span><b>'+formatted+'</b></div><small>Provider transaction: '+escapeHTML(item.providerTransactionId||"Not supplied")+'</small><small>Created: '+escapeHTML(created)+' · Expires: '+escapeHTML(expires)+'</small></article>';
+   }).join("");
+  }
+  const checked=queue?.checkedAt?new Date(queue.checkedAt).toLocaleString():"just now";
+  status.textContent="Checked "+checked+" · "+items.length+" record(s). Compare references and amounts with the provider dashboard.";
+ }catch(error){
+  summary.replaceChildren();list.innerHTML='<p class="admin-cms-empty">'+escapeHTML(error.message||"Unable to load reconciliation queue.")+'</p>';
+  status.textContent="Payment reconciliation could not be loaded.";
+ }finally{if(button)button.disabled=false;}
+}
+async function openAdmin(){if(!personalized.account||personalized.account.role!=="ADMIN"){showToast("Creator console is restricted to administrator accounts");return}$("adminBackdrop").hidden=false;document.body.style.overflow="hidden";try{const m=await api("/admin/metrics");$("adminStats").innerHTML=Object.entries(m).map(([k,v])=>`<div class="admin-stat"><small>${escapeHTML(k.toUpperCase())}</small><b>${escapeHTML(v)}</b></div>`).join("")}catch(e){$("adminStats").textContent=e.message}await refreshAdminCms();await refreshAdminPaymentReconciliation();window.StoryspaceCreatorDashboard?.refresh()}
 function closeAdmin(){$("adminBackdrop").hidden=true;document.body.style.overflow=""}
 let playerLoadId=0,activePlayerTitle=null,lastProgressPersistAt=0,lastProgressSyncAt=0,lastRemoteProgress=0;
 function refreshContinueRow(){
@@ -1694,6 +1724,7 @@ $("adminTitleForm").onsubmit=async e=>{
 };
 $("adminTitleCancelEdit").addEventListener("click",resetAdminTitleEditor);
 $("adminCatalogRefresh").addEventListener("click",refreshAdminCms);
+$("adminPaymentRefresh").addEventListener("click",refreshAdminPaymentReconciliation);
 $("adminCatalogList").addEventListener("click",handleAdminCatalogAction);
 $("adminMediaTitle").addEventListener("change",loadAdminMediaAsset);
 $("adminMediaAssetForm").addEventListener("submit",async event=>{
