@@ -21,7 +21,9 @@ class DatabaseMigrationTest {
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
         }
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)", Integer.class, "subscriptions", "cancel_at_period_end")).isEqualTo(1);\n        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)", Integer.class, "subscriptions", "last_payment_at")).isEqualTo(1);\n        for (String column : new String[]{"resume_position_seconds", "duration_seconds", "last_played_at", "public_visible"}) {
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)", Integer.class, "subscriptions", "cancel_at_period_end")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)", Integer.class, "subscriptions", "last_payment_at")).isEqualTo(1);
+        for (String column : new String[]{"resume_position_seconds", "duration_seconds", "last_played_at", "public_visible"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
                 Integer.class, "user_library", column)).isEqualTo(1);
