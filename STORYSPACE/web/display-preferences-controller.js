@@ -47,6 +47,7 @@ function applyPreferences(){
   root.classList.toggle("ss-wide-layout",preferences.contentWidth==="wide");
   root.classList.toggle("ss-charcoal-surface",preferences.surfaceTone==="charcoal");
   root.style.setProperty("--ss-text-scale",String(preferences.textScale/100));
+  root.dataset.ssTextScale=String(preferences.textScale);
   root.dataset.ssTheme=preferences.accentTheme;
   root.dataset.ssFont=preferences.fontFamily;
   root.dataset.ssWidth=preferences.contentWidth;
