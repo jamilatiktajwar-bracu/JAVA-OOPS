@@ -15,8 +15,8 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
-        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets", "catalog_episodes", "episode_media_assets"}) {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("12");
+        for (String table : new String[]{"accounts", "catalog_titles", "user_library", "subscriptions", "social_follows", "community_reviews", "review_helpful_votes", "community_review_reports", "account_notifications", "moderation_events", "media_assets", "catalog_episodes", "episode_media_assets", "payment_transactions"}) {
             assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = LOWER(?)",
                 Integer.class, table)).isEqualTo(1);
@@ -144,5 +144,22 @@ class DatabaseMigrationTest {
             .extracting(String::toLowerCase)
             .contains("fk_episode_media_episode", "ck_episode_media_status",
                       "ck_episode_media_rights_window", "ck_episode_media_duration");
+    }
+
+    @Test
+    void paymentLedgerEnforcesProviderAndMerchantIdempotency() {
+        for (String column : new String[]{"provider_key", "provider_transaction_id",
+                "merchant_reference", "account_id", "plan_key", "amount_minor",
+                "currency", "payment_status", "paid_at"}) {
+            assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)",
+                Integer.class, "payment_transactions", column)).isEqualTo(1);
+        }
+        assertThat(jdbc.queryForList(
+            "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE LOWER(TABLE_NAME) = LOWER(?)",
+            String.class, "payment_transactions"))
+            .extracting(String::toLowerCase)
+            .contains("fk_payment_account", "uq_payment_provider_transaction",
+                      "ck_payment_amount", "ck_payment_status");
     }
 }
