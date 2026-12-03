@@ -12,6 +12,6 @@ public class MediaDeliveryConfig {
     @ConditionalOnMissingBean(MediaDeliveryProvider.class)
     MediaDeliveryProvider disabledMediaDeliveryProvider() {
         // Fail closed until a real storage/CDN/DRM adapter is installed.
-        return (asset, account) -> Optional.empty();
+        return (asset, account, request) -> Optional.empty();
     }
 }
