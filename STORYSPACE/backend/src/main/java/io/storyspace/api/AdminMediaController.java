@@ -80,7 +80,7 @@ public class AdminMediaController {
     @GetMapping("/titles/{titleId}")
     public MediaAssetDto byTitle(@PathVariable UUID titleId) {
         requireTitle(titleId);
-        return assets.findByTitleId(titleId).map(this::dto)
+        return assets.findByTitle_Id(titleId).map(this::dto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No media asset is configured for this title."));
     }
 
