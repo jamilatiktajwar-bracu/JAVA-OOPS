@@ -1,6 +1,17 @@
-# Storyspace API foundation
+# StorySpace dynamic platform
 
-Java 17 / Spring Boot REST API with H2 local persistence.
+Java 17 / Spring Boot REST API with H2 local persistence and PostgreSQL production persistence. The production Docker image also bundles STORYSPACE/web, so one HTTPS origin serves the full website/PWA and the authenticated REST API.
+
+## Dynamic website and API deployment
+
+The Render Blueprint at the repository root builds the Docker image from the repository root and bundles the shared web client into Spring Boot public static resources. After the Blueprint is approved and deployed:
+
+- The service root URL serves the dynamic StorySpace website/PWA.
+- /api/health verifies the REST API.
+- /api/catalog serves the database-backed published catalogue.
+- Accounts, preferences, My Universe, playback progress, reviews, follows and notifications use the same PostgreSQL-backed API across supported clients.
+
+The Render URL is the connected website and API origin. GitHub Pages remains a separately hosted option and must be given this API URL through the repository Actions variable STORYSPACE_API_ROOT (ending in /api). The Pages workflow injects the value into the build. Android/iOS/desktop builds use the same variable.
 
 ## Run
 \`\`\`bash
