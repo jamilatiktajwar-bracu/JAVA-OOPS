@@ -8,7 +8,7 @@ const html=read("index.html"),app=read("app.js"),offline=read("offline-status.js
 const pages=fs.readFileSync(path.join(__dirname,"../../.github/workflows/storyspace-pages.yml"),"utf8");
 assert.match(docker,/COPY STORYSPACE\/backend\/pom\.xml/,"Docker build must use repository-root context");
 assert.match(docker,/COPY STORYSPACE\/backend\/src/,"Docker build must include Spring Boot source");
-assert.match(docker,/COPY STORYSPACE\/web\/\.\/src\/main\/resources\/static\//,"Docker image must bundle the complete web client into Spring Boot");
+assert.match(docker,/COPY STORYSPACE\/web\/\s+\.\/src\/main\/resources\/static\//,"Docker image must bundle the complete web client into Spring Boot");
 assert.match(blueprint,/dockerContext:\s*\./,"Render must build from repository root");
 assert.match(blueprint,/name:\s*storyspace-db/,"Render must provision the shared PostgreSQL database");
 assert.match(blueprint,/https:\/\/jamilatiktajwar-bracu\.github\.io/,"Render CORS must allow the current GitHub Pages origin");
