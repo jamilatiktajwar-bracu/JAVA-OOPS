@@ -1,8 +1,14 @@
 "use strict";
 const assert=require("node:assert/strict"),o=require("./offline-status.js");
-assert.deepEqual(o.model(false,0,false),{visible:true,title:"Offline mode",message:"Local browsing and your private journal remain available.",retryVisible:false,retryDisabled:true,lastSuccessAt:0,failed:false,networkLabel:"",limitedConnection:false,dataSaver:false});
+assert.deepEqual(o.model(false,0,false),{visible:true,title:"Offline mode",message:"Local browsing and your private journal remain available.",retryVisible:false,retryDisabled:true,lastSuccessAt:0,failed:false,networkLabel:"",limitedConnection:false,dataSaver:false,backendConfigured:true,backendAvailable:null});
 assert.deepEqual(o.model(true,2,true,1234),{visible:true,title:"Connection restored",message:"2 account library updates waiting to sync.",retryVisible:true,retryDisabled:false,lastSuccessAt:1234,failed:false,networkLabel:"",limitedConnection:false,dataSaver:false});
 assert.equal(o.model(true,0,true).visible,false);assert.equal(o.model(true,1,false).retryVisible,false);
+const notConfigured=o.model(true,0,false,0,false,{}, {configured:false,available:false,message:"Set the API root."});
+assert.equal(notConfigured.visible,true);assert.equal(notConfigured.title,"Live service not configured");assert.equal(notConfigured.retryVisible,false);
+const backendDown=o.model(true,0,false,0,false,{}, {configured:true,available:false,message:"API unreachable."});
+assert.equal(backendDown.visible,true);assert.equal(backendDown.title,"Cloud service unavailable");assert.equal(backendDown.retryVisible,true);assert.equal(backendDown.retryDisabled,false);
+const backendReady=o.model(true,0,false,0,false,{}, {configured:true,available:true});
+assert.equal(backendReady.visible,false);assert.equal(backendReady.backendAvailable,true);
 assert.equal(o.model(true,0,true,9876,true).failed,true);
 const wifi=o.networkSummary({connectionType:"wifi",effectiveType:"4g"});
 assert.equal(wifi.label,"Wi-Fi · 4G");assert.equal(wifi.limited,false);
