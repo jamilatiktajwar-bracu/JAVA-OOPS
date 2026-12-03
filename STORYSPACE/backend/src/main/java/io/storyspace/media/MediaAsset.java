@@ -46,6 +46,9 @@ public class MediaAsset {
     @Column(name = "rights_verified", nullable = false)
     private boolean rightsVerified;
 
+    @Column(name = "ingest_verified", nullable = false)
+    private boolean ingestVerified;
+
     @Column(name = "asset_status", nullable = false, length = 24)
     private String status = "INGEST_PENDING";
 
@@ -60,17 +63,17 @@ public class MediaAsset {
     public MediaAsset(Title title, String providerKey, String storageObjectKey,
                       String manifestObjectKey, String contentType, String rightsHolder,
                       String agreementReference, String territories, Instant rightsStart,
-                      Instant rightsEnd, boolean rightsVerified, String status) {
+                      Instant rightsEnd, boolean rightsVerified, boolean ingestVerified, String status) {
         this.title = title;
         configure(providerKey, storageObjectKey, manifestObjectKey, contentType, rightsHolder,
-                agreementReference, territories, rightsStart, rightsEnd, rightsVerified, status);
+                agreementReference, territories, rightsStart, rightsEnd, rightsVerified, ingestVerified, status);
         this.createdAt = Instant.now();
     }
 
     public void configure(String providerKey, String storageObjectKey, String manifestObjectKey,
                           String contentType, String rightsHolder, String agreementReference,
                           String territories, Instant rightsStart, Instant rightsEnd,
-                          boolean rightsVerified, String status) {
+                          boolean rightsVerified, boolean ingestVerified, String status) {
         this.providerKey = providerKey;
         this.storageObjectKey = storageObjectKey;
         this.manifestObjectKey = manifestObjectKey;
@@ -81,12 +84,14 @@ public class MediaAsset {
         this.rightsStart = rightsStart;
         this.rightsEnd = rightsEnd;
         this.rightsVerified = rightsVerified;
+        this.ingestVerified = ingestVerified;
         this.status = status;
         this.updatedAt = Instant.now();
     }
 
     public boolean isPlayableAt(Instant now) {
         return rightsVerified
+                && ingestVerified
                 && "READY".equals(status)
                 && rightsStart != null
                 && !now.isBefore(rightsStart)
@@ -107,6 +112,7 @@ public class MediaAsset {
     public Instant getRightsStart() { return rightsStart; }
     public Instant getRightsEnd() { return rightsEnd; }
     public boolean isRightsVerified() { return rightsVerified; }
+    public boolean isIngestVerified() { return ingestVerified; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
