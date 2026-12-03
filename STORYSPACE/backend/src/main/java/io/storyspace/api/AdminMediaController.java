@@ -81,7 +81,8 @@ public class AdminMediaController {
     public record IngestResultDto(
             UUID assetId, UUID titleId, String titleName,
             boolean ingestVerified, String status, String manifestContentType,
-            String assetChecksum, Long durationSeconds, Instant updatedAt
+            String sourceChecksum, String manifestChecksum, Long durationSeconds,
+            Instant ingestVerifiedAt, Instant updatedAt
     ) {}
 
     public record MediaAssetDto(
