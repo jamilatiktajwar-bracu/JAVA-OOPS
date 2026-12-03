@@ -55,20 +55,20 @@ public class SubscriptionService {
                 "cancelledAt",s.getCancelledAt().toString(),"demo",true);
     }
     @Transactional
-    public Map<String,Object> activateVerifiedPayment(Account account,String plan){
+    public Map<String,Object> activateVerifiedPayment(Account account,String plan,Instant paymentAt){
         if(!"PLUS".equals(plan)) throw new IllegalArgumentException("Unsupported paid plan.");
         Instant now=Instant.now();
         var active=repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE");
         if(active.isPresent()&&"PLUS".equals(active.get().getPlanKey())
                 &&active.get().getEndsAt()!=null&&active.get().getEndsAt().isAfter(now)){
-            active.get().renew(now); repo.save(active.get());
+            active.get().renew(now,paymentAt); repo.save(active.get());
         } else {
             active.ifPresent(Subscription::cancel);
-            repo.save(new Subscription(account,"PLUS",now.plus(30,ChronoUnit.DAYS)));
+            Subscription created=new Subscription(account,"PLUS",now.plus(30,ChronoUnit.DAYS)); created.recordPayment(paymentAt); repo.save(created);
         }
         return current(account);
     }
-    public boolean hasPaidAccess(Account account){
+    @Transactional\n    public void revokeVerifiedRefund(Account account,Instant paymentAt){\n        repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE")\n                .filter(s->s.getLastPaymentAt()!=null&&s.getLastPaymentAt().equals(paymentAt))\n                .ifPresent(s->{s.revokeForRefund();repo.save(s);});\n    }\n    public boolean hasPaidAccess(Account account){
         return repo.findFirstByAccountIdAndStatusOrderByStartedAtDesc(account.getId(),"ACTIVE")
                 .filter(s->"PLUS".equals(s.getPlanKey())&&s.getEndsAt()!=null&&s.getEndsAt().isAfter(Instant.now()))
                 .isPresent();
