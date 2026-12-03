@@ -424,6 +424,7 @@
       <label>Ingest status<select name="status"><option value="INGEST_PENDING">Ingest pending</option><option value="READY">Ready · rights must be verified</option><option value="REVOKED">Revoked</option></select></label>
     </div>
     <label class="admin-media-check"><input type="checkbox" name="rightsVerified"> I have independently verified the rights agreement and permitted territories.</label>
+    <label class="admin-media-check"><input type="checkbox" name="ingestVerified"> I have verified the private source object, generated manifest and playback quality checks.</label>
     <div class="admin-cms-form-actions"><button class="primary-button" type="submit" id="adminMediaSave">Save media-rights record</button><button class="secondary-button" type="button" id="adminMediaRevoke" disabled>Revoke asset</button></div>
     <p class="admin-cms-status" id="adminMediaStatus" role="status" aria-live="polite">No media asset selected.</p>
   </form>
