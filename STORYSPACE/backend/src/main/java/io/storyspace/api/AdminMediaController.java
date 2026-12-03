@@ -102,7 +102,7 @@ public class AdminMediaController {
                 territoryList, request.rightsStart(), request.rightsEnd(),
                 request.rightsVerified(), status);
 
-        MediaAsset asset = assets.findByTitleId(titleId).orElseGet(() ->
+        MediaAsset asset = assets.findByTitle_Id(titleId).orElseGet(() ->
                 new MediaAsset(title, provider, objectKey, manifestKey, contentType, holder,
                         agreement, territoryList, request.rightsStart(), request.rightsEnd(),
                         request.rightsVerified(), status));
@@ -115,7 +115,7 @@ public class AdminMediaController {
     @PostMapping("/titles/{titleId}/revoke")
     public MediaAssetDto revoke(@PathVariable UUID titleId) {
         requireTitle(titleId);
-        MediaAsset asset = assets.findByTitleId(titleId)
+        MediaAsset asset = assets.findByTitle_Id(titleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No media asset is configured for this title."));
         asset.configure(asset.getProviderKey(), asset.getStorageObjectKey(), asset.getManifestObjectKey(),
                 asset.getContentType(), asset.getRightsHolder(), asset.getAgreementReference(),
