@@ -6,7 +6,7 @@ public class SecurityConfig {
  @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
  @Bean SecurityFilterChain security(HttpSecurity http,TokenAuthFilter tokenFilter)throws Exception{
   return http.csrf(c->c.disable()).cors(c->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-   .authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml","/assets/**","/**/*.css","/**/*.js","/**/*.svg","/**/*.png","/**/*.jpg","/**/*.jpeg","/**/*.webp","/**/*.gif","/**/*.ico","/**/*.woff","/**/*.woff2","/**/*.ttf","/**/*.json").permitAll()
+   .authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml","/favicon.ico","/*.css","/*.js","/*.svg","/*.png","/*.jpg","/*.jpeg","/*.webp","/*.gif","/*.ico","/*.woff","/*.woff2","/*.ttf","/*.json","/*.webmanifest","/assets/**","/**/*.css","/**/*.js","/**/*.svg","/**/*.png","/**/*.jpg","/**/*.jpeg","/**/*.webp","/**/*.gif","/**/*.ico","/**/*.woff","/**/*.woff2","/**/*.ttf","/**/*.json").permitAll()
     .requestMatchers("/api/auth/**","/api/catalog/**","/api/subscriptions/plans","/api/health","/error").permitAll()
     .requestMatchers(HttpMethod.GET,"/api/reviews/title/**","/api/social/profiles","/api/social/profiles/**").permitAll()
     .anyRequest().authenticated())
