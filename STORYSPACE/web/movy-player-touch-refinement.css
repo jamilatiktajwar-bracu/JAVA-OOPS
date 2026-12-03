@@ -64,3 +64,11 @@
  .player-settings-row .player-volume-control,.player-settings-row .player-offline-status,.player-settings-row .player-offline-library-status,.player-settings-row .player-settings-note{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){.player-panel *,.content-area>.movie-section .movie-card .mini-action{transition:none!important}}
+
+
+/* Explicit media provenance in the player */
+.player-source-badge{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px;padding:10px 13px;border:1px solid #ffffff1c;border-radius:11px;background:linear-gradient(100deg,#ffffff0c,#ffffff04);color:#eef4fb;font-size:11px;letter-spacing:.06em}
+.player-source-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#f0c36d;box-shadow:0 0 0 3px #f0c36d22}
+.player-source-badge[data-source="approved-media"] .player-source-dot,.player-source-badge[data-source="server-preview"] .player-source-dot{background:#8ee6c8;box-shadow:0 0 0 3px #8ee6c822}
+.player-source-badge small{color:#aab9cb;letter-spacing:0;font-size:10px}
+@media(max-width:560px){.player-source-badge{gap:7px;padding:9px 10px}.player-source-badge small{flex-basis:100%;padding-left:17px}}
