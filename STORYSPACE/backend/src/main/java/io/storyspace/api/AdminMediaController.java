@@ -99,6 +99,12 @@ public class AdminMediaController {
             Instant rightsEnd,
             boolean rightsVerified,
             boolean ingestVerified,
+            String ingestProviderKey,
+            String uploadSessionId,
+            String sourceChecksum,
+            String manifestChecksum,
+            Long durationSeconds,
+            Instant ingestVerifiedAt,
             String status,
             Instant createdAt,
             Instant updatedAt
@@ -219,7 +225,7 @@ public class AdminMediaController {
                     "The upload provider returned an invalid upload session identifier.");
         }
         // A new ingest supersedes the previous manifest. Disable playback until the provider verifies the replacement.
-        asset.markIngestPending();
+        asset.recordUploadSession(grant.uploadId());
         assets.save(asset);
         return new UploadSessionDto(grant.uploadId(), grant.uploadUrl(), method, headers, grant.expiresAt());
     }
@@ -237,6 +243,11 @@ public class AdminMediaController {
                     "Media ingest and manifest verification provider is not connected.");
         }
         var verified = result.get();
+        if (asset.getUploadSessionId() == null || verified.uploadSessionId() == null
+                || !asset.getUploadSessionId().equals(verified.uploadSessionId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The ingest provider result does not match the latest upload session.");
+        }
         if (!verified.complete()) {
             return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
                     "titleId", titleId, "status", "INGEST_PENDING",
@@ -246,18 +257,22 @@ public class AdminMediaController {
         String manifestKey = verified.manifestObjectKey() == null ? "" : verified.manifestObjectKey().trim();
         String manifestType = verified.manifestContentType() == null ? "" :
                 verified.manifestContentType().trim().toLowerCase(Locale.ROOT);
-        String checksum = verified.assetChecksum() == null ? "" : verified.assetChecksum().trim();
+        String sourceChecksum = verified.sourceChecksum() == null ? "" : verified.sourceChecksum().trim();
+        String manifestChecksum = verified.manifestChecksum() == null ? "" : verified.manifestChecksum().trim();
         if (!isPrivateObjectKey(manifestKey) || !MANIFEST_TYPES.contains(manifestType)
-                || !SHA256.matcher(checksum).matches()
+                || !SHA256.matcher(sourceChecksum).matches()
+                || !SHA256.matcher(manifestChecksum).matches()
                 || verified.durationSeconds() == null || verified.durationSeconds() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "The ingest provider returned incomplete manifest, checksum or duration verification.");
+                    "The ingest provider returned incomplete manifest, source/manifest checksum or duration verification.");
         }
-        asset.applyIngestResult(manifestKey, manifestType);
+        asset.applyIngestResult(manifestKey, manifestType, sourceChecksum,
+                manifestChecksum, verified.durationSeconds(), Instant.now());
         MediaAsset saved = assets.save(asset);
         return ResponseEntity.ok(new IngestResultDto(saved.getId(), saved.getTitle().getId(),
                 saved.getTitle().getName(), saved.isIngestVerified(), saved.getStatus(),
-                manifestType, checksum, verified.durationSeconds(), saved.getUpdatedAt()));
+                manifestType, sourceChecksum, manifestChecksum, saved.getDurationSeconds(),
+                saved.getIngestVerifiedAt(), saved.getUpdatedAt()));
     }
 
     @PostMapping("/titles/{titleId}/revoke")
@@ -319,7 +334,9 @@ public class AdminMediaController {
                 asset.getProviderKey(), asset.getStorageObjectKey(), asset.getManifestObjectKey(),
                 asset.getContentType(), asset.getRightsHolder(), asset.getAgreementReference(),
                 asset.getTerritories(), asset.getRightsStart(), asset.getRightsEnd(),
-                asset.isRightsVerified(), asset.isIngestVerified(), asset.getStatus(),
+                asset.isRightsVerified(), asset.isIngestVerified(), asset.getIngestProviderKey(),
+                asset.getUploadSessionId(), asset.getSourceChecksum(), asset.getManifestChecksum(),
+                asset.getDurationSeconds(), asset.getIngestVerifiedAt(), asset.getStatus(),
                 asset.getCreatedAt(), asset.getUpdatedAt()
         );
     }
