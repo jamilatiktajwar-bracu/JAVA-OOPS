@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=__dirname;
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"app.js"),"utf8"),js=fs.readFileSync(path.join(root,"movy-home-composition.js"),"utf8"),css=fs.readFileSync(path.join(root,"movy-full-experience.css"),"utf8");
+for(const id of ["hero","continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","topRatedSection","quality4kSection","platformCollectionsSection","popularFilmsSection","popularSeriesSection","ssPopularGenres","demoCinemaSection"])assert.ok(html.includes('id="'+id+'"'),"homepage needs "+id);
+assert.match(app,/saved:()=>movies\.filter\(m=>state\.list\.has\(m\.id\)\)/,"home composition needs the real saved catalogue");
+assert.match(app,/renderRow\("watchlistRow",watchlist\)/,"watchlist must use the existing catalogue card renderer");
+assert.match(js,/const ORDER=/,"homepage sections must use a deliberate streaming-first order");
+assert.match(js,/bridge\?\.saved\?\.\(\)/,"watchlist must reflect actual saved titles");
+assert.match(js,/item\.genre\|\|item\.genres/,"genre shelves must use catalogue genre labels");
+assert.match(css,/#hero\{min-height:clamp/,"featured hero must receive the cinematic homepage treatment");
+assert.match(css,/#topSection \.ss-top-rank/,"Top 10 must show prominent ranking numerals");
+console.log("StorySpace homepage composition smoke checks passed: featured hero, saved watchlist, Top 10, discovery rails and catalogue-driven genres.");
