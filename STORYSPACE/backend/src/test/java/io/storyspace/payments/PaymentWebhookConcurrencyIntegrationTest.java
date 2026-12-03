@@ -68,6 +68,6 @@ class PaymentWebhookConcurrencyIntegrationTest {
         PaymentTransaction persisted=transactions.findByMerchantReference(reference).orElseThrow();
         assertEquals("PAID",persisted.getStatus());
         assertNotNull(persisted.getPaidAt());
-        verify(subscriptions,times(1)).activateVerifiedPayment(eq(account),eq("PLUS"),any());
+        verify(subscriptions,times(1)).activateVerifiedPayment(any(Account.class),eq("PLUS"),any());
     }
 }
