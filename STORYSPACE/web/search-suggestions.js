@@ -20,7 +20,7 @@
   input.setAttribute("aria-controls", "searchHistoryPanel searchSuggestions");
   input.setAttribute("aria-haspopup", "listbox");
   let matches = [], activeIndex = -1, suppressNextInput = false;
-  const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
+  const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").replace(/[^\p{L}\p{M}\p{N}+]+/gu, " ").trim();
   function catalog() {
     try { const value = window.StoryspaceQueueBridge?.catalog?.(); return Array.isArray(value) ? value : []; }
     catch { return []; }
