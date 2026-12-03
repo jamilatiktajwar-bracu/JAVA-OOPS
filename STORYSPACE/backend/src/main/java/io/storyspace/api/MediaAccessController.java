@@ -96,6 +96,10 @@ public class MediaAccessController {
             return unavailable(titleId, "MEDIA_RIGHTS_NOT_VERIFIED",
                     "The media rights have not been verified by an administrator.");
         }
+        if (!asset.isIngestVerified()) {
+            return unavailable(titleId, "MEDIA_INGEST_NOT_VERIFIED",
+                    "The source object and playback manifest have not passed ingest verification.");
+        }
         Instant now = Instant.now();
         if (asset.getRightsStart() == null || now.isBefore(asset.getRightsStart())
                 || (asset.getRightsEnd() != null && !now.isBefore(asset.getRightsEnd()))) {
