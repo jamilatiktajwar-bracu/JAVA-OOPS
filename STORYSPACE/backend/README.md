@@ -22,7 +22,7 @@ Set \`BOOTSTRAP_ADMIN_EMAIL\` and \`BOOTSTRAP_ADMIN_PASSWORD\` before startup to
 - Notifications: `GET /api/notifications`, `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`. The inbox is private to the signed-in account and covers new followers and review/report moderation outcomes.
 - Admin: catalog create/delete, review moderation at `GET/PATCH /api/admin/reviews`, report moderation at `GET/PATCH /api/admin/reports`, metrics and the read-only moderation history at `GET /api/admin/moderation/events` (role protected). Dismissing a report keeps a review published; actioning it rejects the review so it leaves the public feed. Moderator actions are recorded with the moderator, target, status change and timestamp.
 - Membership: plans, current, activate and cancel (demo only)
-- Media: preview sample, playback entitlement placeholder
+- Media: authenticated CC0 preview sample and fail-closed playback entitlement endpoint; see `LICENSED-MEDIA-INTEGRATION.md` for the licensed HLS/DASH, DRM, CDN and rights integration contract.
 
 ## Database configuration
 H2 file storage remains the zero-setup local default. PostgreSQL is also supported by adding:
