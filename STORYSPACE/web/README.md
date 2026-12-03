@@ -11,7 +11,7 @@ Open `index.html` for offline/demo mode. For API-backed accounts, start the Java
 - Story choices change the recommendations; a rotating featured story cycles through ranked candidates
 - Personal saved list and browser-side preference/history persistence
 - Optional backend sign-in: profile, preferences, catalog, recommendations, library sync
-- Membership selector (demo-only), admin creator console (role-gated), preview player
+- Membership selector with provider-hosted PLUS checkout, account-scoped payment history, and period-end cancellation; no paid access is granted without a verified provider webhook. Admin creator console (role-gated), preview player
 - Responsive, keyboard-friendly controls and reduced-motion support
 
 ## API mode
