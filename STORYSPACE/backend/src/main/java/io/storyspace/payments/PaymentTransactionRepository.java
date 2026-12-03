@@ -1,10 +1,9 @@
 package io.storyspace.payments;
 
 import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,4 +14,7 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     Optional<PaymentTransaction> findByMerchantReference(String reference);
     Optional<PaymentTransaction> findByProviderKeyAndProviderTransactionId(String provider,String transaction);
     java.util.List<PaymentTransaction> findAllByAccount_IdOrderByCreatedAtDesc(java.util.UUID accountId);
+    @Modifying
+    @Query("update PaymentTransaction p set p.status='EXPIRED', p.updatedAt=:now where p.status='PENDING' and p.expiresAt<=:now")
+    int expirePendingBefore(@Param("now") Instant now);
 }
