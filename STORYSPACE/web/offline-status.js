@@ -125,7 +125,7 @@ function mount(win){
     handleReconnect();
   });
   connection?.addEventListener?.("change",render);
-  win.addEventListener("storyspace:backend-status",event=>{const detail=event.detail||{};backend={configured:detail.configured!==false,available:detail.available===true,message:String(detail.message||"")};render();});
+  doc.addEventListener("storyspace:backend-status",event=>{const detail=event.detail||{};backend={configured:detail.configured!==false,available:detail.available===true,message:String(detail.message||"")};render();});
   win.addEventListener("storage",render);
   doc.addEventListener("storyspace:library-sync-state",event=>{
     if(event.detail?.success===true)failed=false;
