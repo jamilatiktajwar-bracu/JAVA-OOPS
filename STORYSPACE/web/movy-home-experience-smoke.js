@@ -16,6 +16,9 @@ assert.match(app,/m\.releaseDate\|\|m\.premiereDate\|\|m\.airDate\|\|m\.nextAirD
 assert.match(app,/date\.getTime\(\)>Date\.now\(\)/,"upcoming shelf must exclude past release dates");
 assert.match(app,/4k\|uhd\|2160p\?/i,"4K shelf must require explicit UHD metadata");
 assert.match(app,/m\.network\|\|m\.studio\|\|m\.platform/,"network collections must use supplied catalogue labels");
+assert.match(app,/function setHero\(m\)[\s\S]*?safeMediaUrl\(m\.poster\)/,"featured hero must validate poster URLs");
+assert.match(app,/function setHero\(m\)[\s\S]*?quality=String\(m\.quality\|\|m\.resolution\|\|m\.videoQuality\|\|m\.maxResolution/,"hero quality badge must use explicit catalogue metadata");
+assert.doesNotMatch(app,/function setHero\(m\)[\s\S]*?innerHTML/,"featured title and metadata must be rendered as text nodes");
 assert.match(app,/items\.length>=3/,"network collections must avoid sparse one-off groupings");
 assert.match(rails,/topRatedSection/,"new rails must receive shelf controls");
 assert.match(rails,/\.ss-platform-shelf/,"dynamic platform rails must receive shared shelf controls");
