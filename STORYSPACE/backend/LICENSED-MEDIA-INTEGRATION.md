@@ -23,7 +23,7 @@ Admin-only endpoints:
 - `GET /api/admin/media/assets` — list configured title assets.
 - `GET /api/admin/media/titles/{titleId}` — inspect a title's media record.
 - `PUT /api/admin/media/titles/{titleId}` — create/update media and rights metadata.
-- `POST /api/admin/media/titles/{titleId}/revoke` — revoke an asset without deleting its rights history.
+- `POST /api/admin/media/titles/{titleId}/revoke` — revoke an asset while retaining its current metadata record.
 
 Example request body (the object keys below are examples only):
 
@@ -65,7 +65,7 @@ The server then calls `MediaDeliveryProvider.issuePlayback(asset, account, reque
 6. Return a grant with an expiry between five seconds and thirty minutes from issue time.
 7. Record playback authorization/audit events and support immediate revocation.
 
-The default adapter in `MediaDeliveryConfig` returns an empty result. Until a provider-specific implementation replaces it, the playback API returns `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` even for an asset marked `READY`. This is intentional fail-closed behavior.
+The current membership/billing flows are also demo-only and do not verify a real payment. A production entitlement/billing integration is still required. The default adapter in `MediaDeliveryConfig` returns an empty result. Until a provider-specific implementation replaces it, the playback API returns `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` even for an asset marked `READY`. This is intentional fail-closed behavior.
 
 Important playback outcomes:
 
