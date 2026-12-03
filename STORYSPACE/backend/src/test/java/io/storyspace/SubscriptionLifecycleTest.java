@@ -33,4 +33,25 @@ class SubscriptionLifecycleTest {
         assertEquals("CANCELLED",subscription.getStatus());
         assertFalse(subscription.isCancelAtPeriodEnd());
     }
+
+    @Test void repeatedCancellationIsIdempotentAndPreservesOriginalTimestamp(){
+        Subscription subscription=new Subscription(account,"PLUS",Instant.now().plusSeconds(86400));
+        subscription.cancel();
+        Instant firstCancellation=subscription.getCancelledAt();
+        subscription.cancel();
+        assertTrue(subscription.isCancelAtPeriodEnd());
+        assertEquals(firstCancellation,subscription.getCancelledAt());
+        assertEquals("ACTIVE",subscription.getStatus());
+    }
+
+    @Test void expiredSubscriptionCancellationIsFinalAndIdempotent(){
+        Subscription subscription=new Subscription(account,"PLUS",Instant.now().minusSeconds(60));
+        subscription.cancel();
+        Instant firstCancellation=subscription.getCancelledAt();
+        assertEquals("CANCELLED",subscription.getStatus());
+        assertFalse(subscription.isCancelAtPeriodEnd());
+        subscription.cancel();
+        assertEquals(firstCancellation,subscription.getCancelledAt());
+        assertEquals("CANCELLED",subscription.getStatus());
+    }
 }
