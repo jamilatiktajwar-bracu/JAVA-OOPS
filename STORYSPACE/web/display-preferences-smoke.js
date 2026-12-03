@@ -84,7 +84,7 @@ function makeEnvironment(native=true){
  doc.body=new FakeElement("body",doc);
  doc.documentElement=new FakeElement("html",doc);
  doc.documentElement.scrollHeight=1800;doc.activeElement=doc.body;
- const ids=["displaySettingsDialog","displaySettingsOpen","profileMenu","profileButton","ssDisplayStatus","ssCompactMode","ssHighContrast","ssMotionPreference","ssTextSize","ssAccentTheme","ssFontFamily","ssContentWidth","ssSurfaceTone","ssDisplayReset","ssDisplayClose","ssScrollProgress","ssBackTop"];
+ const ids=["displaySettingsDialog","displaySettingsOpen","displaySettingsQuickOpen","profileMenu","profileButton","ssDisplayStatus","ssCompactMode","ssHighContrast","ssMotionPreference","ssTextSize","ssAccentTheme","ssFontFamily","ssContentWidth","ssSurfaceTone","ssDisplayReset","ssDisplayClose","ssScrollProgress","ssBackTop"];
  ids.forEach(id=>doc.elements[id]=new FakeElement(id,doc));
  const dialog=doc.elements.displaySettingsDialog,menu=doc.elements.profileMenu,trigger=doc.elements.profileButton;
  dialog.presets=["cinema","reading","accessible","compact"].map(name=>{const button=new FakeElement(name,doc);button.dataset.displayPreset=name;return button;});
@@ -160,5 +160,14 @@ function makeEnvironment(native=true){
  assert.equal(dialog.classList.contains("ss-display-fallback-open"),false,"Escape should close the fallback dialog");
  assert.equal(doc.body.classList.contains("ss-display-dialog-open"),false);
  assert.equal(doc.activeElement,trigger,"fallback close should restore focus");
+}
+{
+ const env=makeEnvironment(true),{doc,dialog}=env;
+ const quick=doc.elements.displaySettingsQuickOpen;
+ doc.activeElement=quick;
+ quick.dispatch("click");
+ assert.equal(dialog.open,true,"persistent header shortcut should open display preferences");
+ doc.elements.ssDisplayClose.dispatch("click");
+ assert.equal(doc.activeElement,quick,"closing from the header shortcut should restore focus");
 }
 console.log("Display preference controller tests passed: open/close, mobile state sync, live UI effects, atomic save, 8 controls, presets, cross-tab sync, reset, focus and legacy WebView fallback.");
