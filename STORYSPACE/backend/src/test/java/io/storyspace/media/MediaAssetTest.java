@@ -43,4 +43,37 @@ class MediaAssetTest {
         assertTrue(asset("READY", true, true, start, null)
                 .isPlayableAt(Instant.parse("2026-12-01T00:00:00Z")));
     }
+
+    @Test
+    void providerIngestResultPromotesOnlyRightsVerifiedAssets() {
+        Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        Instant now = Instant.parse("2026-06-01T00:00:00Z");
+        MediaAsset rightsPending = asset("INGEST_PENDING", false, false, start, null);
+        rightsPending.applyIngestResult("private/hls/verified/master.m3u8",
+                "application/vnd.apple.mpegurl");
+        assertTrue(rightsPending.isIngestVerified());
+        assertEquals("INGEST_PENDING", rightsPending.getStatus());
+        assertFalse(rightsPending.isPlayableAt(now));
+
+        MediaAsset rightsApproved = asset("INGEST_PENDING", true, false, start, null);
+        rightsApproved.applyIngestResult("private/hls/verified/master.m3u8",
+                "application/vnd.apple.mpegurl");
+        assertEquals("READY", rightsApproved.getStatus());
+        assertTrue(rightsApproved.isPlayableAt(now));
+    }
+
+    @Test
+    void replacementUploadResetsIngestVerificationAndRevocationBlocksPlayback() {
+        Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        Instant now = Instant.parse("2026-06-01T00:00:00Z");
+        MediaAsset ready = asset("READY", true, true, start, null);
+        assertTrue(ready.isPlayableAt(now));
+        ready.markIngestPending();
+        assertFalse(ready.isIngestVerified());
+        assertEquals("INGEST_PENDING", ready.getStatus());
+        assertFalse(ready.isPlayableAt(now));
+        ready.markRevoked();
+        assertEquals("REVOKED", ready.getStatus());
+        assertFalse(ready.isPlayableAt(now));
+    }
 }
