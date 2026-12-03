@@ -1,7 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const Core=require("./display-preferences-core.js");
-class MemoryStorage{
+class ControllerMemoryStorage{
   constructor(seed={}){this.values=new Map(Object.entries(seed));}
   getItem(key){return this.values.has(key)?this.values.get(key):null;}
   setItem(key,value){this.values.set(key,String(value));}
@@ -82,7 +81,7 @@ function makeEnvironment(native=true){
  doc.profileMenu=menu;menu.children=[doc.elements.displaySettingsOpen];
  const mobile=new FakeElement("mobileProfile",doc);doc.mobileButtons=[mobile];
  const progress=doc.elements.ssScrollProgress;progress.span=new FakeElement("progressFill",doc);
- const storage=new MemoryStorage(),windowListeners={},mediaListeners={};
+ const storage=new ControllerMemoryStorage(),windowListeners={},mediaListeners={};
  const media={matches:false,addEventListener:(name,fn)=>{mediaListeners[name]=fn},addListener:fn=>{mediaListeners.change=fn}};
  const win={
   localStorage:storage,StoryspaceDisplayPreferencesCore:Core,innerHeight:700,scrollY:0,
