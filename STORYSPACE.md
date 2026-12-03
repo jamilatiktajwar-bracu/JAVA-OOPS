@@ -32,3 +32,8 @@ Genre, mood, language preferences, community score, featured/original status, re
 
 ## Still needed before production
 Licensed media contracts, real media ingest/transcoding/CDN delivery, DRM, production database migrations, verified email, password recovery, token revocation/rotation, rate limits, security review, privacy/terms, consent and retention controls, actual billing-provider integration, refund/cancellation rules, audit trails, moderation, backups, monitoring, accessibility testing, and brand/IP clearance.
+
+
+## Dynamic web + app backend
+
+StorySpace now has a shared Spring Boot/PostgreSQL backend foundation and a production Docker build that includes the full web client. The Render Blueprint serves the website at the service root and the JSON API under /api from one HTTPS origin. GitHub Pages and native builds connect to that same backend with the Actions variable STORYSPACE_API_ROOT. Cloud persistence is available only after the Render Blueprint is approved and deployed; until then the app keeps its local/offline browsing mode and reports that cloud sync is not configured.
