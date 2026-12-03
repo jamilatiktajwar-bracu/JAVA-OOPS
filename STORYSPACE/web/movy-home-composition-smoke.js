@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=__dirname;
-const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"app.js"),"utf8"),js=fs.readFileSync(path.join(root,"movy-home-composition.js"),"utf8"),css=fs.readFileSync(path.join(root,"movy-full-experience.css"),"utf8"),streaming=fs.readFileSync(path.join(root,"streaming-home-experience.js"),"utf8");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),app=fs.readFileSync(path.join(root,"app.js"),"utf8"),js=fs.readFileSync(path.join(root,"movy-home-composition.js"),"utf8"),complete=fs.readFileSync(path.join(root,"movy-complete-experience.js"),"utf8"),css=fs.readFileSync(path.join(root,"movy-full-experience.css"),"utf8"),streaming=fs.readFileSync(path.join(root,"streaming-home-experience.js"),"utf8");
 for(const id of ["hero","continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","topRatedSection","quality4kSection","platformCollectionsSection","popularFilmsSection","popularSeriesSection","ssPopularGenres","demoCinemaSection"])assert.ok(html.includes('id="'+id+'"'),"homepage needs "+id);
 assert.match(app,/saved:\(\)=>movies\.filter\(m=>state\.list\.has\(m\.id\)/,"home composition needs the real saved catalogue");
 assert.match(app,/renderRow\("watchlistRow",watchlist\)/,"watchlist must use the existing catalogue card renderer");
@@ -36,6 +36,6 @@ console.log("StorySpace streaming shelf performance checks passed: coalesced upd
 
 assert.match(js,/const ORDER=\["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","quality4kSection","topRatedSection","platformCollectionsSection","ssPopularGenres","popularFilmsSection","popularSeriesSection"\]/,"homepage must follow the complete Movy-style discovery sequence");
 assert.doesNotMatch(js,/const ORDER=\[[^\]]*"demoCinemaSection"/,"demo playback lab stays out of the streaming homepage rails");
-assert.match(js,/upcomingSection:"Current & upcoming TV shows"/,"upcoming rail must clearly identify TV shows");
+assert.match(complete,/upcomingSection:"Current & upcoming TV shows"/,"upcoming rail must clearly identify TV shows");
 assert.match(html,/movy-homepage-parity\.css/,"full homepage parity stylesheet must be linked");
 console.log("StorySpace full homepage sequence checks passed: hero, ranked shelf, TV updates, trending, fresh, originals, 4K, top rated, platform collections and genres.");
