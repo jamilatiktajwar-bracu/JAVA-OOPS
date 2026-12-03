@@ -510,7 +510,7 @@ function renderActiveBrowseFilters(){
   const clear=document.createElement("button");clear.type="button";clear.className="active-filter-clear";clear.dataset.browseClear="all";clear.textContent="Clear all";host.append(clear);
 }
 
-function normalizeSearchText(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}+]+/gu," ").trim()}
+function normalizeSearchText(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/(\p{Script=Latin})\p{M}+/gu,"$1").replace(/[^\p{L}\p{M}\p{N}+]+/gu," ").trim()}
 function searchDistance(a,b,limit=2){
   if(Math.abs(a.length-b.length)>limit)return limit+1;
   let previous=Array.from({length:b.length+1},(_,i)=>i);
