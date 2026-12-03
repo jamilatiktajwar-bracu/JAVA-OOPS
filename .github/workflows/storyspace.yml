@@ -96,6 +96,11 @@ jobs:
           node --check STORYSPACE/web/player-speed-presets.js
           node --check STORYSPACE/web/search-suggestions.js
           node --check STORYSPACE/web/search-suggestions-smoke.js
+          node --check STORYSPACE/web/player-modal-focus.js
+          node --check STORYSPACE/web/player-modal-focus-smoke.js
+          node STORYSPACE/web/player-modal-focus-smoke.js
+          node --check STORYSPACE/web/interaction-paths-smoke.js
+          node STORYSPACE/web/interaction-paths-smoke.js
           node --check STORYSPACE/web/recommendation-explainer.js
           node --check STORYSPACE/web/recommendation-explainer-smoke.js
           node --check STORYSPACE/web/player-speed-presets-smoke.js
