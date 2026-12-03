@@ -34,7 +34,7 @@ public class PaymentTransaction {
         if (!"PENDING".equals(status)) throw new IllegalStateException("Payment is not pending.");
         status="PAID";paidAt=at;updatedAt=Instant.now();return true;
     }
-    public UUID getId(){return id;} public Account getAccount(){return account;}
+    public boolean markFailed(Instant at){if("FAILED".equals(status))return false;if(!"PENDING".equals(status))throw new IllegalStateException("Only pending payments can fail.");status="FAILED";updatedAt=at;return true;}\n    public boolean markRefunded(Instant at){if("REFUNDED".equals(status))return false;if(!"PAID".equals(status))throw new IllegalStateException("Only paid payments can be refunded.");status="REFUNDED";updatedAt=at;return true;}\n    public UUID getId(){return id;} public Account getAccount(){return account;}
     public String getPlanKey(){return planKey;} public String getStatus(){return status;}
     public String getMerchantReference(){return merchantReference;} public long getAmountMinor(){return amountMinor;}
     public String getCurrency(){return currency;} public String getProviderKey(){return providerKey;}
