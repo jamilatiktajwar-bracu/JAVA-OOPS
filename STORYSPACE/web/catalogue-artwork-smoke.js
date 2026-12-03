@@ -8,7 +8,7 @@ const render=vm.runInNewContext(app.slice(start,end)+";catalogueArtwork",{encode
 const poster=render({title:"The Glass Meridian",genre:"Mystery"},false);
 const backdrop=render({title:"The Glass Meridian",genre:"Mystery"},true);
 assert.ok(poster.startsWith("data:image/svg+xml;charset=utf-8,"),"poster artwork must be local SVG data");
-assert.ok(decodeURIComponent(poster.split(",")[1]).includes("THE GLASS MERIDIAN"),"poster must include its title");
+assert.ok(decodeURIComponent(poster.split(",")[1]).replace(/<[^>]+>/g,"").includes("THE GLASS MERIDIAN"),"poster must include its title");
 assert.match(decodeURIComponent(poster.split(",")[1]),/width="600" height="900"/,"poster artwork must use portrait proportions");
 assert.match(decodeURIComponent(backdrop.split(",")[1]),/width="1600" height="900"/,"hero artwork must use cinematic landscape proportions");
 assert.notEqual(render({title:"Blackwater Signal",genre:"Horror"}),poster,"different titles must have distinct artwork");
