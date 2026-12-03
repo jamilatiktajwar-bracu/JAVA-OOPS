@@ -611,8 +611,9 @@ window.addEventListener("scroll",()=> $("topbar").classList.toggle("scrolled",wi
 // Initial render is performed after personalization state initializes.
 // ─────────── Personal discovery engine + optional API integration ───────────
 const configuredApiRoot=String(window.STORYSPACE_API_ROOT||document.querySelector('meta[name="storyspace-api-root"]')?.content||"").trim();
-const nativeApiMisconfigured=window.StoryspaceNative?.native===true&&(!configuredApiRoot||!/^https:\/\//i.test(configuredApiRoot));
-const API_ROOT=configuredApiRoot||(location.hostname==="localhost"||location.hostname==="127.0.0.1"?"http://localhost:8080/api":"/api");
+const apiConfiguration=window.StoryspaceApiRuntime?.resolve({configured:configuredApiRoot,hostname:location.hostname,protocol:location.protocol,origin:location.origin,native:window.StoryspaceNative?.native===true})||{root:configuredApiRoot||(location.hostname==="localhost"||location.hostname==="127.0.0.1"?"http://localhost:8080/api":location.hostname.endsWith(".github.io")?null:"/api"),configured:!!(configuredApiRoot||location.hostname==="localhost"||location.hostname==="127.0.0.1"||!location.hostname.endsWith(".github.io")),reason:""};
+const API_ROOT=apiConfiguration.root;
+const nativeApiMisconfigured=window.StoryspaceNative?.native===true&&!apiConfiguration.configured;
 const prefDefaults={genres:[],moods:[],languages:["English"],balance:"balanced"};
 const readJson=(key,fallback)=>{try{return JSON.parse(storage.get(key))??fallback}catch{return fallback}};
 function normalizePreferences(raw){
@@ -651,6 +652,8 @@ function normalizeActivityLog(raw,legacyHistory=[]){
     }).sort((a,b)=>b.at-a.at).slice(0,1000);
 }
 const personalized={preferences:normalizePreferences(readJson("storyspace.preferences",prefDefaults)),token:storage.get("storyspace.token")||"",account:readJson("storyspace.account",null),history:normalizeHistory(readJson("storyspace.history",[])),activityLog:normalizeActivityLog(readJson("storyspace.activityLog",null),readJson("storyspace.history",[])),serverLibrary:[],serverAvailable:false,apiTitles:[],heroCycle:0};
+function publishBackendStatus(available,message){personalized.serverAvailable=available===true;document.dispatchEvent(new CustomEvent("storyspace:backend-status",{detail:{configured:!!apiConfiguration.configured,available:available===true,message:String(message||"")}}));}
+if(!apiConfiguration.configured)publishBackendStatus(false,apiConfiguration.reason||"StorySpace API is not configured.");
 /* Local profiles isolate device-side state (not server identities). */
 const PROFILE_STORE="storyspace.localProfiles",PROFILE_ACTIVE="storyspace.activeProfile";
 const SCREEN_TIME_LIMITS=[0,30,45,60,90,120,180];
@@ -978,12 +981,14 @@ function resetPreferences(){personalized.preferences={...prefDefaults,genres:[],
 function savePreferences(){savePrefs();refreshProfileWelcome();document.dispatchEvent(new CustomEvent("storyspace:interest-updated",{detail:{preferences:personalized.preferences}}));closePreferences();renderHome();setHero(chooseHero());if(personalized.account&&personalized.token){api("/profile/preferences",{method:"PUT",body:{displayName:personalized.account.displayName,genres:personalized.preferences.genres,moods:personalized.preferences.moods,languages:personalized.preferences.languages}}).catch(e=>showToast("Saved locally · sync unavailable"));}showToast("Your discovery feed has been tuned");}
 async function api(path,options={}){
   if(nativeApiMisconfigured)throw new Error("Sign-in is not enabled in this app build yet. Configure the Storyspace HTTPS API endpoint and rebuild the app.");
+  if(!API_ROOT){const error=new Error(apiConfiguration.reason||"The StorySpace API is not configured for this website.");publishBackendStatus(false,error.message);throw error;}
   const controller=typeof AbortController==="function"?new AbortController():null;
   let timeout=0;
   const headers={"Content-Type":"application/json",...(personalized.token?{Authorization:"Bearer "+personalized.token}:{})};
   try{
     const request=fetch(API_ROOT+path,{...options,headers,...(options.body?{body:JSON.stringify(options.body)}:{}),...(controller?{signal:controller.signal}:{})});
     const res=controller?await new Promise((resolve,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(new Error("Request timed out. Check your connection and try again."))},15000);request.then(resolve,reject)}):await Promise.race([request,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("Request timed out. Check your connection and try again.")),15000)})]);
+    publishBackendStatus(true,"StorySpace cloud service connected.");
     if(res.status===204)return null;
     const raw=await res.text();let data=null;
     if(raw){try{data=JSON.parse(raw)}catch{data=raw}}
@@ -993,13 +998,15 @@ async function api(path,options={}){
     }
     return data;
   }catch(error){
-    if(error.name==="AbortError")throw new Error("Request timed out. Check your connection and try again.");
-    if(error instanceof TypeError)throw new Error("Unable to reach the Storyspace API. Check your connection or API server.");
+    if(error.name==="AbortError"){publishBackendStatus(false,"StorySpace API request timed out.");throw new Error("Request timed out. Check your connection and try again.");}
+    if(error instanceof TypeError){publishBackendStatus(false,"Unable to reach the StorySpace API. Check the service URL or server.");throw new Error("Unable to reach the Storyspace API. Check your connection or API server.");}
+    if(Number(error.status)>=500)publishBackendStatus(false,error.message);
     throw error;
   }finally{if(timeout)clearTimeout(timeout)}
 }
+window.StoryspaceBackendBridge=Object.freeze({configured:()=>!!apiConfiguration.configured,root:()=>API_ROOT,check:async()=>{await api("/health");return true;}});
 function apiTitle(t){return applyResumePoint({id:t.id,title:t.name,description:t.synopsis,genre:(Array.isArray(t.genres)?t.genres:[t.genres]).filter(Boolean).join(", "),genres:Array.isArray(t.genres)?t.genres:[t.genres].filter(Boolean),moods:(Array.isArray(t.moods)?t.moods:[t.moods]).filter(Boolean).join(", "),language:t.language,year:t.releaseYear,rating:t.ageRating,format:t.format,score:t.score,poster:t.posterUrl,backdrop:t.backdropUrl,original:t.original,featured:t.featured,type:String(t.format||"").toLowerCase()==="series"?"series":"movie",progress:0,apiId:t.id,serverSlug:t.slug})}
-async function loadServerCatalog(){try{const data=await api("/catalog");if(Array.isArray(data)&&data.length){personalized.serverAvailable=true;const mapped=data.map(apiTitle);personalized.apiTitles=mapped;const existing=new Map(movies.map(m=>[String(m.title||m.name||"").trim().toLocaleLowerCase(),m]));mapped.forEach(serverTitle=>{const key=String(serverTitle.title||"").trim().toLocaleLowerCase(),local=existing.get(key);if(local){const localId=local.id,localProgress=local.progress;Object.assign(local,serverTitle,{id:localId,apiId:serverTitle.apiId,poster:serverTitle.poster||local.poster,backdrop:serverTitle.backdrop||local.backdrop,progress:Math.max(Number(localProgress)||0,Number(serverTitle.progress)||0),demo:false});}else{movies.push(serverTitle);existing.set(key,serverTitle)}});document.dispatchEvent(new CustomEvent("storyspace:catalog-updated"));}}catch{personalized.serverAvailable=false}}
+async function loadServerCatalog(){try{const data=await api("/catalog");if(Array.isArray(data)){personalized.serverAvailable=true;const mapped=data.map(apiTitle);personalized.apiTitles=mapped;const existing=new Map(movies.map(m=>[String(m.title||m.name||"").trim().toLocaleLowerCase(),m]));mapped.forEach(serverTitle=>{const key=String(serverTitle.title||"").trim().toLocaleLowerCase(),local=existing.get(key);if(local){const localId=local.id,localProgress=local.progress;Object.assign(local,serverTitle,{id:localId,apiId:serverTitle.apiId,poster:serverTitle.poster||local.poster,backdrop:serverTitle.backdrop||local.backdrop,progress:Math.max(Number(localProgress)||0,Number(serverTitle.progress)||0),demo:false});}else{movies.push(serverTitle);existing.set(key,serverTitle)}});document.dispatchEvent(new CustomEvent("storyspace:catalog-updated"));}}catch{personalized.serverAvailable=false}}
 const LIBRARY_OPS_PREFIX="storyspace.libraryOps.v1:";
 function libraryOpsKey(){return LIBRARY_OPS_PREFIX+String(personalized.account?.email||"guest").trim().toLowerCase()}
 function readLibraryOps(){try{const raw=JSON.parse(storage.get(libraryOpsKey())||"{}");return raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{}}catch{return {}}}
