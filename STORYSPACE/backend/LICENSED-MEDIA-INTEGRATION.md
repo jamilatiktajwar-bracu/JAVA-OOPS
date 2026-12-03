@@ -22,7 +22,9 @@ Admin-only endpoints:
 
 - `GET /api/admin/media/assets` — list configured title assets.
 - `GET /api/admin/media/titles/{titleId}` — inspect a title's media record.
-- `PUT /api/admin/media/titles/{titleId}` — create/update media and rights metadata.
+- `PUT /api/admin/media/titles/{titleId}` — create/update private storage references and rights metadata. The request cannot set `ingestVerified` or `READY`.
+- `POST /api/admin/media/titles/{titleId}/upload-session` — ask the ingest provider for a short-lived upload grant for an authorized source file.
+- `POST /api/admin/media/titles/{titleId}/verify-ingest` — ask the provider to confirm completed ingest, manifest, checksum and duration. The server alone updates `ingestVerified` and the derived status.
 - `POST /api/admin/media/titles/{titleId}/revoke` — revoke an asset while retaining its current metadata record.
 
 Example request body (the object keys below are examples only):
@@ -66,7 +68,11 @@ The server then calls `MediaDeliveryProvider.issuePlayback(asset, account, reque
 6. Return a grant with an expiry between five seconds and thirty minutes from issue time.
 7. Record playback authorization/audit events and support immediate revocation.
 
-The current membership/billing flows are also demo-only and do not verify a real payment. A production entitlement/billing integration is still required. The default adapter in `MediaDeliveryConfig` returns an empty result. Until a provider-specific implementation replaces it, the playback API returns `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` even for an asset marked `READY`. This is intentional fail-closed behavior.
+The current membership/billing flows are also demo-only and do not verify a real payment. A production entitlement/billing integration is still required.
+
+The `MediaIngestProvider` interface is a separate provider boundary for private source upload and ingest verification. `POST .../upload-session` returns a single-use, short-lived HTTPS upload grant only when a configured adapter issues one. The browser uploads the selected source file directly to that grant with credentials omitted; the file bytes do not pass through the StorySpace application server. `POST .../verify-ingest` asks the adapter to inspect the resulting private source, transcoding job and adaptive manifest. The adapter must return a verified manifest object key, HLS/DASH content type, SHA-256 checksum and positive duration before the server marks ingest verified.
+
+The default adapter in `MediaIngestConfig` returns empty results and issues no upload URLs. Until a provider-specific implementation replaces it, upload-session requests return `503`, and ingest verification cannot be completed. The default adapter in `MediaDeliveryConfig` also returns an empty result. Until a delivery adapter is installed, playback returns `503 MEDIA_DELIVERY_PROVIDER_UNAVAILABLE` even for an asset with verified rights and ingest metadata. This is intentional fail-closed behavior.
 
 Important playback outcomes:
 
@@ -95,4 +101,4 @@ Media responses use `Cache-Control: no-store`. The web player only switches from
 9. Add ingest/audit history, concurrent stream policy, monitoring, takedown workflow, billing verification and security review.
 10. Test migration V8 on a disposable H2 database and a production-like PostgreSQL database before deployment.
 
-Do not enable production playback by entering a public URL in a catalogue field. Use the media CMS to register private object references, verify rights, complete ingest and connect a provider adapter.
+Do not enable production playback by entering a public URL in a catalogue field or manually checking an ingest-verification box. Use the media CMS to register private object references, verify rights, upload through a provider-issued private grant, complete provider-side ingest verification and connect both ingest and delivery adapters.
