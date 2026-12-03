@@ -89,4 +89,51 @@ class EpisodePlaybackAuthorizationTest {
         assertEquals(HttpStatus.NOT_FOUND,error.getStatusCode());
         verifyNoInteractions(subscriptions,delivery);
     }
+
+    @Test void rejectsUnpublishedParentTitle(){
+        when(((Title)episode.getTitle()).isPublished()).thenReturn(false);
+        ResponseStatusException error=assertThrows(ResponseStatusException.class,
+                ()->controller.playback(episodeId,new MockHttpServletRequest()));
+        assertEquals(HttpStatus.NOT_FOUND,error.getStatusCode());
+        verifyNoInteractions(subscriptions,delivery);
+    }
+
+    @Test void returnsNotFoundForUnknownEpisode(){
+        when(episodes.findById(episodeId)).thenReturn(Optional.empty());
+        ResponseStatusException error=assertThrows(ResponseStatusException.class,
+                ()->controller.playback(episodeId,new MockHttpServletRequest()));
+        assertEquals(HttpStatus.NOT_FOUND,error.getStatusCode());
+        verifyNoInteractions(subscriptions,delivery);
+    }
+
+    @Test void failsClosedWhenEpisodeHasNoMediaAsset(){
+        when(subscriptions.hasPaidAccess(account)).thenReturn(true);
+        when(assets.findByEpisode_Id(episodeId)).thenReturn(Optional.empty());
+        ResponseStatusException error=assertThrows(ResponseStatusException.class,
+                ()->controller.playback(episodeId,new MockHttpServletRequest()));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE,error.getStatusCode());
+        verifyNoInteractions(delivery);
+    }
+
+    @Test void rejectsPlaybackGrantThatExpiresTooSoon(){
+        when(subscriptions.hasPaidAccess(account)).thenReturn(true);
+        when(delivery.issuePlayback(eq(asset),eq(account),any(HttpServletRequest.class)))
+                .thenReturn(Optional.of(new MediaDeliveryProvider.PlaybackGrant(
+                        "https://cdn.example.test/signed/manifest.m3u8",
+                        "application/vnd.apple.mpegurl",Instant.now().plusSeconds(2))));
+        ResponseStatusException error=assertThrows(ResponseStatusException.class,
+                ()->controller.playback(episodeId,new MockHttpServletRequest()));
+        assertEquals(HttpStatus.BAD_GATEWAY,error.getStatusCode());
+    }
+
+    @Test void rejectsUnsupportedManifestContentType(){
+        when(subscriptions.hasPaidAccess(account)).thenReturn(true);
+        when(delivery.issuePlayback(eq(asset),eq(account),any(HttpServletRequest.class)))
+                .thenReturn(Optional.of(new MediaDeliveryProvider.PlaybackGrant(
+                        "https://cdn.example.test/signed/manifest.m3u8",
+                        "video/mp4",Instant.now().plusSeconds(300))));
+        ResponseStatusException error=assertThrows(ResponseStatusException.class,
+                ()->controller.playback(episodeId,new MockHttpServletRequest()));
+        assertEquals(HttpStatus.BAD_GATEWAY,error.getStatusCode());
+    }
 }
