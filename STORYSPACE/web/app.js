@@ -65,9 +65,18 @@ const universeSelection=new Set();let universeSelectMode=false;
 let universeVisibleItems=[];
 const $=id=>document.getElementById(id);
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-function safeAssetUrl(value){try{const u=new URL(String(value||""),location.href);if(u.protocol==="https:"||u.origin===location.origin||(u.protocol==="http:"&&["localhost","127.0.0.1"].includes(u.hostname)))return u.href}catch{}return ""}
-const art=m=>safeAssetUrl(m.poster||m.posterUrl);
-function safeMediaUrl(value){try{const url=new URL(String(value||""),location.href);if(url.protocol==="https:"||url.origin===location.origin)return url.href}catch{}return ""}
+function safeAssetUrl(value){const raw=String(value||"");if(raw.startsWith("data:image/svg+xml"))return raw;try{const u=new URL(raw,location.href);if(u.protocol==="https:"||u.origin===location.origin||(u.protocol==="http:"&&["localhost","127.0.0.1"].includes(u.hostname)))return u.href}catch{}return ""}
+function catalogueArtwork(title,wide=false){
+ const name=String(title?.title||title?.name||"Untitled story"),genre=String(title?.genre||title?.genres||"Drama").split(/[,/|]/)[0].trim().toLowerCase();
+ const palettes={"sci-fi":["#071b36","#176b87","#8af4e5"],"thriller":["#160f2b","#633b80","#f3a6bd"],"mystery":["#101b2a","#315b6b","#d7e7a5"],"drama":["#281b26","#8a4c52","#f1c18b"],"adventure":["#102d2b","#267c69","#e8d28a"],"action":["#29151a","#9b3f36","#ffbd77"],"romance":["#321b35","#9c5277","#ffd0c7"],"horror":["#10151b","#46514b","#d3e3b0"],"fantasy":["#211b3d","#62539b","#c4b5ff"],"family":["#173044","#3d8a9b","#f6d68b"],"crime":["#111b2a","#3b5264","#e0b77e"],"music":["#271a37","#8554a5","#f4b8d2"],"documentary":["#132b27","#3c7560","#d2df9e"]};
+ const p=palettes[genre]||["#111d31","#45637a","#a8e4dc"],w=wide?1600:600,h=900,words=name.toUpperCase().split(/\s+/).slice(0,4),line=wide?78:44,fs=wide?104:54,tx=wide?110:42,ty=wide?620:650;
+ const shapes=wide?'<circle cx="1240" cy="310" r="220" fill="'+p[2]+'" opacity=".17"/><circle cx="1240" cy="310" r="150" fill="none" stroke="'+p[2]+'" stroke-width="2" opacity=".55"/><path d="M850 900 1160 400 1320 640 1450 470 1600 720V900Z" fill="'+p[1]+'" opacity=".58"/>':'<circle cx="430" cy="245" r="150" fill="'+p[2]+'" opacity=".14"/><circle cx="430" cy="245" r="105" fill="none" stroke="'+p[2]+'" stroke-width="2" opacity=".6"/><path d="M0 620 150 470 260 590 390 390 600 650V900H0Z" fill="'+p[1]+'" opacity=".58"/>';
+ const titleText=words.map((word,i)=>'<tspan x="'+tx+'" dy="'+(i?line:0)+'">'+word.replace(/[&<>]/g,"")+'</tspan>').join("");
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#050914" stop-opacity=".05"/><stop offset="1" stop-color="#050914" stop-opacity=".94"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>'+shapes+'<rect width="100%" height="100%" fill="url(#v)"/><path d="M'+tx+' 74h'+(wide?120:72)+'" stroke="'+p[2]+'" stroke-width="5"/><text x="'+tx+'" y="'+ty+'" fill="#fff" font-family="Arial,sans-serif" font-size="'+fs+'" font-weight="800">'+titleText+'</text><text x="'+tx+'" y="'+(ty+words.length*line+20)+'" fill="'+p[2]+'" font-family="Arial,sans-serif" font-size="'+(wide?22:16)+'" font-weight="700" letter-spacing="4">'+genre.toUpperCase()+' / STORYSPACE ORIGINAL</text><text x="'+tx+'" y="'+(h-34)+'" fill="#ffffff99" font-family="Arial,sans-serif" font-size="13" letter-spacing="4">A STORY WORTH FINDING</text></svg>';
+ return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+const art=m=>m.demo?safeAssetUrl(m.poster||m.posterUrl):catalogueArtwork(m,false);
+function safeMediaUrl(value){const raw=String(value||"");if(raw.startsWith("data:image/svg+xml"))return raw;try{const url=new URL(raw,location.href);if(url.protocol==="https:"||url.origin===location.origin)return url.href}catch{}return ""}
 function persistList(){storage.set("storyspace.myUniverse",JSON.stringify([...state.list]));persistLocalProfiles()}
 function showToast(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove("show"),2300)}
 function card(m){const title=String(m.title||m.name||"Untitled story");const c=document.createElement("article");c.className="movie-card";c.tabIndex=0;c.setAttribute("role","group");c.setAttribute("aria-label",`${title} · story card`);
@@ -287,7 +296,7 @@ function setHero(m){
  const title=$("heroTitle"),words=String(m.title||m.name||"Featured story").trim().toUpperCase().split(/\s+/),titleParts=[];
  words.forEach((word,index)=>{if(index)titleParts.push(document.createElement("br"));titleParts.push(document.createTextNode(word))});title.replaceChildren(...titleParts);
  $("heroDescription").textContent=String(m.description||"Discover a new story.");
- const poster=safeMediaUrl(m.poster);$("heroArt").style.backgroundImage=poster ? 'url("'+poster+'")' : "none";
+ const poster=m.demo?safeMediaUrl(m.poster):catalogueArtwork(m,true);$("heroArt").style.backgroundImage=poster ? 'url("'+poster+'")' : "none";
  const meta=$("hero").querySelector(".hero-meta");meta.replaceChildren();
  const addMeta=(value,className)=>{if(value===undefined||value===null||String(value).trim()==="")return;const span=document.createElement("span");if(className)span.className=className;span.textContent=String(value);meta.append(span)};
  addMeta("FEATURED","top10");addMeta(m.year||m.releaseYear);addMeta(m.rating,"maturity");addMeta(m.duration);
@@ -298,7 +307,7 @@ function setHero(m){
 $("heroSurprise")?.addEventListener("click",surpriseHero);
 function openDetails(m){
 state.selected=m;
-const modalPoster=safeMediaUrl(m.poster),modalBackdrop=safeMediaUrl(m.backdrop);
+const modalPoster=m.demo?safeMediaUrl(m.poster):catalogueArtwork(m,false),modalBackdrop=m.demo?safeMediaUrl(m.backdrop):catalogueArtwork(m,true);
 const modalArt=$('modalArt');
 modalArt.style.backgroundImage=modalBackdrop ? 'linear-gradient(90deg,rgba(7,9,14,.08),rgba(7,9,14,.3)),url("'+modalBackdrop+'")' : modalPoster ? 'url("'+modalPoster+'")' : 'none';
 $('modalArtTitle').textContent=String(m.title||m.name||'Untitled story').toUpperCase();
