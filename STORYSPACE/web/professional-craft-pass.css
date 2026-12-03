@@ -1,0 +1,76 @@
+/* StorySpace final craft pass: quiet hierarchy, predictable controls, and refined responsive rhythm. */
+:root{
+  --ss-canvas:#070809;
+  --ss-surface:#111316;
+  --ss-surface-raised:#191c20;
+  --ss-line:rgba(255,255,255,.12);
+  --ss-copy:#f4f5f6;
+  --ss-copy-muted:#a5a9b0;
+  --ss-focus:#a5f5e7;
+}
+html{scroll-behavior:smooth;scrollbar-color:#3c454b #090b0d}
+body{color:var(--ss-copy);text-rendering:optimizeLegibility}
+::selection{background:#a5f5e74a;color:#fff}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ss-focus)!important;outline-offset:3px!important}
+:where(button,a){touch-action:manipulation}
+.topbar{min-height:66px!important}
+.brand{flex-shrink:0}
+.brand-word{font-family:"Space Grotesk",sans-serif!important;font-weight:750!important}
+.top-actions{min-width:0}
+.search-box{transition:width .22s ease,border-color .18s ease,background .18s ease!important}
+.search-box input{min-width:0}
+.profile-menu,.activity-panel{max-height:min(76svh,620px);overflow:auto;overscroll-behavior:contain}
+.profile-menu button,.activity-panel button{min-height:42px}
+#hero{isolation:isolate}
+#hero .hero-content{max-width:780px}
+#hero .hero-title{max-width:12ch;text-wrap:balance}
+#hero .hero-description{max-width:52ch}
+#hero .hero-actions{align-items:center}
+#hero .hero-actions button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.content-area{min-width:0}
+.content-area>.movie-section{min-width:0}
+.section-heading{min-width:0}
+.section-heading h2{font-family:"Space Grotesk",sans-serif!important;font-weight:700!important}
+.see-all{white-space:nowrap}
+.movie-row{overscroll-behavior-inline:contain;scrollbar-width:none}
+.movie-row::-webkit-scrollbar{display:none}
+.movie-card{isolation:isolate;overflow:hidden}
+.movie-card .movie-poster{display:block;width:100%;height:100%;object-fit:cover}
+.movie-card .card-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.movie-card .card-actions{opacity:0;transition:opacity .18s ease}
+.movie-card:focus-within .card-actions,.movie-card:hover .card-actions{opacity:1}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed!important;opacity:.56}
+input,textarea,select{min-width:0;max-width:100%;accent-color:#a5f5e7}
+dialog{color:var(--ss-copy)}
+dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(5px)}
+.toast{max-width:min(440px,calc(100vw - 28px));overflow-wrap:anywhere}
+@media(max-width:760px){
+  html{scroll-padding-top:72px}
+  .topbar{height:60px!important;min-height:60px!important;padding-inline:14px!important}
+  .brand-tag{display:none!important}
+  .top-actions{gap:7px!important}
+  .search-box.open{position:absolute!important;left:12px!important;right:12px!important;top:calc(100% + 8px)!important;width:auto!important;z-index:100!important}
+  #hero .hero-content{width:100%!important;max-width:100%!important}
+  #hero .hero-title{max-width:11ch;font-size:clamp(42px,12vw,68px)!important}
+  #hero .hero-description{max-width:40ch}
+  .content-area{overflow:clip}
+  .movie-row{margin-inline:-2px;padding-inline:2px}
+  .movie-card .card-actions{opacity:1}
+  .movie-card:focus-within,.movie-card:hover{transform:translateY(-2px)!important}
+  .section-heading h2{max-width:72vw}
+  .see-all{min-height:36px}
+  .mobile-bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:380px){
+  .brand-word{font-size:12px!important;letter-spacing:.07em!important}
+  .top-actions{gap:5px!important}
+  #hero .hero-actions button{padding-inline:11px!important}
+}
+@media(hover:none){
+  .movie-card .card-actions{opacity:1}
+  .movie-card:hover{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
