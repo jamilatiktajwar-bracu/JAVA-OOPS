@@ -12,6 +12,7 @@ assert.match(css,/#topSection \.ss-top-rank/,"Top 10 must show prominent ranking
 console.log("StorySpace homepage composition smoke checks passed: featured hero, saved watchlist, Top 10, discovery rails and catalogue-driven genres.");
 
 // Additional parity checks for populated rails and working discovery actions.
+assert.match(app,/const homeSections=\[[^\]]*"ssPopularGenres"/,"Popular Genres must be scoped to the home view and hidden on other views");
 assert.match(app,/const setShelf=\(sectionId,rowId,items\)/,"catalogue-driven shelf helper must exist");
 assert.match(app,/rankRow\("topRow",ordered\.filter\(kidsSafe\)\.slice\(0,10\)\)/,"Top 10 must be ranked and limited to ten eligible titles");
 assert.match(app,/catalogueArtwork\(m,true\)/,"catalogue-backed featured hero must use wide artwork");
