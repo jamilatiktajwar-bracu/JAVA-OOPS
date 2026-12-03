@@ -102,6 +102,10 @@ public class MediaAccessController {
             return unavailable(titleId, "MEDIA_RIGHTS_OUTSIDE_WINDOW",
                     "The media license is not active at the current time.");
         }
+        if (!asset.isPlayableAt(now)) {
+            return unavailable(titleId, "MEDIA_ASSET_INCOMPLETE",
+                    "The private storage asset or manifest reference is incomplete.");
+        }
 
         var grant = delivery.issuePlayback(asset, account, request);
         if (grant.isEmpty()) {
