@@ -1,0 +1,36 @@
+/* Clean Movy-style homepage: keep the homepage focused on discovery and catalogue rails. */
+body:has(.nav-link[data-view="home"].active) .first-run-guide,
+body:has(.nav-link[data-view="home"].active) .welcome-line,
+body:has(.nav-link[data-view="home"].active) #kidsWelcome,
+body:has(.nav-link[data-view="home"].active) #kidsSection,
+body:has(.nav-link[data-view="home"].active) #watchLaterOpen,
+body:has(.nav-link[data-view="home"].active) #storyspaceWatchLater,
+body:has(.nav-link[data-view="home"].active) #watchPartyHub,
+body:has(.nav-link[data-view="home"].active) #watchPartyHubPanel,
+body:has(.nav-link[data-view="home"].active) #resumeHub,
+body:has(.nav-link[data-view="home"].active) #moodSection,
+body:has(.nav-link[data-view="home"].active) #discoveryTastePanel,
+body:has(.nav-link[data-view="home"].active) #viewingInsights,
+body:has(.nav-link[data-view="home"].active) #storyJournalHub,
+body:has(.nav-link[data-view="home"].active) #collectionsSection,
+body:has(.nav-link[data-view="home"].active) #smartCollectionSuggestions,
+body:has(.nav-link[data-view="home"].active) #collectionInsights,
+body:has(.nav-link[data-view="home"].active) #demoCinemaSection,
+body:has(.nav-link[data-view="home"].active) #continueSection,
+body:has(.nav-link[data-view="home"].active) #watchlistSection,
+body:has(.nav-link[data-view="home"].active) #originalsSection,
+body:has(.nav-link[data-view="home"].active) #mylistSection,
+body:has(.nav-link[data-view="home"].active) #ssCommunityFollowingShelf,
+body:has(.nav-link[data-view="home"].active) #ssCommunityTasteMatchPanel {display:none!important}
+body:has(.nav-link[data-view="home"].active) .content-area{padding-top:0!important}
+body:has(.nav-link[data-view="home"].active) #hero{margin-bottom:8px!important}
+body:has(.nav-link[data-view="home"].active) .content-area>.movie-section{margin-block:30px 38px}
+body:has(.nav-link[data-view="home"].active) #topSection{margin-top:12px}
+body:has(.nav-link[data-view="home"].active) #platformCollectionsSection{margin-top:34px}
+body:has(.nav-link[data-view="home"].active) #ssPopularGenres{margin-top:34px}
+body:has(.nav-link[data-view="home"].active) .topbar .main-nav [data-view="mylist"],
+body:has(.nav-link[data-view="home"].active) .topbar #openMediaHub{display:none!important}
+@media(max-width:760px){
+ body:has(.nav-link[data-view="home"].active) .content-area>.movie-section{margin-block:24px 30px}
+ body:has(.nav-link[data-view="home"].active) #hero{border-radius:0!important}
+}
