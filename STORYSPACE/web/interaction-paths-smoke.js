@@ -25,6 +25,7 @@ assert.ok(app.includes("function openDetails(m){\n window.StoryspaceDetailsTabs?
 assert.equal((app.match(/storyspace:player-before-open/g)||[]).length,2,"both title and episode playback paths must save the launch focus");
 assert.equal((app.match(/storyspace:player-opened/g)||[]).length,2,"both playback paths must focus the player after opening");
 assert.ok(app.includes('new CustomEvent("storyspace:player-closed")'),"closing Player must restore focus to the launch control");
+assert.ok(app.includes('function closeDetails(){const modal=$("modalBackdrop");if(!modal||modal.hidden)return;'),"repeated Details close calls must not steal the launch focus during Player open");
 assert.ok(html.includes('<script src="player-modal-focus.js"></script>'),"player focus controller must be loaded once from the app shell");
 assert.ok(sw.includes('"./player-modal-focus.js"')&&sw.includes('storyspace-shell-v320'),"player focus controller must be available from the updated offline shell");
 
