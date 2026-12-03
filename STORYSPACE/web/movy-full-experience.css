@@ -87,3 +87,15 @@ body{background:radial-gradient(ellipse at 50% -18%,#1a2c3d 0,transparent 42%),v
 
 /* Streaming-homepage refinement: ranked cards, cinematic backdrop and touch-first rails. */
 #hero .hero-art{background-position:center 28%;background-size:cover;transform:scale(1.015);transition:background-image .35s ease,transform 8s ease}#hero:hover .hero-art{transform:scale(1.045)}.movie-row{scroll-behavior:smooth;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}.movie-row>.movie-card{scroll-snap-align:start}.ss-ranked-card{overflow:visible!important;margin-left:clamp(4px,1vw,12px)}.ss-ranked-card .ss-top-rank{position:absolute;z-index:4;left:-10px;bottom:-12px;min-width:.7em;color:#080d15;font-size:clamp(78px,10vw,126px);font-weight:950;line-height:.82;letter-spacing:-.11em;-webkit-text-stroke:2px #d5dfeb;text-shadow:0 5px 18px #000;pointer-events:none}.ss-ranked-card .movie-poster{box-shadow:0 12px 28px #0008}.ss-ranked-card:hover .ss-top-rank{color:#d8fff5;-webkit-text-stroke:1px #071018;transform:translateY(-3px)}.ss-popular-genres-list{display:flex;flex-wrap:wrap;gap:10px}.ss-genre-chip{cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}.ss-genre-chip:focus-visible{outline:2px solid #b8fff1;outline-offset:3px}@media(max-width:680px){.ss-ranked-card .ss-top-rank{font-size:clamp(70px,19vw,96px);left:-7px;bottom:-9px;-webkit-text-stroke:1.5px #d5dfeb}.movie-row{scroll-padding-inline:16px}}
+
+
+/* Catalogue-backed title details: clear metadata hierarchy and safe responsive backdrop treatment. */
+#modalArt{background-position:center 34%;background-size:cover}
+#modalArt .modal-art-gradient{background:linear-gradient(90deg,#080c14b8 0%,#080c1450 58%,#080c1410 100%),linear-gradient(0deg,#080c14 0%,transparent 72%)}
+#modalCatalogFacts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.modal-catalog-fact{display:inline-flex;flex-direction:column;gap:3px;min-width:88px;padding:9px 11px;border:1px solid #ffffff18;border-radius:9px;background:#ffffff08}
+.modal-catalog-fact b{color:#f1fbff;font-size:12px;font-weight:750}
+.modal-catalog-fact small{color:#8fa0b4;font-size:8px;font-weight:800;letter-spacing:.12em}
+#modalCatalogFacts:empty{display:none}
+.modal-meta .quality[hidden]{display:none}
+@media(max-width:620px){#modalCatalogFacts{gap:6px}.modal-catalog-fact{min-width:calc(33.333% - 5px);padding:8px}.modal-catalog-fact b{font-size:11px}#modalArt{background-position:58% center}}
