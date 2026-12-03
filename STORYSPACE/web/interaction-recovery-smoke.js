@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const read=name=>fs.readFileSync(path.join(__dirname,name),"utf8");
-const html=read("index.html"),app=read("app.js"),cinematic=read("cinematic.js"),css=read("interaction-recovery.css"),sw=read("sw.js");
+const html=read("index.html"),app=read("app.js"),cinematic=read("cinematic.js"),css=read("interaction-recovery.css"),homeCss=read("personalized-home-shelf.css"),sw=read("sw.js");
 assert.match(html,/id="preferencesBackdrop"[^>]*hidden/,"preferences dialog must start closed");
 for(const id of ["firstRunGuide","firstRunTune","firstRunDismiss"])assert.ok(html.includes('id="'+id+'"'),"first-run guide control missing: "+id);
 assert.match(app,/function openPreferences\(\)[\s\S]*?back\.hidden=false/,"preferences must open only from an explicit user action");
@@ -18,6 +18,10 @@ for(const token of ["touch-action:manipulation","first-run-guide[hidden]","@medi
 assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery CSS must be loaded");
 assert.equal((html.match(/<script src="queue-insights-tools\.js"><\/script>/g)||[]).length,1,"queue insights helper must load exactly once");
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
+assert.ok(html.includes('id="personalSection"')&&html.includes('id="personalHeading"')&&html.includes('id="personalNote"')&&html.includes('id="personalRow"'),"personalized homepage shelf must provide every runtime target");
+assert.ok(app.includes('document.getElementById("personalSection")')&&app.includes('renderRow("personalRow"'),"homepage personalization renderer must have a matching mounted shelf");
+assert.ok(html.includes('href="personalized-home-shelf.css"')&&sw.includes('"./personalized-home-shelf.css"'),"personalized shelf styling must be loaded and available offline");
+assert.ok(homeCss.includes("#personalSection"),"personalized shelf must have dedicated responsive styling");
 assert.ok(html.includes('aria-haspopup="menu" aria-expanded="false"'),"profile trigger must expose menu state");
 assert.ok(html.includes('class="icon-button search-toggle" aria-label="Search" aria-controls="searchBox" aria-expanded="false"'),"search trigger must expose its controlled panel and initial state");
 assert.match(app,/function setSearchOpen\(open,\{focusInput=true,returnFocus=false\}=\{\}\)[\s\S]*?box\.classList\.toggle\("open",isOpen\)[\s\S]*?trigger\.setAttribute\("aria-expanded",String\(isOpen\)\)[\s\S]*?input\.blur\(\)[\s\S]*?if\(returnFocus\)trigger\.focus\(\)/,"search controller must synchronize panel, accessibility and focus state");
