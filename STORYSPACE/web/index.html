@@ -410,6 +410,13 @@
   <p class="admin-cms-status" id="adminCatalogStatus" role="status" aria-live="polite">Catalogue management loads when the administrator console opens.</p>
   <div class="admin-catalog-list" id="adminCatalogList"></div>
 </section>
+<section class="admin-cms-section admin-payment-reconciliation" id="adminPaymentReconciliation" aria-labelledby="adminPaymentReconciliationTitle">
+  <header class="admin-cms-heading"><div><span class="section-kicker">PAYMENT OPERATIONS</span><h3 id="adminPaymentReconciliationTitle">Payment reconciliation</h3><p>Review pending and expired checkout references against your payment provider dashboard. Settlement remains webhook-only.</p></div><button class="secondary-button" type="button" id="adminPaymentRefresh">Refresh queue</button></header>
+  <p class="admin-cms-status" id="adminPaymentStatus" role="status" aria-live="polite">Payment reconciliation loads when the administrator console opens.</p>
+  <div class="admin-payment-summary" id="adminPaymentSummary" aria-live="polite"></div>
+  <div class="admin-payment-list" id="adminPaymentList"><p class="admin-cms-empty">No reconciliation data loaded.</p></div>
+  <p class="admin-payment-safety">Never grant PLUS access from this screen. Confirmed payments are settled only by a signature-verified provider webhook.</p>
+</section>
 <section class="admin-cms-section" id="adminMediaCms" aria-labelledby="adminMediaCmsTitle">
   <header class="admin-cms-heading"><div><span class="section-kicker">MEDIA RIGHTS &amp; INGEST</span><h3 id="adminMediaCmsTitle">Title media assets</h3><p>Register private object-storage keys, rights holder, agreement and territory window. This does not upload or stream media.</p></div></header>
   <form id="adminMediaAssetForm" class="admin-media-form">
