@@ -6,6 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface MediaAssetRepository extends JpaRepository<MediaAsset, UUID> {
-    Optional<MediaAsset> findByTitleId(UUID titleId);
+    Optional<MediaAsset> findByTitle_Id(UUID titleId);
     List<MediaAsset> findAllByOrderByUpdatedAtDesc();
 }
