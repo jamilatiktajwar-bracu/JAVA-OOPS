@@ -352,7 +352,7 @@ if(m.type==="series"&&!m.demo){
     const select=document.createElement("select");select.className="modal-season-select";select.setAttribute("aria-label","Choose season");
     valid.forEach((season,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=season.title;select.append(option)});
     heading.append(title,select);const list=document.createElement("ol");list.className="modal-episode-list";list.setAttribute("aria-live","polite");guide.append(heading,list);
-    const renderEpisodes=()=>{const season=valid[Number(select.value)||0];list.replaceChildren(...season.episodes.map((episode,index)=>{const item=document.createElement("li");item.className="modal-episode-item";const number=document.createElement("span");number.className="modal-episode-number";number.textContent=String(episode.episodeNumber||episode.number||index+1).padStart(2,"0");const copy=document.createElement("div");copy.className="modal-episode-copy";const name=document.createElement("strong");name.textContent=String(episode.title||episode.name);copy.append(name);const description=String(episode.description||episode.synopsis||"").trim();if(description){const summary=document.createElement("p");summary.textContent=description;copy.append(summary)}const meta=document.createElement("small");const details=[episode.duration||episode.runtime,episode.airDate||episode.releaseDate].filter(Boolean);if(details.length){meta.textContent=details.join(" · ");copy.append(meta)}item.append(number,copy);return item}))};
+    const renderEpisodes=()=>{const season=valid[Number(select.value)||0];list.replaceChildren(...season.episodes.map((episode,index)=>{const item=document.createElement("li");item.className="modal-episode-item";const number=document.createElement("span");number.className="modal-episode-number";number.textContent=String(episode.episodeNumber||episode.number||index+1).padStart(2,"0");const copy=document.createElement("div");copy.className="modal-episode-copy";const name=document.createElement("strong");name.textContent=String(episode.title||episode.name);copy.append(name);const description=String(episode.description||episode.synopsis||"").trim();if(description){const summary=document.createElement("p");summary.textContent=description;copy.append(summary)}const meta=document.createElement("small");const details=[episode.duration||episode.runtime,episode.airDate||episode.releaseDate].filter(Boolean);if(details.length){meta.textContent=details.join(" · ");copy.append(meta)}const action=document.createElement("button");action.type="button";action.className="secondary-button modal-episode-play";action.textContent=episode.id||episode.episodeId?"Play episode":"Playback unavailable";action.disabled=!(episode.id||episode.episodeId);action.addEventListener("click",()=>{const all=valid.flatMap(entry=>entry.episodes);playCatalogEpisode(m,episode,all,all.indexOf(episode))});item.append(number,copy,action);return item}))};
     select.addEventListener("change",renderEpisodes);renderEpisodes();detailMain?.append(guide);
   }
 }
@@ -1672,12 +1672,42 @@ playerVideo.addEventListener("ended",()=>{
   recordActivityEvent(title,"complete");storage.set("storyspace.resumePoints",JSON.stringify(resumePoints));persistLocalProfiles();refreshContinueRow();
   $("playerNotice").textContent="Preview finished. Your continue-watching progress has been cleared.";
 });
+let activeEpisodeContext=null;
+async function playCatalogEpisode(title,episode,episodes,index){
+ if(!personalized.token){openAuth("login");showToast("Sign in to verify episode playback access");return}
+ if(!kidsSafe(title)){showToast("This title is hidden by the Kids Mode age guide");return}
+ if(isWithinQuietHours()){notifyQuietHoursLock();return}
+ if(screenTimeLimitReached()){notifyScreenTimeLock();return}
+ const episodeId=String(episode?.id||episode?.episodeId||"").trim();
+ if(!episodeId){showToast("This episode has no published playback record yet");return}
+ const request=++playerLoadId;
+ try{
+  const grant=await api("/episodes/"+encodeURIComponent(episodeId)+"/playback");
+  if(request!==playerLoadId)return;
+  const source=safeMediaUrl(grant?.playbackUrl),type=String(grant?.contentType||"").toLowerCase();
+  if(grant?.status!=="READY"||!source||!["application/vnd.apple.mpegurl","application/x-mpegurl","application/dash+xml"].includes(type))throw new Error(grant?.message||"Episode playback is not ready.");
+  const video=$("previewVideo");
+  if(!video.canPlayType(type))throw new Error(type==="application/dash+xml"?"This browser needs a DASH playback engine; native DASH playback is unavailable.":"This browser cannot play HLS streams natively.");
+  activeBreakSeconds=0;activePlayerTitle=title;activeEpisodeContext={title,episodes,index};
+  window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();lastProgressPersistAt=0;lastProgressSyncAt=0;lastRemoteProgress=Number(title.progress)||0;
+  closeDetails();closePreferences();$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";
+  const number=Number(episode.episodeNumber||episode.number||index+1),season=Number(episode.seasonNumber||episode.season||1);
+  $("playerTitle").textContent=(title.title||title.name||"Series")+" · S"+String(season).padStart(2,"0")+" E"+String(number).padStart(2,"0")+" · "+String(episode.name||episode.title||"Episode");
+  $("playerNotice").textContent="Authorized episode stream. Access and playback rights were verified by StorySpace.";
+  $("playerSourceLabel").textContent="LICENSED EPISODE";$("playerSourceDetail").textContent="Secure episode playback · time-limited stream";$("playerSourceBadge").dataset.source="licensed-episode";
+  video.dataset.demoStream="0";video.pause();video.onerror=null;setPlayerRecovery("");video.src=source;video.load();
+  $("playerEpisodeNavigation").hidden=false;$("playerEpisodePrevious").disabled=index<=0;$("playerEpisodeNext").disabled=index>=episodes.length-1;
+  $("playerEpisodePosition").textContent="Season "+season+" · Episode "+number+" of "+episodes.length;
+  try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start."}
+ }catch(error){if(request===playerLoadId)showToast(error.message||"Episode playback could not be started")}
+}
+function stepPlayerEpisode(offset){const context=activeEpisodeContext;if(!context)return;const next=context.index+offset;if(next<0||next>=context.episodes.length)return;playCatalogEpisode(context.title,context.episodes[next],context.episodes,next)}
 async function openPlayer(m){
   if(isWithinQuietHours()){notifyQuietHoursLock();return}
   if(screenTimeLimitReached()){notifyScreenTimeLock();return}
   activeBreakSeconds=0;
   const request=++playerLoadId;
-  activePlayerTitle=m;window.StoryspacePlayerNext?.setContext(m,movies,next=>playMovie(next));lastProgressPersistAt=0;lastProgressSyncAt=0;lastRemoteProgress=Number(m.progress)||0;
+  activeEpisodeContext=null;$("playerEpisodeNavigation").hidden=true;activePlayerTitle=m;window.StoryspacePlayerNext?.setContext(m,movies,next=>playMovie(next));lastProgressPersistAt=0;lastProgressSyncAt=0;lastRemoteProgress=Number(m.progress)||0;
   closeDetails();$("playerBackdrop").hidden=false;document.body.style.overflow="hidden";
   $("playerTitle").textContent=m.title||m.name||"Preview";
   const sourceBadge=$("playerSourceBadge"),sourceLabel=$("playerSourceLabel"),sourceDetail=$("playerSourceDetail");
@@ -1732,11 +1762,11 @@ async function openPlayer(m){
   video.load();
   try{await video.play()}catch{$("playerNotice").textContent+=" Tap play to start the sample."}
 }
-function closePlayer(){window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();persistPlayerProgress(true);$("playerSeek").disabled=true;$("playerSeek").value="0";$("playerCurrentTime").textContent="0:00";$("playerDuration").textContent="0:00";playerLoadId++;$("playerRestart").disabled=true;["skipBack","skipForward","playerPip"].forEach(id=>{const control=$(id);if(control)control.disabled=true});const v=$("previewVideo");v.pause();v.onerror=null;setPlayerRecovery("");v.removeAttribute("src");v.load();$("playerBackdrop").hidden=true;document.body.style.overflow="";activePlayerTitle=null}
+function closePlayer(){activeEpisodeContext=null;$('playerEpisodeNavigation').hidden=true;window.StoryspacePlayerNext?.reset();stopScreenTimeTicker();persistPlayerProgress(true);$("playerSeek").disabled=true;$("playerSeek").value="0";$("playerCurrentTime").textContent="0:00";$("playerDuration").textContent="0:00";playerLoadId++;$("playerRestart").disabled=true;["skipBack","skipForward","playerPip"].forEach(id=>{const control=$(id);if(control)control.disabled=true});const v=$("previewVideo");v.pause();v.onerror=null;setPlayerRecovery("");v.removeAttribute("src");v.load();$("playerBackdrop").hidden=true;document.body.style.overflow="";activePlayerTitle=null}
 function playMovie(m){if(!kidsSafe(m)){showToast("This title is hidden by the Kids Mode age guide");return}recordInterest(m,"play");closeDetails();closePreferences();openPlayer(m)}
 $("subscriptionAction").onclick=()=>{setProfileMenuOpen(false);openMembership()};$("subscriptionClose").onclick=closeMembership;$("subscriptionBackdrop").onclick=e=>{if(e.target===$("subscriptionBackdrop"))closeMembership()};$("cancelSubscription").onclick=cancelMembership;
 $("adminAction").onclick=()=>{setProfileMenuOpen(false);openAdmin()};$("adminClose").onclick=closeAdmin;$("adminBackdrop").onclick=e=>{if(e.target===$("adminBackdrop"))closeAdmin()};
-$("playerClose").onclick=closePlayer;$("playerBackdrop").onclick=e=>{if(e.target===$("playerBackdrop"))closePlayer()};
+$("playerClose").onclick=closePlayer;$("playerEpisodePrevious").onclick=()=>stepPlayerEpisode(-1);$("playerEpisodeNext").onclick=()=>stepPlayerEpisode(1);$("playerBackdrop").onclick=e=>{if(e.target===$("playerBackdrop"))closePlayer()};
 $("skipBack").onclick=()=>{if(playerVideo.readyState>=1)playerVideo.currentTime=Math.max(0,playerVideo.currentTime-10)};
 $("skipForward").onclick=()=>{if(playerVideo.readyState>=1)playerVideo.currentTime=Math.min(playerVideo.duration||Infinity,playerVideo.currentTime+10)};
 $("playerSpeed").onchange=()=>{playerVideo.playbackRate=Number($("playerSpeed").value)||1};
