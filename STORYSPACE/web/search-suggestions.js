@@ -20,7 +20,7 @@
   input.setAttribute("aria-controls", "searchHistoryPanel searchSuggestions");
   input.setAttribute("aria-haspopup", "listbox");
   let matches = [], activeIndex = -1, suppressNextInput = false;
-  const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9+]+/g, " ").trim();
+  const normalize = value => String(value || "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
   function catalog() {
     try { const value = window.StoryspaceQueueBridge?.catalog?.(); return Array.isArray(value) ? value : []; }
     catch { return []; }
@@ -134,5 +134,5 @@
   });
   document.addEventListener("click", event => { if (!searchBox.contains(event.target)) hide(); });
   document.addEventListener("storyspace:catalog-updated", () => { if (!listbox.hidden) render(); });
-  window.StoryspaceSearchSuggestions = Object.freeze({ refresh: render, close: hide, isOpen: () => !listbox.hidden });
+  window.StoryspaceSearchSuggestions = Object.freeze({ refresh: render, close: hide, isOpen: () => !listbox.hidden, normalize });
 })();
