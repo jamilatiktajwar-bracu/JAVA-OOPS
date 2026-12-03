@@ -343,8 +343,7 @@ if(castNames.length||directorNames.length||writerNames.length){
  addCredit("Starring",castNames);addCredit("Director / creator",directorNames);addCredit("Written by",writerNames);
  const genreLine=$("modalGenres")?.closest(".cast-line");genreLine?.insertAdjacentElement("afterend",panel);
 }
-const modalArt=$("modalArt");if(modalArt&&m.backdrop)modalArt.style.backgroundImage="linear-gradient(90deg,rgba(7,9,14,.08),rgba(7,9,14,.3)),url('"+String(m.backdrop).replace(/['\\
-\r]/g,"")+"')";const progress=Math.max(0,Math.min(100,Number(m.progress)||0)),resume=$("modalResumeProgress"),resumeLabel=$("modalResumeLabel"),resumeFill=$("modalResumeFill");resume.hidden=progress<=0;resumeLabel.hidden=progress<=0;resumeFill.style.width=progress+"%";resumeLabel.textContent=progress>0?progress+"% watched · Continue where you left off":"";$("modalPlay").textContent=progress>0?"▶ Continue preview":"▶ Enter story";$("modalPlay").onclick=()=>playMovie(m);const signals=$("modalSignals"),saveButton=$("modalSave");const syncSignals=()=>{const labels=[];if(m.original)labels.push("Storyspace premiere");if(state.list.has(m.id))labels.push("In My Universe");if(progress>0)labels.push(progress+"% watched");signals.replaceChildren();labels.forEach(label=>{const chip=document.createElement("span");chip.className="modal-signal";chip.textContent=label;signals.append(chip)})};const syncSave=()=>{const saved=state.list.has(m.id);saveButton.textContent=saved?"✓ In My Universe":"＋ My Universe";saveButton.setAttribute("aria-pressed",String(saved))};syncSignals();syncSave();saveButton.onclick=()=>{toggleList(m);syncSave();syncSignals()};const targetGenres=titleTokens(m.genre||m.genres);const similar=movies.filter(x=>x.id!==m.id).map(movie=>({movie,overlap:titleTokens(movie.genre||movie.genres).filter(g=>targetGenres.includes(g)).length})).sort((a,b)=>b.overlap-a.overlap||Number(b.movie.score||0)-Number(a.movie.score||0)).slice(0,6).map(x=>x.movie);renderRow("similarStoriesRow",similar);$("modalBackdrop").hidden=false;window.StoryspaceDetailsTabs?.reset();document.body.style.overflow="hidden";$("modalClose").focus()}
+const modalArt=$("modalArt");if(modalArt&&m.backdrop)modalArt.style.backgroundImage="linear-gradient(90deg,rgba(7,9,14,.08),rgba(7,9,14,.3)),url('"+String(m.backdrop).replace(/['\\\n\r]/g,"")+"')";const progress=Math.max(0,Math.min(100,Number(m.progress)||0)),resume=$("modalResumeProgress"),resumeLabel=$("modalResumeLabel"),resumeFill=$("modalResumeFill");resume.hidden=progress<=0;resumeLabel.hidden=progress<=0;resumeFill.style.width=progress+"%";resumeLabel.textContent=progress>0?progress+"% watched · Continue where you left off":"";$("modalPlay").textContent=progress>0?"▶ Continue preview":"▶ Enter story";$("modalPlay").onclick=()=>playMovie(m);const signals=$("modalSignals"),saveButton=$("modalSave");const syncSignals=()=>{const labels=[];if(m.original)labels.push("Storyspace premiere");if(state.list.has(m.id))labels.push("In My Universe");if(progress>0)labels.push(progress+"% watched");signals.replaceChildren();labels.forEach(label=>{const chip=document.createElement("span");chip.className="modal-signal";chip.textContent=label;signals.append(chip)})};const syncSave=()=>{const saved=state.list.has(m.id);saveButton.textContent=saved?"✓ In My Universe":"＋ My Universe";saveButton.setAttribute("aria-pressed",String(saved))};syncSignals();syncSave();saveButton.onclick=()=>{toggleList(m);syncSave();syncSignals()};const targetGenres=titleTokens(m.genre||m.genres);const similar=movies.filter(x=>x.id!==m.id).map(movie=>({movie,overlap:titleTokens(movie.genre||movie.genres).filter(g=>targetGenres.includes(g)).length})).sort((a,b)=>b.overlap-a.overlap||Number(b.movie.score||0)-Number(a.movie.score||0)).slice(0,6).map(x=>x.movie);renderRow("similarStoriesRow",similar);$("modalBackdrop").hidden=false;window.StoryspaceDetailsTabs?.reset();document.body.style.overflow="hidden";$("modalClose").focus()}
 window.StoryspaceQueueBridge={catalog:()=>movies,selected:()=>state.selected,openDetails,play:openPlayer,canOpen:kidsSafe};
 window.StoryspaceRecommendationBridge=Object.freeze({selected:()=>state.selected,explain:explainRecommendation,rank:scoreRecommendation});
 function explainRecommendation(m=state.selected){
@@ -967,9 +966,7 @@ async function savePersonalFeedback(title,changes={}){
   rating=next;
  }
  const note=Object.prototype.hasOwnProperty.call(changes,"note")
-  ?String(changes.note??"").replace(/\r
-?/g,"
-").slice(0,800)
+  ?String(changes.note??"").replace(/\r\n?/g,"\n").slice(0,800)
   :current.note;
  if(rating===null&&!note){delete personalFeedback[key];persistLocalProfiles();document.dispatchEvent(new CustomEvent("storyspace:personal-feedback-updated"));return{rating:null,note:"",synced:false,needsLibrary:false,pending:false,cleared:true};}
  const ratingChanged=rating!==current.rating;
@@ -1228,8 +1225,8 @@ async function renderMembership(){
    const period=document.createElement("small");period.textContent=" / "+plan.period;price.append(period);
    const features=document.createElement("ul");plan.features.forEach(feature=>{const li=document.createElement("li");li.textContent=feature;features.append(li)});
    const button=document.createElement("button");button.type="button";button.className="primary-button";
-   button.textContent=plan.id===current.plan?(plan.id==="PLUS"?"Renew PLUS":"Current plan"):plan.id==="PLUS"?"Continue to secure checkout":"Choose "+plan.name;
-   button.disabled=plan.id===current.plan&&plan.id!=="PLUS";
+   button.textContent=plan.id===current.plan&&!current.cancelAtPeriodEnd?"Current plan":plan.id==="PLUS"?"Continue to secure checkout":"Choose "+plan.name;
+   button.disabled=plan.id===current.plan&&!current.cancelAtPeriodEnd;
    button.addEventListener("click",async()=>{
     button.disabled=true;
     try{
