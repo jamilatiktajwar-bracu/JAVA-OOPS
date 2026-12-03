@@ -7,7 +7,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import java.util.List;\nimport java.util.Arrays;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -37,11 +38,19 @@ public class AdminController {
             boolean original
     ) {}
 
-    public record PublicationRequest(boolean published) {}\n\n    public record AdminTitleDto(UUID id, String slug, String name, String synopsis, List<String> genres, List<String> moods, String language, int releaseYear, String ageRating, String format, double score, String posterUrl, String backdropUrl, boolean featured, boolean original, boolean published) {}
+    public record PublicationRequest(boolean published) {}
+
+    public record AdminTitleDto(
+            UUID id, String slug, String name, String synopsis,
+            List<String> genres, List<String> moods, String language,
+            int releaseYear, String ageRating, String format, double score,
+            String posterUrl, String backdropUrl, boolean featured,
+            boolean original, boolean published
+    ) {}
 
     @GetMapping
-    public List<Title> all() {
-        return titles.findAllByOrderByNameAsc();
+    public List<AdminTitleDto> all() {
+        return titles.findAllByOrderByNameAsc().stream().map(this::dto).toList();
     }
 
     @PostMapping
@@ -49,11 +58,12 @@ public class AdminController {
         if (titles.existsBySlug(request.slug().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Slug is already in use.");
         }
-        return titles.save(new Title(request.slug().trim(), request.name().trim(),
+        Title created = new Title(request.slug().trim(), request.name().trim(),
                 request.synopsis().trim(), request.genres().trim(), request.moods().trim(),
                 request.language().trim(), request.releaseYear(), request.ageRating().trim(),
                 request.format().trim(), request.score(), safeUrl(request.posterUrl()),
-                safeUrl(request.backdropUrl()), request.featured(), request.original()));
+                safeUrl(request.backdropUrl()), request.featured(), request.original());
+        return dto(titles.save(created));
     }
 
     @PutMapping("/{id}")
@@ -68,14 +78,14 @@ public class AdminController {
                 request.releaseYear(), request.ageRating().trim(), request.format().trim(),
                 request.score(), safeUrl(request.posterUrl()), safeUrl(request.backdropUrl()),
                 request.featured(), request.original());
-        return titles.save(title);
+        return dto(titles.save(title));
     }
 
     @PatchMapping("/{id}/publication")
-    public Title publication(@PathVariable UUID id, @Valid @RequestBody PublicationRequest request) {
+    public AdminTitleDto publication(@PathVariable UUID id, @Valid @RequestBody PublicationRequest request) {
         Title title = requireTitle(id);
         title.setPublished(request.published());
-        return titles.save(title);
+        return dto(titles.save(title));
     }
 
     @DeleteMapping("/{id}")
