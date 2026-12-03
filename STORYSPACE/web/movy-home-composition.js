@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const ORDER=["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","freshSection","originalsSection","topRatedSection","quality4kSection","platformCollectionsSection","popularFilmsSection","popularSeriesSection","ssPopularGenres","demoCinemaSection"];
+const ORDER=["continueSection","watchlistSection","topSection","upcomingSection","trendingSection","platformCollectionsSection","freshSection","quality4kSection","topRatedSection","originalsSection","popularFilmsSection","popularSeriesSection","ssPopularGenres","demoCinemaSection"];
 function arrange(){
  const hero=document.getElementById("hero"),host=hero?.parentElement;if(!host)return;
  let cursor=hero.nextElementSibling;
@@ -23,7 +23,7 @@ function refresh(){
   if(genres.dataset.signature!==signature){
    genres.dataset.signature=signature;
    const fragment=document.createDocumentFragment();
-   next.forEach(([name,count])=>{const button=document.createElement("button");button.type="button";button.className="ss-genre-chip";button.dataset.genreQuery=name;button.textContent=name;button.setAttribute("aria-label","Browse "+name+" stories, "+count+" titles");fragment.append(button)});
+   next.forEach(([name,count])=>{const button=document.createElement("button");button.type="button";button.className="ss-genre-chip";button.dataset.genreQuery=name;button.dataset.discovery=name;button.textContent=name;button.setAttribute("aria-label","Browse "+name+" stories, "+count+" titles");fragment.append(button)});
    genres.replaceChildren(fragment);
   }
  }
