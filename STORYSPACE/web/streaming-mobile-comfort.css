@@ -1,0 +1,28 @@
+/* Mobile-first polish shared by Browse, Details and Player. */
+@media(max-width:760px){
+  #searchResultsSection{scroll-margin-top:76px}
+  .browse-controls select,.browse-controls .filter-reset{min-height:44px}
+  .browse-genre-rail button,.discovery-shortcuts button{min-height:42px}
+  .details-modal{width:min(100%,760px);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+  .modal-art{min-height:clamp(230px,48svh,390px)}
+  .modal-side{min-width:0}
+  .player-backdrop{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .player-panel{width:100%;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:clamp(13px,3vw,22px);border-radius:14px}
+  .player-stage{max-height:58svh;aspect-ratio:16/9}
+  .player-stage video{max-height:58svh}
+  .player-tools button,.player-gesture-toggle,.player-settings-row button{min-height:42px}
+  .player-tools select,.player-settings-row select{min-height:42px}
+  .player-settings-row label{min-height:42px}
+}
+@media(max-width:440px){
+  .browse-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .details-modal{border-radius:13px}
+  .modal-art{min-height:220px}
+  .player-panel>h2{font-size:22px}
+  .player-gesture-row{align-items:flex-start;flex-direction:column;gap:7px}
+  .player-tools{gap:7px}
+  .player-tools>*{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .details-modal,.player-panel{scroll-behavior:auto}
+}
