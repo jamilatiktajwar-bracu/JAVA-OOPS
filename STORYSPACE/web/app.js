@@ -1301,6 +1301,7 @@ window.StoryspaceRatingBridge={selected:()=>state.selected,get:getPersonalFeedba
 window.StoryspaceCommunityBridge={api,account:()=>personalized.account,selected:()=>state.selected,catalog:()=>movies};
 const profileFresh=$("profileButton").cloneNode(true);$("profileButton").replaceWith(profileFresh);profileFresh.setAttribute("aria-haspopup","menu");profileFresh.setAttribute("aria-expanded","false");profileFresh.onclick=()=>setProfileMenuOpen(!$("profileMenu").classList.contains("open"));
 function showView(view){legacyShowView(view);const personal=$("personalSection"),collections=$("collectionsSection");if(personal)personal.hidden=view!=="home";if(collections)collections.hidden=view!=="home";if(view==="home")renderHome()}
+window.showView=showView;
 function search(q){if($("personalSection"))$("personalSection").hidden=true;if($("collectionsSection"))$("collectionsSection").hidden=true;legacySearch(q)}
 document.addEventListener("click",event=>{const button=event.target.closest("[data-discovery]");if(!button)return;const query=button.dataset.discovery,input=$("searchInput");input.value=query;$("searchBox").classList.add("has-value");search(query);setSearchOpen(true)});
 $("universeLayoutToggle").onclick=()=>{storage.set("storyspace.universeLayout",storage.get("storyspace.universeLayout")==="grid"?"rail":"grid");syncUniverseLayout();showToast(storage.get("storyspace.universeLayout")==="grid"?"My Universe grid view":"My Universe rail view")};
