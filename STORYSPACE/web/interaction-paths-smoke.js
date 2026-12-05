@@ -41,4 +41,15 @@ assert.ok(smartViews.includes("win.StoryspaceUniverseBridge?.profileId?.()"),"Sm
 assert.ok(smartViews.includes("shouldRefreshStorageEvent(e.key,storageKey())"),"My Universe Smart Views must handle browser storage reset events");
 assert.ok(smartViews.includes('e.key===null?"Saved views cleared after device storage was reset."'),"My Universe must explain why saved views disappeared after a storage reset");
 
+const cardStart=app.indexOf("function card(m)");
+const cardEnd=app.indexOf("\nfunction ",cardStart+1);
+const cardSource=app.slice(cardStart,cardEnd>cardStart?cardEnd:undefined);
+assert.ok(cardSource.includes('image.loading="lazy"'),"catalogue poster images must load lazily");
+assert.ok(cardSource.includes('image.decoding="async"'),"catalogue poster images must decode asynchronously");
+assert.ok(cardSource.includes('image.fetchPriority="low"'),"catalogue poster images must not compete with critical content");
+assert.ok(app.includes("let searchDebounceTimer=0;")&&app.includes("window.setTimeout(()=>{if($(\\"searchInput\\").value===query)search(query)},100)"),"search input must debounce rapid typing");
+assert.ok(app.includes("let scrollFramePending=false;")&&app.includes("window.requestAnimationFrame("),"scroll-driven UI work must be frame-coalesced");
+assert.ok(html.includes('href="performance-stability.css"'),"runtime performance stylesheet must be linked");
+assert.ok(sw.includes('"./performance-stability.css"'),"runtime performance stylesheet must be precached for offline use");
+
 console.log("Storyspace interaction-path regression tests passed: Unicode and multi-word Browse/Search, Details reset, Player focus lifecycle, Smart Views storage recovery and Login session rollback.");
