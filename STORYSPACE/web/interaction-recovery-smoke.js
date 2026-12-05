@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const read=name=>fs.readFileSync(path.join(__dirname,name),"utf8");
-const html=read("index.html"),app=read("app.js"),cinematic=read("cinematic.js"),css=read("interaction-recovery.css"),homeCss=read("personalized-home-shelf.css"),sw=read("sw.js");
+const html=read("index.html"),app=read("app.js"),cinematic=read("cinematic.js"),css=read("interaction-recovery.css"),homeCss=read("personalized-home-shelf.css"),sw=read("sw.js"),systemCss=read("cinematic-system-upgrade.css");
 assert.match(html,/id="preferencesBackdrop"[^>]*hidden/,"preferences dialog must start closed");
 for(const id of ["firstRunGuide","firstRunTune","firstRunDismiss"])assert.ok(html.includes('id="'+id+'"'),"first-run guide control missing: "+id);
 assert.match(app,/function openPreferences\(\)[\s\S]*?back\.hidden=false/,"preferences must open only from an explicit user action");
@@ -16,6 +16,8 @@ assert.match(cinematic,/setSpatial\(!spatialEnabled,true\)/,"3D effects must rem
 assert.match(cinematic,/setEffects\(!effectsEnabled,true\)/,"motion effects must remain user-toggleable");
 for(const token of ["touch-action:manipulation","first-run-guide[hidden]","@media(max-width:760px)","@media(pointer:coarse)","prefers-reduced-motion"])assert.ok(css.includes(token),"interaction recovery styling missing: "+token);
 assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery CSS must be loaded");
+assert.ok(html.includes('href="cinematic-system-upgrade.css"')&&sw.includes('"./cinematic-system-upgrade.css"'),"unified cinematic system must load and remain available offline");
+for(const token of ["--ss-accent","scroll-snap-type:x mandatory","forced-colors:active","safe-area-inset-bottom"])assert.ok(systemCss.includes(token),"cinematic system refinement missing: "+token);
 assert.equal((html.match(/<script\b(?=[^>]*\bsrc="queue-insights-tools\.js")(?=[^>]*\bdefer)[^>]*><\/script>/g)||[]).length,1,"queue insights helper must load exactly once as a deferred script");
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
 assert.ok(html.includes('id="personalSection"')&&html.includes('id="personalHeading"')&&html.includes('id="personalNote"')&&html.includes('id="personalRow"'),"personalized homepage shelf must provide every runtime target");
@@ -51,7 +53,7 @@ assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must res
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
 const shellVersion=Number(sw.match(/const SHELL_CACHE = "storyspace-shell-v(\d+)"/)?.[1]||0);
-assert.ok(shellVersion>=211,"PWA shell must include the interaction recovery cache update (found v"+shellVersion+")");
+assert.ok(shellVersion>=324,"PWA shell must include the cinematic system cache update (found v"+shellVersion+")");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 
