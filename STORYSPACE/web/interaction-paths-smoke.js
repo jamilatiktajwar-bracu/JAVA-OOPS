@@ -12,22 +12,22 @@ const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 const slash=String.fromCharCode(92),quote=String.fromCharCode(34);
 assert.ok(app.includes("replace(/("+slash+"p{Script=Latin})"+slash+"p{M}+/gu,"+quote+"$1"+quote+")"),"search should strip accent marks attached to Latin letters only");
 assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{M}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"search should preserve Bengali and other scripts combining marks");
-const helper=app.match(/function discoveryQueryFor\(key,value\)\{[^\n]+\}/);
+const helper=app.match(/function discoveryQueryFor\\(key,value\\)\\{[^\\n]+\\}/);
 assert.ok(helper,"multi-word browse navigation must use the shared query-token helper");
 const helperContext={};
 vm.runInNewContext(helper[0]+";globalThis.build=discoveryQueryFor;",helperContext);
 assert.equal(helperContext.build("genre","Science Fiction"),'genre:"Science Fiction"');
 assert.equal(helperContext.build("genre","Sci-Fi"),"genre:Sci-Fi");
-assert.equal(helperContext.build("genre",'Mystery "Noir"'), 'genre:"Mystery \\"Noir\\""');
-assert.equal((app.match(/discoveryQueryFor\("genre",genre\)/g)||[]).length,2,"Browse genre rail and empty-state shortcuts must both use quoted query tokens");
+assert.equal(helperContext.build("genre",'Mystery "Noir"'), 'genre:"Mystery \\"Noir\\\""');
+assert.equal((app.match(/discoveryQueryFor\\("genre",genre\\)/g)||[]).length,2,"Browse genre rail and empty-state shortcuts must both use quoted query tokens");
 
-assert.ok(app.includes("function openDetails(m){\n window.StoryspaceDetailsTabs?.reset?.();"),"opening another title must reset Details to Overview");
+assert.ok(app.includes("function openDetails(m){\\n window.StoryspaceDetailsTabs?.reset?.();"),"opening another title must reset Details to Overview");
 assert.equal((app.match(/storyspace:player-before-open/g)||[]).length,2,"both title and episode playback paths must save the launch focus");
 assert.equal((app.match(/storyspace:player-opened/g)||[]).length,2,"both playback paths must focus the player after opening");
 assert.ok(app.includes('new CustomEvent("storyspace:player-closed")'),"closing Player must restore focus to the launch control");
 assert.ok(app.includes('function closeDetails(){const modal=$("modalBackdrop");if(!modal||modal.hidden)return;'),"repeated Details close calls must not steal the launch focus during Player open");
-assert.ok(html.includes('<script src="player-modal-focus.js"></script>'),"player focus controller must be loaded once from the app shell");
-assert.ok(sw.includes('"./player-modal-focus.js"')&&sw.includes('storyspace-shell-v322'),"player focus controller must be available from the updated offline shell");
+assert.ok(html.includes('<script src="player-modal-focus.js" defer></script>'),"player focus controller must be deferred and loaded once from the app shell");
+assert.ok(sw.includes('"./player-modal-focus.js"')&&sw.includes('storyspace-shell-v323'),"player focus controller must be available from the current offline shell");
 
 assert.ok(app.includes("const synced=await syncAccount();"),"Login must inspect the account-sync result");
 assert.ok(app.includes('if(!synced||!personalized.token||!personalized.account)throw new Error('),"Login must not report success when account sync fails");
