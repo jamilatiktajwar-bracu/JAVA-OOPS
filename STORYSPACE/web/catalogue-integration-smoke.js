@@ -11,6 +11,12 @@ assert.match(active,/modalCatalogFacts/,"active details must render catalogue fa
 assert.match(active,/m\.language/,"title facts should include catalogue language");
 assert.match(active,/m\.network\|\|m\.provider\|\|m\.studio/,"title facts should include studio or network when available");
 assert.match(active,/storyspace:details-opened/,"details modal must preserve downstream detail integrations");
+const longDemoBlock=app.slice(app.indexOf('{id:101,title:"Big Buck Bunny'),app.indexOf("\\n\\n];",app.indexOf('{id:101,title:"Big Buck Bunny')));
+for(const [id,title,duration] of [[101,"Big Buck Bunny","10 min"],[102,"Elephants Dream","10 min"],[103,"Sintel","15 min"],[104,"Cosmos Laundromat","12 min 10 sec"],[105,"Spring","7 min 44 sec"],[106,"Sprite Fright","10 min 30 sec"],[107,"Steamboat Willie","7 min 47 sec"],[109,"Tears of Steel","12 min"],[110,"Subaru Outback","9 min"],[111,"Volkswagen GTI Review","9 min"],[113,"What Car for $1,000?","9 min"]]){
+  assert.match(longDemoBlock,new RegExp("id:"+id+"[^\\n]*"+title.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&")),"long-form sample "+title+" must be present");
+  assert.ok(longDemoBlock.includes('duration:"'+duration+'"'),"sample duration for "+title+" must be at least five minutes");
+}
+for(const shortUrl of ["ForBiggerEscapes.mp4","ForBiggerJoyrides.mp4","ForBiggerMeltdowns.mp4","ForBiggerFun.mp4","ForBiggerBlazes.mp4","WeAreGoingOnBullrun.mp4"]) assert.ok(!longDemoBlock.includes(shortUrl),"sub-five-minute sample clips must not be in the long-form demo shelf");
 assert.match(app,/function apiTitle\(t\)[\s\S]*?backdrop:t\.backdropUrl[\s\S]*?apiId:t\.id/,"API title mapping must retain server identifiers and backdrop metadata");
 assert.match(app,/const existing=new Map\(movies\.map/,"server catalogue merge must match local titles by normalized title");
 assert.match(app,/apiId:serverTitle\.apiId/,"server UUID must be attached to the matching local catalogue entry");
