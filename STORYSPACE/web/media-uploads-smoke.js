@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const root=__dirname,html=fs.readFileSync(path.join(root,"index.html"),"utf8"),media=fs.readFileSync(path.join(root,"media-uploads.js"),"utf8");
-assert.equal((html.match(/<script src="media-uploads\.js"><\/script>/g)||[]).length,1,"media upload controller must load exactly once");
+assert.equal((html.match(/<script\b(?=[^>]*\bsrc="media-uploads\.js")(?=[^>]*\bdefer)[^>]*><\/script>/g)||[]).length,1,"media upload controller must load exactly once as a deferred script");
 for(const id of ["openMediaHub","mediaHubBackdrop","mediaHubClose","mediaConfigForm","mediaHealthCheck","mediaMovieFile","mediaUploadStart","mediaQueueRefresh"])assert.ok(html.includes('id="'+id+'"'),"media upload control missing: "+id);
 assert.match(media,/\$\("openMediaHub"\)\?\.addEventListener\("click",openHub\)/,"Upload navigation must open the media hub");
 assert.match(media,/\$\("mediaHubClose"\)\?\.addEventListener\("click",closeHub\)/,"Media hub close control must work");
