@@ -12,7 +12,7 @@ const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
 const slash=String.fromCharCode(92),quote=String.fromCharCode(34);
 assert.ok(app.includes("replace(/("+slash+"p{Script=Latin})"+slash+"p{M}+/gu,"+quote+"$1"+quote+")"),"search should strip accent marks attached to Latin letters only");
 assert.ok(app.includes("replace(/[^"+slash+"p{L}"+slash+"p{M}"+slash+"p{N}+]+/gu,"+quote+" "+quote+")"),"search should preserve Bengali and other scripts combining marks");
-const helper=app.match(/function discoveryQueryFor\\(key,value\\)\\{[^\\n]+\\}/);
+const helper=app.match(/function discoveryQueryFor\(key,value\)\{[^\n]+\}/);
 assert.ok(helper,"multi-word browse navigation must use the shared query-token helper");
 const helperContext={};
 vm.runInNewContext(helper[0]+";globalThis.build=discoveryQueryFor;",helperContext);
