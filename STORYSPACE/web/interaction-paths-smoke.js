@@ -21,7 +21,7 @@ assert.equal(helperContext.build("genre","Sci-Fi"),"genre:Sci-Fi");
 assert.equal(helperContext.build("genre",'Mystery "Noir"'), 'genre:"Mystery \\"Noir\\\""');
 assert.equal(app.split('discoveryQueryFor("genre",genre)').length-1,2,"Browse genre rail and empty-state shortcuts must both use quoted query tokens");
 
-assert.ok(app.includes("function openDetails(m){\\n window.StoryspaceDetailsTabs?.reset?.();"),"opening another title must reset Details to Overview");
+assert.ok(app.includes("function openDetails(m){\n window.StoryspaceDetailsTabs?.reset?.();"),"opening another title must reset Details to Overview");
 assert.equal((app.match(/storyspace:player-before-open/g)||[]).length,2,"both title and episode playback paths must save the launch focus");
 assert.equal((app.match(/storyspace:player-opened/g)||[]).length,2,"both playback paths must focus the player after opening");
 assert.ok(app.includes('new CustomEvent("storyspace:player-closed")'),"closing Player must restore focus to the launch control");
