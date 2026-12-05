@@ -19,7 +19,7 @@ vm.runInNewContext(helper[0]+";globalThis.build=discoveryQueryFor;",helperContex
 assert.equal(helperContext.build("genre","Science Fiction"),'genre:"Science Fiction"');
 assert.equal(helperContext.build("genre","Sci-Fi"),"genre:Sci-Fi");
 assert.equal(helperContext.build("genre",'Mystery "Noir"'), 'genre:"Mystery \\"Noir\\\""');
-assert.equal((app.match(/discoveryQueryFor\\("genre",genre\\)/g)||[]).length,2,"Browse genre rail and empty-state shortcuts must both use quoted query tokens");
+assert.equal(app.split('discoveryQueryFor("genre",genre)').length-1,2,"Browse genre rail and empty-state shortcuts must both use quoted query tokens");
 
 assert.ok(app.includes("function openDetails(m){\\n window.StoryspaceDetailsTabs?.reset?.();"),"opening another title must reset Details to Overview");
 assert.equal((app.match(/storyspace:player-before-open/g)||[]).length,2,"both title and episode playback paths must save the launch focus");
