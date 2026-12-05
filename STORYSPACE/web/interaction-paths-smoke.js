@@ -47,7 +47,7 @@ const cardSource=app.slice(cardStart,cardEnd>cardStart?cardEnd:undefined);
 assert.ok(cardSource.includes('image.loading="lazy"'),"catalogue poster images must load lazily");
 assert.ok(cardSource.includes('image.decoding="async"'),"catalogue poster images must decode asynchronously");
 assert.ok(cardSource.includes('image.fetchPriority="low"'),"catalogue poster images must not compete with critical content");
-assert.ok(app.includes("let searchDebounceTimer=0;")&&app.includes("window.setTimeout(()=>{if($(\\"searchInput\\").value===query)search(query)},100)"),"search input must debounce rapid typing");
+assert.ok(app.includes("let searchDebounceTimer=0;")&&app.includes('window.setTimeout(()=>{if($("searchInput").value===query)search(query)},100)'),"search input must debounce rapid typing");
 assert.ok(app.includes("let scrollFramePending=false;")&&app.includes("window.requestAnimationFrame("),"scroll-driven UI work must be frame-coalesced");
 assert.ok(html.includes('href="performance-stability.css"'),"runtime performance stylesheet must be linked");
 assert.ok(sw.includes('"./performance-stability.css"'),"runtime performance stylesheet must be precached for offline use");
