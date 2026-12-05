@@ -27,7 +27,7 @@ assert.equal((app.match(/storyspace:player-opened/g)||[]).length,2,"both playbac
 assert.ok(app.includes('new CustomEvent("storyspace:player-closed")'),"closing Player must restore focus to the launch control");
 assert.ok(app.includes('function closeDetails(){const modal=$("modalBackdrop");if(!modal||modal.hidden)return;'),"repeated Details close calls must not steal the launch focus during Player open");
 assert.ok(html.includes('<script src="player-modal-focus.js"></script>'),"player focus controller must be loaded once from the app shell");
-assert.ok(sw.includes('"./player-modal-focus.js"')&&sw.includes('storyspace-shell-v320'),"player focus controller must be available from the updated offline shell");
+assert.ok(sw.includes('"./player-modal-focus.js"')&&sw.includes('storyspace-shell-v321'),"player focus controller must be available from the updated offline shell");
 
 assert.ok(app.includes("const synced=await syncAccount();"),"Login must inspect the account-sync result");
 assert.ok(app.includes('if(!synced||!personalized.token||!personalized.account)throw new Error('),"Login must not report success when account sync fails");
