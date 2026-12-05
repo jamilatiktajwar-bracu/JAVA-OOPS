@@ -1612,7 +1612,7 @@ function formatPlayerTime(seconds){
   return hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(secs).padStart(2,"0"):minutes+":"+String(secs).padStart(2,"0");
 }
 const playerVideo=$("previewVideo");
-let screenTimeTicker=null,screenTimeLastTickAt=0,activeBreakSeconds=0;
+let screenTimeTicker=null,screenTimeLastTickAt=0,screenTimeLastPersistAt=0,activeBreakSeconds=0;
 function notifyScreenTimeLock(){
  $("playerNotice").textContent="Daily screen-time limit reached. Ask a parent to review the limit in profile settings.";
  showToast("Daily screen-time limit reached");
@@ -1621,7 +1621,7 @@ function notifyQuietHoursLock(){const message="Quiet hours are active until "+qu
 function stopScreenTimeTicker(accrue=true){
  if(accrue)accrueScreenTime(true);
  if(screenTimeTicker!==null){window.clearInterval(screenTimeTicker);screenTimeTicker=null}
- screenTimeLastTickAt=0;
+ screenTimeLastTickAt=0;screenTimeLastPersistAt=0;
 }
 async function handleQuietHoursChange(){
  const start=normalizeQuietTime($("quietHoursStart").value),end=normalizeQuietTime($("quietHoursEnd").value);
@@ -1651,8 +1651,9 @@ function accrueScreenTime(force=false){
  usage.seconds=Math.min(86400,usage.seconds+Math.max(1,Math.floor(elapsed/1000)));
  activeLocalProfile.screenTime=usage;
  activeBreakSeconds+=Math.max(1,Math.floor(elapsed/1000));
- persistLocalProfiles();
- renderScreenTimeDashboard();
+ const shouldPersist=force||now-screenTimeLastPersistAt>=30000;
+ if(shouldPersist){persistLocalProfiles();screenTimeLastPersistAt=now}
+ if(!$("preferencesBackdrop").hidden)renderScreenTimeDashboard();
  const breakInterval=activeLocalProfile?.kidsMode?(Number(activeLocalProfile?.breakReminderMinutes)||0):0;
  if(breakInterval>0&&activeBreakSeconds>=breakInterval*60){activeBreakSeconds=0;showToast("Time for a quick break — rest your eyes and stretch a little.")}
  if(screenTimeLimitReached()){
