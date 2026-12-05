@@ -16,7 +16,7 @@ assert.match(cinematic,/setSpatial\(!spatialEnabled,true\)/,"3D effects must rem
 assert.match(cinematic,/setEffects\(!effectsEnabled,true\)/,"motion effects must remain user-toggleable");
 for(const token of ["touch-action:manipulation","first-run-guide[hidden]","@media(max-width:760px)","@media(pointer:coarse)","prefers-reduced-motion"])assert.ok(css.includes(token),"interaction recovery styling missing: "+token);
 assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery CSS must be loaded");
-assert.equal((html.match(/<script src="queue-insights-tools\.js"><\/script>/g)||[]).length,1,"queue insights helper must load exactly once");
+assert.equal((html.match(/<script\b(?=[^>]*\bsrc="queue-insights-tools\.js")(?=[^>]*\bdefer)[^>]*><\/script>/g)||[]).length,1,"queue insights helper must load exactly once as a deferred script");
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
 assert.ok(html.includes('id="personalSection"')&&html.includes('id="personalHeading"')&&html.includes('id="personalNote"')&&html.includes('id="personalRow"'),"personalized homepage shelf must provide every runtime target");
 assert.ok(app.includes('document.getElementById("personalSection")')&&app.includes('renderRow("personalRow"'),"homepage personalization renderer must have a matching mounted shelf");
