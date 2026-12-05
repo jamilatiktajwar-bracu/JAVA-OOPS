@@ -1,0 +1,32 @@
+/* Runtime performance pass: keep off-screen shelves cheap to lay out and paint. */
+.content-area > .movie-section:not(#hero),
+.content-area > section:not(#hero) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 390px;
+}
+.movie-row {
+  contain: layout paint;
+  overscroll-behavior-x: contain;
+}
+.movie-card,
+.movie-card .movie-poster,
+.movie-card .movie-poster-image {
+  backface-visibility: hidden;
+}
+.movie-card .movie-poster-image { content-visibility: auto; }
+dialog::backdrop,
+.modal-backdrop,
+.player-backdrop,
+#modalBackdrop,
+#playerBackdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 760px) {
+  .content-area > .movie-section:not(#hero),
+  .content-area > section:not(#hero) { contain-intrinsic-size: auto 310px; }
+  .movie-card .card-actions { transition: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
