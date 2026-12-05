@@ -575,7 +575,7 @@ function setSearchOpen(open,{focusInput=true,returnFocus=false}={}){const box=$(
 document.querySelectorAll(".nav-link[data-view]").forEach(b=>b.addEventListener("click",()=>{if($("searchInput").value){$("searchInput").value="";$("searchBox").classList.remove("has-value")}setSearchOpen(false,{focusInput:false});showView(b.dataset.view)}));
 document.querySelectorAll(".see-all").forEach(b=>b.addEventListener("click",()=>{setSearchOpen(false,{focusInput:false});showView(b.dataset.view)}));
 document.querySelector(".search-toggle").addEventListener("click",()=>setSearchOpen(!$("searchBox").classList.contains("open")));
-$("searchInput").addEventListener("input",e=>{$("searchBox").classList.toggle("has-value",!!e.target.value);if(e.target.value)search(e.target.value);else showView("home")});
+let searchDebounceTimer=0;$("searchInput").addEventListener("input",e=>{$("searchBox").classList.toggle("has-value",!!e.target.value);window.clearTimeout(searchDebounceTimer);if(e.target.value){const query=e.target.value;searchDebounceTimer=window.setTimeout(()=>{if($("searchInput").value===query)search(query)},100)}else{search("");showView("home")}});
 $("searchInput").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.target.value="";$("searchBox").classList.remove("has-value");setSearchOpen(false,{focusInput:false,returnFocus:true});showView("home")}});
 $("clearSearch").addEventListener("click",()=>{$("searchInput").value="";$("searchBox").classList.remove("has-value");showView("home");$("searchInput").focus()});
 document.querySelectorAll(".mood-pill").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".mood-pill").forEach(x=>x.classList.toggle("active",x===b));state.view="mood";$("collectionsSection").hidden=true;$("hero").hidden=true;$("welcomeLine").hidden=true;$("moodSection").hidden=false;["continueSection","trendingSection","originalsSection","topSection","mylistSection"].forEach(id=>$(id).hidden=true);$("searchResultsSection").hidden=false;$("searchHeading").textContent=`Stories for: ${b.textContent}`;renderGrid(movies.filter(m=>m.genre===b.dataset.mood));document.dispatchEvent(new CustomEvent("storyspace:view-changed",{detail:{view:"mood"}}))}));
@@ -607,7 +607,7 @@ $("profileMenu").querySelectorAll("[data-profile]").forEach(b=>b.addEventListene
 }));
 $("modalClose").addEventListener("click",closeDetails);$("modalBackdrop").addEventListener("click",e=>{if(e.target===$("modalBackdrop"))closeDetails()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modalBackdrop").hidden)closeDetails()});
 $("heroMute").addEventListener("click",()=>{state.mute=!state.mute;$("heroMute").textContent=state.mute?"◖":"♪";showToast(state.mute?"Preview muted":"Sound toggle · preview demo")});
-window.addEventListener("scroll",()=> $("topbar").classList.toggle("scrolled",window.scrollY>30));
+let scrollFramePending=false;window.addEventListener("scroll",()=>{if(scrollFramePending)return;scrollFramePending=true;window.requestAnimationFrame(()=>{ $("topbar").classList.toggle("scrolled",window.scrollY>30);scrollFramePending=false})},{passive:true});
 // Initial render is performed after personalization state initializes.
 // ─────────── Personal discovery engine + optional API integration ───────────
 const configuredApiRoot=String(window.STORYSPACE_API_ROOT||document.querySelector('meta[name="storyspace-api-root"]')?.content||"").trim();
