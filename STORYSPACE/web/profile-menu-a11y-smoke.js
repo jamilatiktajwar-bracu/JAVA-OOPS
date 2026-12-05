@@ -10,7 +10,7 @@ const html = read("index.html");
 const sw = read("sw.js");
 const profileCss = read("profile-mobile-refinement.css");
 const profileSurfaceCss = read("profile-surface-polish.css");
-assert.ok(html.indexOf('<script src="app.js"></script>') < html.indexOf('<script src="profile-menu-a11y.js"></script>'), "profile menu keyboard layer must load after the application controller");
+assert.ok(html.indexOf('<script src="app.js" defer></script>') < html.indexOf('<script src="profile-menu-a11y.js" defer></script>'), "deferred profile menu keyboard layer must load after the application controller");
 assert.match(html, /id="profileMenu" role="menu"/, "profile panel must retain its menu semantics");
 assert.ok(sw.includes('"./profile-menu-a11y.js"'), "PWA shell must cache the profile menu keyboard layer");
 assert.ok(html.includes('href="profile-mobile-refinement.css"'), "mobile profile refinements must be linked");
