@@ -602,6 +602,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")&&!e.
 $("profileMenu").querySelectorAll("[data-profile]").forEach(b=>b.addEventListener("click",()=>{
   const action=b.dataset.profile;
   if(action==="Preferences")openPreferences();
+  else if(action==="Help")window.StoryspaceFooterPages?.open?.("help",b);
   else if(action==="Sign out")signOut();
   else if(action!=="Account")showToast(action+" · Prototype");
   setProfileMenuOpen(false);
