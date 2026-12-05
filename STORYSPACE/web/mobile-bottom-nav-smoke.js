@@ -77,7 +77,8 @@ const document = {
   getElementById(id) { return ({ mobileBottomNav: nav, profileMenu, profileButton, searchInput, searchBox })[id] || null; },
   querySelector(selector) { return selector === ".search-toggle" ? searchToggle : null; }
 };
-const window = { StoryspaceMobileSwipeTools: null, matchMedia(query) { return { matches: query === "(max-width: 760px)" }; }, setTimeout(callback) { pendingTimers.push(callback); } };
+const routedViews = [];
+const window = { StoryspaceMobileSwipeTools: null, showView(view) { routedViews.push(view); }, matchMedia(query) { return { matches: query === "(max-width: 760px)" }; }, setTimeout(callback) { pendingTimers.push(callback); } };
 const nav = new FakeElement("mobileBottomNav");
 nav.isNav = true;
 nav.contains = target => nav.children.includes(target);
@@ -150,6 +151,9 @@ assert.equal(document.activeElement, mobileSearch, "Escape should return focus t
 emitDocument("storyspace:view-changed", { detail: { view: "mylist" } });
 assert.equal(library.getAttribute("aria-current"), "page", "view changes update the active mobile destination");
 assert.equal(window.StoryspaceMobileNavigation.currentView, "mylist", "navigation exposes the latest non-search view");
+nav.dispatch("click", { target: continueButton });
+assert.deepEqual(routedViews, ["continue"], "Continue dock destination must invoke the application view router");
+assert.equal(continueButton.getAttribute("aria-current"), "page", "Continue dock destination must become active after navigation");
 document.activeElement = searchInput;
 searchInput.tagName = "INPUT";
 searchInput.type = "search";
