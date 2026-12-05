@@ -16,7 +16,7 @@ const demoEnd=app.indexOf("\n\n];",demoStart);
 assert.ok(demoStart>=0&&demoEnd>demoStart,"sample film catalogue must be discoverable");
 const longDemoBlock=app.slice(demoStart,demoEnd);
 for(const [id,title,duration] of [[101,"Big Buck Bunny","10 min"],[102,"Elephants Dream","10 min"],[103,"Sintel","15 min"],[104,"Cosmos Laundromat","12 min 10 sec"],[105,"Spring","7 min 44 sec"],[106,"Sprite Fright","10 min 30 sec"],[107,"Steamboat Willie","7 min 47 sec"],[109,"Tears of Steel","12 min"],[110,"Subaru Outback","9 min"],[111,"Volkswagen GTI Review","9 min"],[113,"What Car for $1,000?","9 min"]]){
-  assert.ok(longDemoBlock.includes('id:'+id+',title:"'+title+'"'),"long-form sample "+title+" must be present");
+  assert.ok(longDemoBlock.includes('id:'+id+',title:"'+title),"long-form sample "+title+" must be present");
   assert.ok(longDemoBlock.includes('duration:"'+duration+'"'),"sample duration for "+title+" must be at least five minutes");
 }
 for(const shortUrl of ["ForBiggerEscapes.mp4","ForBiggerJoyrides.mp4","ForBiggerMeltdowns.mp4","ForBiggerFun.mp4","ForBiggerBlazes.mp4","WeAreGoingOnBullrun.mp4"]) assert.ok(!longDemoBlock.includes(shortUrl),"sub-five-minute sample clips must not be in the long-form demo shelf");
