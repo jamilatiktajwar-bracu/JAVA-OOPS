@@ -1,0 +1,78 @@
+/* Shared surface language for Browse, Details and modal workspaces. */
+.modal-backdrop,.profiles-backdrop,.preferences-backdrop,.auth-backdrop,.subscription-backdrop,.player-backdrop{
+  box-sizing:border-box;
+  padding:clamp(12px,3.2vw,28px);
+  overscroll-behavior:contain;
+}
+.details-modal,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel,.player-panel{
+  box-sizing:border-box;
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:12px;
+  box-shadow:0 28px 100px rgba(0,0,0,.72),0 1px 0 rgba(255,255,255,.05) inset;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(217,242,122,.34) transparent;
+}
+.details-modal .modal-body,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel{
+  scrollbar-gutter:stable;
+}
+.details-modal .modal-close,.profiles-panel .modal-close,.preferences-panel .modal-close,
+.auth-panel .modal-close,.subscription-panel .modal-close,.player-panel .modal-close{
+  min-width:42px;
+  min-height:42px;
+  display:grid;
+  place-items:center;
+  border-radius:8px;
+}
+.details-modal .modal-close:focus-visible,.profiles-panel .modal-close:focus-visible,
+.preferences-panel .modal-close:focus-visible,.auth-panel .modal-close:focus-visible,
+.subscription-panel .modal-close:focus-visible,.player-panel .modal-close:focus-visible{
+  outline:2px solid var(--ss-accent,#d9f27a);
+  outline-offset:3px;
+}
+#searchResultsSection{--browse-control-bg:rgba(255,255,255,.045)}
+#searchResultsSection>.section-heading{gap:14px;align-items:center}
+#searchResultsSection .browse-controls,
+#searchResultsSection .discovery-preset-form{gap:10px}
+#searchResultsSection .browse-controls input,
+#searchResultsSection .browse-controls select,
+#searchResultsSection .discovery-preset-form input{
+  min-height:44px;
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:8px;
+  background:var(--browse-control-bg);
+  color:inherit;
+}
+#searchResultsSection .browse-genre-explorer{
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;
+  padding:clamp(14px,2vw,22px);
+  background:linear-gradient(115deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+}
+#searchResultsSection .movie-grid .movie-card:focus-within{
+  outline:2px solid var(--ss-accent,#d9f27a);
+  outline-offset:3px;
+}
+#searchResultsSection .movie-grid .movie-card{min-width:0}
+:where(.details-modal,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel,.player-panel) :where(button,input,select,textarea,a):focus-visible{
+  outline:2px solid var(--ss-accent,#d9f27a);
+  outline-offset:3px;
+}
+@media(max-width:760px){
+  .modal-backdrop,.profiles-backdrop,.preferences-backdrop,.auth-backdrop,.subscription-backdrop,.player-backdrop{
+    padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  }
+  .details-modal,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel,.player-panel{
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+    border-radius:12px;
+  }
+  #searchResultsSection>.section-heading{align-items:flex-start;flex-wrap:wrap}
+  #searchResultsSection .browse-controls{align-items:stretch}
+}
+@media(prefers-reduced-motion:reduce){
+  .details-modal,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel,.player-panel{scroll-behavior:auto!important}
+}
+@media(forced-colors:active){
+  .details-modal,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel,.player-panel{border:1px solid CanvasText}
+  #searchResultsSection .browse-genre-explorer{border:1px solid CanvasText}
+}
