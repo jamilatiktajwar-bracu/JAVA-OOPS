@@ -158,9 +158,11 @@
     }
     if (button.dataset.mobileAction === "search") {
       // Reuse the primary search controller so both navigation surfaces behave identically.
+      const wasOpen = searchIsOpen();
       searchToggle?.click();
       syncSearchState();
       if (searchIsOpen()) searchInput?.focus();
+      else if (wasOpen) searchButton?.focus();
       return;
     }
     if (button.dataset.mobileAction === "profile") {
