@@ -19,7 +19,7 @@
   function canFocus(element) {
     if (!element || element.isConnected === false || element.disabled || typeof element.focus !== "function") return false;
     if (typeof element.matches !== "function" || !element.matches(selector)) return false;
-    return !(typeof element.closest === "function" && element.closest("[hidden], [inert], [aria-hidden='true']"));
+    return !(typeof element.closest === "function" && element.closest("[hidden], [inert], [aria-hidden='true']")) && element.getAttribute?.("aria-disabled") !== "true";
   }
 
   function focus(element) {
