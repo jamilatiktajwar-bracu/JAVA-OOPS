@@ -76,6 +76,9 @@ jobs:
           node --check STORYSPACE/web/title-details-tabs-smoke.js
           node --check STORYSPACE/web/details-modal-focus.js
           node --check STORYSPACE/web/details-modal-focus-smoke.js
+          node --check STORYSPACE/web/dialog-focus-manager.js
+          node --check STORYSPACE/web/dialog-focus-manager-smoke.js
+          node STORYSPACE/web/dialog-focus-manager-smoke.js
           node --check STORYSPACE/web/mobile-swipe-tools.js
           node --check STORYSPACE/web/mobile-swipe-tools-smoke.js
           node --check STORYSPACE/web/mobile-bottom-nav.js
