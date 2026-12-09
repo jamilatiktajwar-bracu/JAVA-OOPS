@@ -11,7 +11,7 @@
   function canFocus(element) {
     if (!element || element.isConnected === false || element.disabled || typeof element.focus !== "function") return false;
     if (typeof element.matches !== "function" || !element.matches(selector)) return false;
-    return !(typeof element.closest === "function" && element.closest("[hidden], [inert]"));
+    return !(typeof element.closest === "function" && element.closest("[hidden], [inert], [aria-hidden='true']")) && element.getAttribute?.("aria-disabled") !== "true";
   }
 
   document.addEventListener("storyspace:player-before-open", () => {
@@ -32,7 +32,7 @@
   modal.addEventListener("keydown", event => {
     if (event.key !== "Tab") return;
     const items = [...modal.querySelectorAll(selector)].filter(element =>
-      !element.disabled && !element.closest?.("[hidden], [inert]")
+      !element.disabled && !element.closest?.("[hidden], [inert], [aria-hidden='true']") && element.getAttribute?.("aria-disabled") !== "true"
     );
     if (!items.length) {
       event.preventDefault();
