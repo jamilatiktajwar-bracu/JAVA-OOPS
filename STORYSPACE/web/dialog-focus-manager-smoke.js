@@ -54,7 +54,7 @@ const window = {};
 const source = fs.readFileSync(path.join(__dirname, "dialog-focus-manager.js"), "utf8");
 vm.runInNewContext(source, { document, MutationObserver: MutationObserverMock, window }, { filename: "dialog-focus-manager.js" });
 assert.equal(observerInstances.length, 1, "dialog manager must observe visibility changes");
-assert.deepEqual(observerInstances[0].options.attributeFilter, ["hidden", "inert", "aria-hidden"]);
+assert.equal(Array.from(observerInstances[0].options.attributeFilter).join(","), "hidden,inert,aria-hidden");
 const sync = () => observerInstances[0].callback([]);
 
 const externalTrigger = new Focusable("open-auth");
