@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const read=name=>fs.readFileSync(path.join(__dirname,name),"utf8");
-const html=read("index.html"),app=read("app.js"),cinematic=read("cinematic.js"),css=read("interaction-recovery.css"),homeCss=read("personalized-home-shelf.css"),sw=read("sw.js"),systemCss=read("cinematic-system-upgrade.css");
+const html=read("index.html"),app=read("app.js"),cinematic=read("cinematic.js"),css=read("interaction-recovery.css"),homeCss=read("personalized-home-shelf.css"),sw=read("sw.js"),systemCss=read("cinematic-system-upgrade.css"),dialogFocus=read("dialog-focus-manager.js"),modalCss=read("modal-surface-refinement.css");
 assert.match(html,/id="preferencesBackdrop"[^>]*hidden/,"preferences dialog must start closed");
 for(const id of ["firstRunGuide","firstRunTune","firstRunDismiss"])assert.ok(html.includes('id="'+id+'"'),"first-run guide control missing: "+id);
 assert.match(app,/function openPreferences\(\)[\s\S]*?back\.hidden=false/,"preferences must open only from an explicit user action");
@@ -17,6 +17,10 @@ assert.match(cinematic,/setEffects\(!effectsEnabled,true\)/,"motion effects must
 for(const token of ["touch-action:manipulation","first-run-guide[hidden]","@media(max-width:760px)","@media(pointer:coarse)","prefers-reduced-motion"])assert.ok(css.includes(token),"interaction recovery styling missing: "+token);
 assert.ok(html.includes('href="interaction-recovery.css"'),"interaction recovery CSS must be loaded");
 assert.ok(html.includes('href="cinematic-system-upgrade.css"')&&sw.includes('"./cinematic-system-upgrade.css"'),"unified cinematic system must load and remain available offline");
+assert.ok(html.includes('href="modal-surface-refinement.css"')&&sw.includes('"./modal-surface-refinement.css"'),"shared Browse and modal surface styling must load and remain offline");
+assert.ok(html.includes('<script src="dialog-focus-manager.js" defer></script>')&&sw.includes('"./dialog-focus-manager.js"'),"stacked dialog focus manager must load and remain offline");
+for(const token of ["adminBackdrop","subscriptionBackdrop","authBackdrop","profilesBackdrop","preferencesBackdrop","new MutationObserver(sync)","previousTop"])assert.ok(dialogFocus.includes(token),"dialog focus manager capability missing: "+token);
+for(const token of [".details-modal,.profiles-panel,.preferences-panel,.auth-panel,.subscription-panel,.player-panel","scrollbar-gutter:stable","safe-area-inset-bottom","forced-colors:active"])assert.ok(modalCss.includes(token),"shared modal styling missing: "+token);
 for(const token of ["--ss-accent","scroll-snap-type:x mandatory","forced-colors:active","safe-area-inset-bottom"])assert.ok(systemCss.includes(token),"cinematic system refinement missing: "+token);
 assert.equal((html.match(/<script\b(?=[^>]*\bsrc="queue-insights-tools\.js")(?=[^>]*\bdefer)[^>]*><\/script>/g)||[]).length,1,"queue insights helper must load exactly once as a deferred script");
 assert.ok(html.indexOf('id="firstRunGuide"')<html.indexOf('id="welcomeLine"'),"first-run guide must be visible before discovery shelves");
@@ -53,7 +57,7 @@ assert.ok(app.includes('$("profileButton")?.focus()'),"Escape dismissal must res
 assert.ok(app.includes('setProfileMenuOpen(false);'),"profile actions must dismiss with synchronized ARIA state");
 assert.ok(html.includes('id="profileMenu" role="menu" aria-label="Profile menu" hidden'),"profile menu should start hidden");
 const shellVersion=Number(sw.match(/const SHELL_CACHE = "storyspace-shell-v(\d+)"/)?.[1]||0);
-assert.ok(shellVersion>=324,"PWA shell must include the cinematic system cache update (found v"+shellVersion+")");
+assert.ok(shellVersion>=325,"PWA shell must include the cinematic system cache update (found v"+shellVersion+")");
 assert.ok(sw.includes('"./interaction-recovery.css"'),"PWA shell must precache interaction recovery CSS");
 
 
