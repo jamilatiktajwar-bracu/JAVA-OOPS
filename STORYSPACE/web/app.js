@@ -1894,12 +1894,12 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("playerBackdr
     if(event.key!=="Tab")return;
     const overlay=overlayIds.map(id=>document.getElementById(id)).find(el=>el&&!el.hidden);
     if(!overlay)return;
-    const focusable=[...overlay.querySelectorAll(selector)].filter(el=>el.getClientRects().length&&!el.closest("[hidden]"));
+    const focusable=[...overlay.querySelectorAll(selector)].filter(el=>el.getClientRects().length&&!el.closest("[hidden], [inert], [aria-hidden='true']")&&el.getAttribute("aria-disabled")!=="true");
     if(!focusable.length){event.preventDefault();return}
     const first=focusable[0],last=focusable[focusable.length-1];
-    if(!overlay.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();return}
-    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
-    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+    if(!overlay.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus({preventScroll:true});return}
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus({preventScroll:true})}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus({preventScroll:true})}
   });
 })();
 
