@@ -17,6 +17,8 @@ const vm=require("node:vm");
   const source=fs.readFileSync(path.join(__dirname,"sw.js"),"utf8");
   const activeShell=source.match(/const SHELL_CACHE = "([^"]+)"/)?.[1];
   assert.ok(source.includes('"./player-timeline-tools.js"'),"player timeline helpers must be part of the offline shell");
+  assert.ok(source.includes('"./dialog-focus-manager.js"'),"shared dialog focus manager must be part of the offline shell");
+  assert.ok(source.includes('"./modal-surface-refinement.css"'),"shared modal surface styles must be part of the offline shell");
   assert.ok(source.includes('"./profile-menu-a11y.js"'),"profile menu keyboard support must be part of the offline shell");
   assert.ok(source.includes('"./player-mobile-comfort.css"'),"mobile player ergonomics must be part of the offline shell");
   assert.ok(source.includes('"./browse-visual-refinement.css"'),"Browse visual refinements must be part of the offline shell");
