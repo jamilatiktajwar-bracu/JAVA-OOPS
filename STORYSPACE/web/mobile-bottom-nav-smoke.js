@@ -123,6 +123,7 @@ assert.equal(searchBox.classList.contains("open"), false, "second mobile Search 
 assert.equal(mobileSearch.getAttribute("aria-expanded"), "false", "closed search resets expanded state");
 assert.equal(mobileSearch.getAttribute("aria-pressed"), "false", "closed search resets pressed state");
 assert.equal(discover.getAttribute("aria-current"), "page", "closing an empty search restores the current view");
+assert.equal(document.activeElement, mobileSearch, "closing mobile Search should restore focus to the visible dock control");
 
 searchToggle.click();
 assert.equal(mobileSearch.getAttribute("aria-expanded"), "true", "desktop search toggle synchronizes mobile expanded state");
