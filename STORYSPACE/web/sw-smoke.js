@@ -7,7 +7,7 @@ const vm=require("node:vm");
 (async()=>{
   const listeners=new Map(),deleted=[];
   let claimed=false,skippedWaiting=false;
-  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-shell-v214","storyspace-shell-v215","storyspace-shell-v216","storyspace-shell-v217","storyspace-shell-v218","storyspace-shell-v219","storyspace-shell-v220","storyspace-shell-v221","storyspace-shell-v222","storyspace-shell-v223","storyspace-shell-v224","storyspace-shell-v225","storyspace-shell-v226","storyspace-shell-v227","storyspace-shell-v228","storyspace-shell-v229","storyspace-shell-v230","storyspace-shell-v231","storyspace-shell-v232","storyspace-shell-v233","storyspace-shell-v234","storyspace-shell-v235","storyspace-shell-v236","storyspace-shell-v239","storyspace-shell-v321","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
+  const names=["storyspace-shell-v140","storyspace-shell-v141","storyspace-shell-v146","storyspace-shell-v147","storyspace-shell-v148","storyspace-shell-v213","storyspace-shell-v214","storyspace-shell-v215","storyspace-shell-v216","storyspace-shell-v217","storyspace-shell-v218","storyspace-shell-v219","storyspace-shell-v220","storyspace-shell-v221","storyspace-shell-v222","storyspace-shell-v223","storyspace-shell-v224","storyspace-shell-v225","storyspace-shell-v226","storyspace-shell-v227","storyspace-shell-v228","storyspace-shell-v229","storyspace-shell-v230","storyspace-shell-v231","storyspace-shell-v232","storyspace-shell-v233","storyspace-shell-v234","storyspace-shell-v235","storyspace-shell-v236","storyspace-shell-v239","storyspace-shell-v321","storyspace-shell-v324","storyspace-runtime-v2","storyspace-runtime-v3","storyspace-offline-media-v1","another-app-cache"];
   const caches={keys:async()=>[...names],delete:async name=>{deleted.push(name);return true}};
   const self={
     addEventListener:(type,listener)=>listeners.set(type,listener),
@@ -65,6 +65,7 @@ const vm=require("node:vm");
   assert.equal(deleted.includes("storyspace-shell-v238"),true,"immediately previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v320"),true,"immediately previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v321"),true,"previous v321 shell cache should be removed");
+  assert.equal(deleted.includes("storyspace-shell-v324"),true,"previous v324 shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v239"),true,"immediately previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v224"),true,"latest previous shell cache should be removed");
   assert.equal(deleted.includes("storyspace-shell-v218"),true,"previous shell cache should be removed");
