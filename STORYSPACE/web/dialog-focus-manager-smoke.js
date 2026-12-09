@@ -55,6 +55,7 @@ const appSource = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
 assert.ok(appSource.includes("[inert]") && appSource.includes("aria-hidden"), "global modal focus trap must ignore inert and hidden content");
 assert.ok(appSource.includes("aria-disabled"), "global modal focus trap must skip aria-disabled controls");
 const source = fs.readFileSync(path.join(__dirname, "dialog-focus-manager.js"), "utf8");
+assert.ok(source.includes("aria-disabled"), "dialog focus restoration must reject aria-disabled controls");
 vm.runInNewContext(source, { document, MutationObserver: MutationObserverMock, window }, { filename: "dialog-focus-manager.js" });
 assert.equal(observerInstances.length, 1, "dialog manager must observe visibility changes");
 assert.equal(Array.from(observerInstances[0].options.attributeFilter).join(","), "hidden,inert,aria-hidden");
