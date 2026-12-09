@@ -17,7 +17,9 @@ const document={
   addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);},
   dispatch(type){for(const fn of listeners.get(type)||[])fn({type});}
 };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,"player-modal-focus.js"),"utf8"),{document},{filename:"player-modal-focus.js"});
+const playerSource=fs.readFileSync(path.join(__dirname,"player-modal-focus.js"),"utf8");
+assert.ok(playerSource.includes("aria-hidden") && playerSource.includes("aria-disabled"), "Player focus trap must skip hidden and aria-disabled controls");
+vm.runInNewContext(playerSource,{document},{filename:"player-modal-focus.js"});
 document.dispatch("storyspace:player-before-open");modal.hidden=false;document.dispatch("storyspace:player-opened");
 assert.equal(close.focused,true,"opening the player should move focus into its controls");
 assert.equal(close.focusOptions?.preventScroll,true,"focus should avoid scrolling the page");
