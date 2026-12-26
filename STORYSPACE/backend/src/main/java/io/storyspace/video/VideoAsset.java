@@ -51,6 +51,15 @@ public class VideoAsset {
     @Column(nullable = false, length = 2500)
     private String description = "";
 
+    /** Discovery category; GENERAL until the creator picks one. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 40)
+    private VideoCategory category = VideoCategory.GENERAL;
+
+    /** Normalized comma-separated tags (lowercase, deduplicated); '' = none. */
+    @Column(nullable = false, length = 500)
+    private String tags = "";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VideoStatus status = VideoStatus.UPLOADED;
@@ -195,6 +204,51 @@ public class VideoAsset {
         touch();
     }
 
+    /**
+     * Creator metadata edit (title/description/category/tags). Tags are
+     * normalized here so every write path stores the same canonical form:
+     * trimmed, lowercased, deduplicated, at most 10 tags of 2-30 chars
+     * drawn from [a-z0-9-].
+     */
+    public void updateMetadata(String title, String description,
+                               VideoCategory category, java.util.List<String> rawTags) {
+        if (title == null || title.isBlank() || title.trim().length() > 160) {
+            throw new IllegalArgumentException("title must contain 1-160 characters");
+        }
+        if (description != null && description.length() > 2500) {
+            throw new IllegalArgumentException("description must contain at most 2500 characters");
+        }
+        this.title = title.trim();
+        this.description = description == null ? "" : description.trim();
+        this.category = category == null ? VideoCategory.GENERAL : category;
+        this.tags = normalizeTags(rawTags);
+        touch();
+    }
+
+    static String normalizeTags(java.util.List<String> rawTags) {
+        if (rawTags == null || rawTags.isEmpty()) return "";
+        java.util.LinkedHashSet<String> normalized = new java.util.LinkedHashSet<>();
+        for (String raw : rawTags) {
+            if (raw == null) continue;
+            String tag = raw.trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '-');
+            if (tag.isEmpty()) continue;
+            if (!tag.matches("[a-z0-9][a-z0-9-]{1,29}")) {
+                throw new IllegalArgumentException(
+                        "tags must be 2-30 characters of letters, digits or hyphens: " + raw.trim());
+            }
+            normalized.add(tag);
+        }
+        if (normalized.size() > 10) {
+            throw new IllegalArgumentException("at most 10 tags are allowed");
+        }
+        return String.join(",", normalized);
+    }
+
+    public java.util.List<String> getTagList() {
+        return tags == null || tags.isBlank() ? java.util.List.of()
+                : java.util.List.of(tags.split(","));
+    }
+
     public void setVisibility(VideoVisibility visibility) {
         if (visibility == null) throw new IllegalArgumentException("visibility is required");
         this.visibility = visibility;
@@ -217,6 +271,8 @@ public class VideoAsset {
     public VideoVisibility getVisibility() { return visibility; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
+    public VideoCategory getCategory() { return category; }
+    public String getTags() { return tags; }
     public VideoStatus getStatus() { return status; }
     public String getOriginalObjectKey() { return originalObjectKey; }
     public String getContentType() { return contentType; }

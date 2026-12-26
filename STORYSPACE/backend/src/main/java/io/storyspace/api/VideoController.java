@@ -7,6 +7,7 @@ import io.storyspace.video.VideoAssetService;
 import io.storyspace.video.VideoDtos.AssignChannelRequest;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.UpdateAccessRequest;
+import io.storyspace.video.VideoDtos.UpdateMetadataRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
 import io.storyspace.video.VideoUploadService;
 import jakarta.validation.Valid;
@@ -84,6 +85,13 @@ public class VideoController {
     public VideoDto updateAccess(@PathVariable UUID id,
                                  @Valid @RequestBody UpdateAccessRequest request) {
         return service.updateAccess(current.require(), id, request);
+    }
+
+    /** Title/description/category/tags edit; owner-or-admin only. */
+    @PutMapping("/{id}/metadata")
+    public VideoDto updateMetadata(@PathVariable UUID id,
+                                   @Valid @RequestBody UpdateMetadataRequest request) {
+        return service.updateMetadata(current.require(), id, request);
     }
 
     /** Assign/unassign the video to the owner's creator channel. */

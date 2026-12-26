@@ -20,7 +20,17 @@ public final class VideoDtos {
             @NotBlank @Size(max = 160) String title,
             @Size(max = 2500) String description,
             UUID channelId,
-            VideoVisibility visibility) {
+            VideoVisibility visibility,
+            @Size(max = 40) String category,
+            @Size(max = 10) List<@Size(max = 30) String> tags) {
+    }
+
+    /** Creator metadata edit: title, description, category and tags. */
+    public record UpdateMetadataRequest(
+            @NotBlank @Size(max = 160) String title,
+            @Size(max = 2500) String description,
+            @Size(max = 40) String category,
+            @Size(max = 10) List<@Size(max = 30) String> tags) {
     }
 
     /** Owner/admin playback access: FREE or PLUS tier plus optional rights window. */
@@ -48,7 +58,8 @@ public final class VideoDtos {
      * exposed; playback will go through signed URLs in a later increment.
      */
     public record VideoDto(UUID id, UUID ownerId, UUID channelId, String visibility,
-                           String title, String description, String status,
+                           String title, String description, String category,
+                           List<String> tags, String status,
                            boolean playable, String contentType, Long sizeBytes, String originalSha256,
                            Double durationSeconds, String failureReason, String accessTier,
                            Instant rightsStart, Instant rightsEnd,
@@ -58,7 +69,8 @@ public final class VideoDtos {
             return new VideoDto(v.getId(), v.getOwner().getId(),
                     v.getChannel() == null ? null : v.getChannel().getId(),
                     v.getVisibility().name(),
-                    v.getTitle(), v.getDescription(),
+                    v.getTitle(), v.getDescription(), v.getCategory().name(),
+                    v.getTagList(),
                     v.getStatus().name(), v.isPlayable(), v.getContentType(), v.getSizeBytes(),
                     v.getOriginalSha256(), v.getDurationSeconds(), v.getFailureReason(),
                     v.getAccessTier().name(), v.getRightsStart(), v.getRightsEnd(),
