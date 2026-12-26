@@ -13,11 +13,14 @@ class TokenServiceTest {
     void signsAndValidatesTokens() {
         TokenService service = new TokenService(TEST_SECRET, 72, "");
         UUID userId = UUID.randomUUID();
-        String token = service.issue(userId, "USER");
+        String token = service.issue(userId, "USER", 3);
 
-        assertEquals(userId, service.validateAndGetUserId(token));
-        assertNull(service.validateAndGetUserId(token + "x"));
-        assertNull(service.validateAndGetUserId("bad"));
+        TokenService.Claims claims = service.validate(token);
+        assertNotNull(claims);
+        assertEquals(userId, claims.userId());
+        assertEquals(3, claims.tokenVersion());
+        assertNull(service.validate(token + "x"));
+        assertNull(service.validate("bad"));
     }
 
     @Test

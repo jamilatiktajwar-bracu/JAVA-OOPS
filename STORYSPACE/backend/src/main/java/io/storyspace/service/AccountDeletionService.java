@@ -32,6 +32,10 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM social_follows WHERE follower_id = ? OR following_id = ?",id,id);
         jdbc.update("DELETE FROM user_library WHERE account_id = ?",id);
         jdbc.update("DELETE FROM subscriptions WHERE account_id = ?",id);
+        // Refresh tokens and owned video assets reference the account directly.
+        jdbc.update("DELETE FROM refresh_tokens WHERE account_id = ?",id);
+        jdbc.update("DELETE FROM video_renditions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
+        jdbc.update("DELETE FROM video_assets WHERE owner_id = ?",id);
 
         // Keep the append-only moderation history while detaching the deleted moderator identity.
         jdbc.update("UPDATE moderation_events SET moderator_id = NULL WHERE moderator_id = ?",id);

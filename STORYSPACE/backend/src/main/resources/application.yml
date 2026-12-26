@@ -44,6 +44,7 @@ app:
   security:
     token-secret: ${TOKEN_SECRET:local-development-secret-change-before-deployment-0123456789}
     token-ttl-hours: ${TOKEN_TTL_HOURS:72}
+    refresh-token-ttl-days: ${REFRESH_TOKEN_TTL_DAYS:30}
     auth-rate-limit:
       enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
       login-max-failures-per-email: ${AUTH_LOGIN_MAX_FAILURES_PER_EMAIL:10}

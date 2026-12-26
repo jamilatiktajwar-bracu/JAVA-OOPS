@@ -4,7 +4,9 @@ public final class ApiDtos {private ApiDtos(){}
  public record RegisterRequest(@Email @NotBlank @Size(max=190) String email,@NotBlank @Size(min=8,max=72) String password,@NotBlank @Size(max=80) String displayName){}
  public record LoginRequest(@Email @NotBlank String email,@NotBlank String password){}
  public record PasswordConfirmationRequest(@NotBlank @Size(max=72) String password){}
- public record AuthResponse(String token,Profile profile){}
+ public record AuthResponse(String token,String refreshToken,Profile profile){}
+ public record RefreshRequest(@NotBlank String refreshToken){}
+ public record ChangePasswordRequest(@NotBlank String currentPassword,@NotBlank @Size(min=8,max=72) String newPassword){}
  public record Profile(UUID id,String email,String displayName,String role,List<String> genres,List<String> moods,List<String> languages){}
  public record PreferenceRequest(@NotBlank @Size(max=80) String displayName,@Size(max=20) List<String> genres,@Size(max=20) List<String> moods,@Size(max=10) List<String> languages){}
  public record TitleDto(UUID id,String slug,String name,String synopsis,List<String> genres,List<String> moods,String language,int releaseYear,String ageRating,String format,double score,String posterUrl,String backdropUrl,boolean featured,boolean original){}

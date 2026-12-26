@@ -11,6 +11,7 @@ public class Account {
  @Column(length=1000) private String favoriteMoods="";
  @Column(length=500) private String preferredLanguages="English";
  @Column(nullable=false) private Instant createdAt=Instant.now();
+ @Column(name="token_version",nullable=false) private int tokenVersion=0;
  @Column(name="public_profile",nullable=false) private boolean publicProfile=false;
  @Column(name="public_bio",nullable=false,length=240) private String publicBio="";
  protected Account(){}
@@ -21,4 +22,8 @@ public class Account {
  public void updateProfile(String displayName,String genres,String moods,String languages){this.displayName=displayName;this.favoriteGenres=genres;this.favoriteMoods=moods;this.preferredLanguages=languages;}
  public void updatePublicProfile(boolean enabled,String bio){this.publicProfile=enabled;this.publicBio=bio==null?"":bio.trim();}
  public void setRole(String role){this.role=role;}
+ public int getTokenVersion(){return tokenVersion;}
+ /** Invalidates every outstanding access token for this account. */
+ public void bumpTokenVersion(){tokenVersion++;}
+ public void setPasswordHash(String passwordHash){this.passwordHash=passwordHash;}
 }

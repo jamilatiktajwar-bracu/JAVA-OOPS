@@ -1,10 +1,13 @@
 package io.storyspace.api;
 
 import io.storyspace.api.ApiDtos.AuthResponse;
+import io.storyspace.api.ApiDtos.ChangePasswordRequest;
 import io.storyspace.api.ApiDtos.LoginRequest;
+import io.storyspace.api.ApiDtos.RefreshRequest;
 import io.storyspace.api.ApiDtos.RegisterRequest;
 import io.storyspace.security.RateLimitExceededException;
 import io.storyspace.service.AccountService;
+import io.storyspace.service.CurrentAccount;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -23,9 +26,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AccountService service;
+    private final CurrentAccount current;
 
-    public AuthController(AccountService service) {
+    public AuthController(AccountService service, CurrentAccount current) {
         this.service = service;
+        this.current = current;
     }
 
     @PostMapping("/register")
@@ -36,6 +41,32 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest r, HttpServletRequest request) {
         return service.login(r, clientIp(request));
+    }
+
+    /** Rotates the refresh token and issues a fresh access token. */
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshRequest r) {
+        return service.refresh(r.refreshToken());
+    }
+
+    /** Single-device logout: revokes this refresh token's family. */
+    @PostMapping("/logout")
+    public Map<String, String> logout(@Valid @RequestBody RefreshRequest r) {
+        service.logout(r.refreshToken());
+        return Map.of("status", "logged-out");
+    }
+
+    /** Everywhere logout: all access + refresh tokens die immediately. */
+    @PostMapping("/logout-all")
+    public Map<String, String> logoutAll() {
+        service.logoutAll(current.require());
+        return Map.of("status", "logged-out-everywhere");
+    }
+
+    /** Changes password, revokes all other sessions, returns a fresh pair. */
+    @PostMapping("/change-password")
+    public AuthResponse changePassword(@Valid @RequestBody ChangePasswordRequest r) {
+        return service.changePassword(current.require(), r.currentPassword(), r.newPassword());
     }
 
     /**
