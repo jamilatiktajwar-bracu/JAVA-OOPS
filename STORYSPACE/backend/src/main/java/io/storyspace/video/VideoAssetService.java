@@ -3,6 +3,7 @@ package io.storyspace.video;
 import io.storyspace.accounts.Account;
 import io.storyspace.channels.Channel;
 import io.storyspace.channels.ChannelRepository;
+import io.storyspace.engagement.UploadNotifier;
 import io.storyspace.video.VideoDtos.AssignChannelRequest;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.UpdateAccessRequest;
@@ -27,12 +28,14 @@ public class VideoAssetService {
     private final VideoAssetRepository assets;
     private final VideoRenditionRepository renditions;
     private final ChannelRepository channels;
+    private final UploadNotifier uploadNotifier;
 
     public VideoAssetService(VideoAssetRepository assets, VideoRenditionRepository renditions,
-                             ChannelRepository channels) {
+                             ChannelRepository channels, UploadNotifier uploadNotifier) {
         this.assets = assets;
         this.renditions = renditions;
         this.channels = channels;
+        this.uploadNotifier = uploadNotifier;
     }
 
     @Transactional
@@ -60,7 +63,9 @@ public class VideoAssetService {
         VideoAsset asset = requireVisible(viewer, id);
         asset.assignChannel(request.channelId() == null ? null
                 : requireOwnChannel(asset.getOwner(), request.channelId()));
-        return dto(assets.save(asset));
+        VideoDto result = dto(assets.save(asset));
+        uploadNotifier.maybeNotifySubscribers(asset);
+        return result;
     }
 
     private Channel requireOwnChannel(Account owner, UUID channelId) {
@@ -107,7 +112,10 @@ public class VideoAssetService {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
-        return dto(assets.save(asset));
+        VideoDto result = dto(assets.save(asset));
+        // Publishing a READY channel video notifies subscribers (once).
+        uploadNotifier.maybeNotifySubscribers(asset);
+        return result;
     }
 
     /** Title/description/category/tags edit; owner-or-admin only. */

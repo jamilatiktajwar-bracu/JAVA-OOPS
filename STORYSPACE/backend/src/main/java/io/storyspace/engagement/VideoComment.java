@@ -1,0 +1,84 @@
+package io.storyspace.engagement;
+
+import io.storyspace.accounts.Account;
+import io.storyspace.video.VideoAsset;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/** A comment on a public video. HIDDEN comments never list publicly. */
+@Entity
+@Table(name = "video_comments")
+public class VideoComment {
+
+    public enum Status { VISIBLE, HIDDEN }
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "video_asset_id", nullable = false)
+    private VideoAsset video;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "author_id", nullable = false)
+    private Account author;
+
+    @Column(nullable = false, length = 1000)
+    private String body;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Status status = Status.VISIBLE;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    @Version
+    private long version;
+
+    protected VideoComment() {
+    }
+
+    public VideoComment(VideoAsset video, Account author, String body) {
+        this.video = video;
+        this.author = author;
+        this.body = requireBody(body);
+    }
+
+    static String requireBody(String body) {
+        String clean = body == null ? "" : body.trim();
+        if (clean.isEmpty() || clean.length() > 1000) {
+            throw new IllegalArgumentException("comment must contain 1-1000 characters");
+        }
+        return clean;
+    }
+
+    public void setHidden(boolean hidden) {
+        status = hidden ? Status.HIDDEN : Status.VISIBLE;
+        updatedAt = Instant.now();
+    }
+
+    public UUID getId() { return id; }
+    public VideoAsset getVideo() { return video; }
+    public Account getAuthor() { return author; }
+    public String getBody() { return body; }
+    public Status getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}

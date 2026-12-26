@@ -12,6 +12,10 @@ public class SecurityConfig {
     // Public creator channel pages; only READY+PUBLIC videos list there.
     // /api/channels/mine still requires auth inside the controller.
     .requestMatchers(HttpMethod.GET,"/api/channels/*","/api/channels/*/videos","/api/discover/**").permitAll()
+    // Public engagement reads (like/comment counts, visible comments) and
+    // PUBLIC playlist pages; the service 404s anything not public. Writes,
+    // /api/playlists/mine and /watch-later still require auth in-controller.
+    .requestMatchers(HttpMethod.GET,"/api/videos/*/engagement","/api/videos/*/comments","/api/playlists/*").permitAll()
     // Payment providers have no user bearer token; the webhook signature is the
     // authentication, verified in PaymentWebhookService (fail-closed when the
     // provider is disabled). Permit exactly this route and method, nothing else.

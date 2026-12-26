@@ -11,4 +11,6 @@ public interface ChannelSubscriptionRepository extends JpaRepository<ChannelSubs
     void deleteByChannel_IdAndSubscriber_Id(UUID channelId, UUID subscriberId);
     /** Channels one account subscribes to — a recommendation signal. */
     List<ChannelSubscription> findBySubscriber_Id(UUID subscriberId);
+    /** Subscribers of one channel — upload notification recipients. */
+    List<ChannelSubscription> findByChannel_Id(UUID channelId);
 }

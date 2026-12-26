@@ -1,5 +1,6 @@
 package io.storyspace.transcode;
 
+import io.storyspace.engagement.UploadNotifier;
 import io.storyspace.storage.ObjectStorage;
 import io.storyspace.video.RenditionStatus;
 import io.storyspace.video.VideoAsset;
@@ -55,6 +56,14 @@ public class TranscodeWorker {
         this.transcoder = transcoder;
         this.lease = Duration.ofSeconds(leaseSeconds);
         this.retryBackoffBase = Duration.ofSeconds(retryBackoffSeconds);
+    }
+
+    /** Optional so manually-constructed workers (tests) still work. */
+    private UploadNotifier uploadNotifier;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setUploadNotifier(UploadNotifier uploadNotifier) {
+        this.uploadNotifier = uploadNotifier;
     }
 
     /** Claims and processes at most one job. Returns true if a job ran. */
@@ -158,6 +167,10 @@ public class TranscodeWorker {
             job.succeed();
             jobs.save(job);
         });
+        // A video published before transcoding notifies subscribers now.
+        if (uploadNotifier != null) {
+            uploadNotifier.maybeNotifySubscribers(assetId);
+        }
     }
 
     private void completeFailure(UUID jobId, UUID assetId, String error) {

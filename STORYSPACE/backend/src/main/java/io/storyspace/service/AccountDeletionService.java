@@ -32,6 +32,13 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM social_follows WHERE follower_id = ? OR following_id = ?",id,id);
         jdbc.update("DELETE FROM user_library WHERE account_id = ?",id);
         jdbc.update("DELETE FROM subscriptions WHERE account_id = ?",id);
+        // Engagement: own playlists/reactions/comments/reports, plus other
+        // people's engagement on this account's videos (before video rows go).
+        jdbc.update("DELETE FROM playlist_items WHERE playlist_id IN (SELECT id FROM playlists WHERE owner_id = ?) OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id,id);
+        jdbc.update("DELETE FROM playlists WHERE owner_id = ?",id);
+        jdbc.update("DELETE FROM video_comment_reports WHERE reporter_id = ? OR comment_id IN (SELECT id FROM video_comments WHERE author_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?))",id,id,id);
+        jdbc.update("DELETE FROM video_comments WHERE author_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id,id);
+        jdbc.update("DELETE FROM video_reactions WHERE account_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id,id);
         // Refresh tokens and owned video assets reference the account directly.
         jdbc.update("DELETE FROM refresh_tokens WHERE account_id = ?",id);
         jdbc.update("DELETE FROM playback_progress WHERE account_id = ?",id);

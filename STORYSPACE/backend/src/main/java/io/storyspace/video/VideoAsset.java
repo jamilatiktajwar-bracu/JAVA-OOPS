@@ -100,6 +100,10 @@ public class VideoAsset {
     @Column(name = "rights_end")
     private Instant rightsEnd;
 
+    /** When channel subscribers were notified about this upload; null = not yet. */
+    @Column(name = "upload_notified_at")
+    private Instant uploadNotifiedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -284,6 +288,16 @@ public class VideoAsset {
     public AccessTier getAccessTier() { return accessTier; }
     public Instant getRightsStart() { return rightsStart; }
     public Instant getRightsEnd() { return rightsEnd; }
+    public Instant getUploadNotifiedAt() { return uploadNotifiedAt; }
+
+    /** Stamps the one-time subscriber upload notification. */
+    public void markUploadNotified() {
+        if (uploadNotifiedAt == null) {
+            uploadNotifiedAt = Instant.now();
+            touch();
+        }
+    }
+
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
