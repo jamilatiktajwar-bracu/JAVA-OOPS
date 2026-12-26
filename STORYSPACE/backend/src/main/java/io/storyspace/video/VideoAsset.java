@@ -1,0 +1,147 @@
+package io.storyspace.video;
+
+import io.storyspace.accounts.Account;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * A creator/admin-owned video and its processing state. This is the domain
+ * core of the streaming platform: upload/ingest registers the original file,
+ * the transcoding pipeline produces {@link VideoRendition}s, and playback is
+ * only ever allowed once the asset is {@link VideoStatus#READY}.
+ */
+@Entity
+@Table(name = "video_assets")
+public class VideoAsset {
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private Account owner;
+
+    @Column(nullable = false, length = 160)
+    private String title;
+
+    @Column(nullable = false, length = 2500)
+    private String description = "";
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private VideoStatus status = VideoStatus.UPLOADED;
+
+    /** Storage key of the uploaded original; null until ingest completes. */
+    @Column(name = "original_object_key", length = 512)
+    private String originalObjectKey;
+
+    @Column(name = "content_type", length = 120)
+    private String contentType;
+
+    @Column(name = "size_bytes")
+    private Long sizeBytes;
+
+    @Column(name = "duration_seconds")
+    private Double durationSeconds;
+
+    @Column(name = "failure_reason", length = 500)
+    private String failureReason;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    @Version
+    private long version;
+
+    protected VideoAsset() {
+    }
+
+    public VideoAsset(Account owner, String title, String description) {
+        this.owner = owner;
+        this.title = title;
+        this.description = description == null ? "" : description;
+    }
+
+    /** Records the stored original after ingest; only before processing starts. */
+    public void attachOriginal(String objectKey, String contentType, long sizeBytes) {
+        if (status != VideoStatus.UPLOADED) {
+            throw new IllegalStateException("Original can only be attached while UPLOADED, not " + status);
+        }
+        if (objectKey == null || objectKey.isBlank()) throw new IllegalArgumentException("objectKey is required");
+        if (sizeBytes <= 0) throw new IllegalArgumentException("sizeBytes must be positive");
+        this.originalObjectKey = objectKey;
+        this.contentType = contentType;
+        this.sizeBytes = sizeBytes;
+        touch();
+    }
+
+    public void markProcessing() {
+        if (status != VideoStatus.UPLOADED && status != VideoStatus.FAILED) {
+            throw new IllegalStateException("Cannot start processing from " + status);
+        }
+        if (originalObjectKey == null) {
+            throw new IllegalStateException("Cannot process before the original is uploaded");
+        }
+        status = VideoStatus.PROCESSING;
+        failureReason = null;
+        touch();
+    }
+
+    public void markReady(double durationSeconds) {
+        if (status != VideoStatus.PROCESSING) {
+            throw new IllegalStateException("Cannot become READY from " + status);
+        }
+        if (durationSeconds <= 0) throw new IllegalArgumentException("durationSeconds must be positive");
+        this.durationSeconds = durationSeconds;
+        status = VideoStatus.READY;
+        failureReason = null;
+        touch();
+    }
+
+    public void markFailed(String reason) {
+        if (status == VideoStatus.READY) {
+            throw new IllegalStateException("A READY asset cannot fail; create a new processing run instead");
+        }
+        status = VideoStatus.FAILED;
+        failureReason = reason == null || reason.isBlank() ? "Processing failed"
+                : reason.substring(0, Math.min(reason.length(), 500));
+        touch();
+    }
+
+    public boolean isPlayable() {
+        return status == VideoStatus.READY;
+    }
+
+    private void touch() {
+        updatedAt = Instant.now();
+    }
+
+    public UUID getId() { return id; }
+    public Account getOwner() { return owner; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public VideoStatus getStatus() { return status; }
+    public String getOriginalObjectKey() { return originalObjectKey; }
+    public String getContentType() { return contentType; }
+    public Long getSizeBytes() { return sizeBytes; }
+    public Double getDurationSeconds() { return durationSeconds; }
+    public String getFailureReason() { return failureReason; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}
