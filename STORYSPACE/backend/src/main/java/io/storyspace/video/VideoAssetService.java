@@ -1,6 +1,9 @@
 package io.storyspace.video;
 
 import io.storyspace.accounts.Account;
+import io.storyspace.channels.Channel;
+import io.storyspace.channels.ChannelRepository;
+import io.storyspace.video.VideoDtos.AssignChannelRequest;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.UpdateAccessRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
@@ -22,17 +25,46 @@ public class VideoAssetService {
 
     private final VideoAssetRepository assets;
     private final VideoRenditionRepository renditions;
+    private final ChannelRepository channels;
 
-    public VideoAssetService(VideoAssetRepository assets, VideoRenditionRepository renditions) {
+    public VideoAssetService(VideoAssetRepository assets, VideoRenditionRepository renditions,
+                             ChannelRepository channels) {
         this.assets = assets;
         this.renditions = renditions;
+        this.channels = channels;
     }
 
     @Transactional
     public VideoDto create(Account owner, CreateVideoRequest request) {
-        VideoAsset asset = assets.save(new VideoAsset(owner, request.title().trim(),
-                request.description() == null ? "" : request.description().trim()));
-        return dto(asset);
+        VideoAsset asset = new VideoAsset(owner, request.title().trim(),
+                request.description() == null ? "" : request.description().trim());
+        if (request.channelId() != null) {
+            asset.assignChannel(requireOwnChannel(owner, request.channelId()));
+        }
+        if (request.visibility() != null) {
+            asset.setVisibility(request.visibility());
+        }
+        return dto(assets.save(asset));
+    }
+
+    /** Assigns/unassigns an owned video to the owner's own channel. */
+    @Transactional
+    public VideoDto assignChannel(Account viewer, UUID id, AssignChannelRequest request) {
+        VideoAsset asset = requireVisible(viewer, id);
+        asset.assignChannel(request.channelId() == null ? null
+                : requireOwnChannel(asset.getOwner(), request.channelId()));
+        return dto(assets.save(asset));
+    }
+
+    private Channel requireOwnChannel(Account owner, UUID channelId) {
+        Channel channel = channels.findById(channelId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Channel not found."));
+        if (!channel.getOwner().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only upload to your own channel.");
+        }
+        return channel;
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +94,9 @@ public class VideoAssetService {
         VideoAsset asset = requireVisible(viewer, id);
         try {
             asset.configureAccess(request.accessTier(), request.rightsStart(), request.rightsEnd());
+            if (request.visibility() != null) {
+                asset.setVisibility(request.visibility());
+            }
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }

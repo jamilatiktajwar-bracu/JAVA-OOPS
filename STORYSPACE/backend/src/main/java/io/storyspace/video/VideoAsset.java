@@ -1,6 +1,7 @@
 package io.storyspace.video;
 
 import io.storyspace.accounts.Account;
+import io.storyspace.channels.Channel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -33,6 +34,16 @@ public class VideoAsset {
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private Account owner;
+
+    /** Creator channel this video belongs to; null until assigned. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "channel_id")
+    private Channel channel;
+
+    /** Public-surface visibility; PRIVATE by default (fail-closed). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private VideoVisibility visibility = VideoVisibility.PRIVATE;
 
     @Column(nullable = false, length = 160)
     private String title;
@@ -178,6 +189,18 @@ public class VideoAsset {
         touch();
     }
 
+    /** Assigns (or clears, with null) the creator channel. Ownership is checked by the service. */
+    public void assignChannel(Channel channel) {
+        this.channel = channel;
+        touch();
+    }
+
+    public void setVisibility(VideoVisibility visibility) {
+        if (visibility == null) throw new IllegalArgumentException("visibility is required");
+        this.visibility = visibility;
+        touch();
+    }
+
     /** True when {@code now} is inside the rights window (bounds optional). */
     public boolean withinRightsWindow(Instant now) {
         return (rightsStart == null || !now.isBefore(rightsStart))
@@ -190,6 +213,8 @@ public class VideoAsset {
 
     public UUID getId() { return id; }
     public Account getOwner() { return owner; }
+    public Channel getChannel() { return channel; }
+    public VideoVisibility getVisibility() { return visibility; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public VideoStatus getStatus() { return status; }

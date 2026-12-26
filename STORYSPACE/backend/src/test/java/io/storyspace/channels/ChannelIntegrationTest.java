@@ -1,0 +1,314 @@
+package io.storyspace.channels;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.storyspace.accounts.Account;
+import io.storyspace.accounts.AccountRepository;
+import io.storyspace.video.VideoAsset;
+import io.storyspace.video.VideoAssetRepository;
+import io.storyspace.video.VideoVisibility;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Creator channels end-to-end: handle validation/uniqueness, one channel per
+ * account, owner-only update/upload-to-channel, public page listing READY +
+ * PUBLIC only, and idempotent subscribe/unsubscribe with counts.
+ */
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:storyspace-channels;DB_CLOSE_DELAY=-1",
+        "app.security.token-secret=test-token-secret-for-channels-0123456789",
+        "app.transcode.enabled=false"
+})
+@AutoConfigureMockMvc
+class ChannelIntegrationTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+    @Autowired AccountRepository accounts;
+    @Autowired ChannelRepository channels;
+    @Autowired VideoAssetRepository videos;
+
+    private record User(String bearer, Account account) {
+    }
+
+    private User register(String name) throws Exception {
+        String email = name + "-" + System.nanoTime() + "@example.test";
+        MvcResult result = mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email
+                                + "\",\"password\":\"strong-password-123\",\"displayName\":\""
+                                + name + "\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String token = mapper.readTree(result.getResponse().getContentAsString())
+                .get("token").asText();
+        return new User("Bearer " + token,
+                accounts.findByEmailIgnoreCase(email).orElseThrow());
+    }
+
+    private String uniqueHandle(String base) {
+        return base + (System.nanoTime() % 1_000_000);
+    }
+
+    private MvcResult createChannel(User user, String handle) throws Exception {
+        return mvc.perform(post("/api/channels")
+                        .header("Authorization", user.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + handle
+                                + "\",\"displayName\":\"Creator\",\"bio\":\"Original videos\"}"))
+                .andReturn();
+    }
+
+    @Test
+    void handleValidationUniquenessAndOnePerAccount() throws Exception {
+        User creator = register("creator");
+        User other = register("other");
+
+        // Invalid handles: too short, illegal characters, reserved, leading dot.
+        for (String bad : new String[]{"ab", "bad handle!", "admin", ".hidden", "a..b"}) {
+            mvc.perform(post("/api/channels")
+                            .header("Authorization", creator.bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"handle\":\"" + bad + "\",\"displayName\":\"X\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        String handle = uniqueHandle("dhaka-films");
+        // Mixed case normalizes to lowercase.
+        mvc.perform(post("/api/channels")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + handle.toUpperCase()
+                                + "\",\"displayName\":\"Dhaka Films\",\"bio\":\"Metro stories\","
+                                + "\"avatarKey\":\"avatars/dhaka.png\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.handle").value(handle))
+                .andExpect(jsonPath("$.avatarKey").value("avatars/dhaka.png"))
+                .andExpect(jsonPath("$.subscriberCount").value(0));
+
+        // Same account cannot create a second channel.
+        createChannel(creator, uniqueHandle("second"));
+        mvc.perform(post("/api/channels")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + uniqueHandle("third")
+                                + "\",\"displayName\":\"Third\"}"))
+                .andExpect(status().isConflict());
+
+        // Another account cannot take the handle (any case).
+        mvc.perform(post("/api/channels")
+                        .header("Authorization", other.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + handle.toUpperCase()
+                                + "\",\"displayName\":\"Copycat\"}"))
+                .andExpect(status().isConflict());
+
+        // Unauthenticated create/mine are rejected; public page is open.
+        mvc.perform(post("/api/channels")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + uniqueHandle("anon")
+                                + "\",\"displayName\":\"Anon\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/channels/mine")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/channels/" + handle))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.handle").value(handle))
+                .andExpect(jsonPath("$.hasAvatar").value(true))
+                .andExpect(content().string(not(containsString("avatars/dhaka.png"))));
+        mvc.perform(get("/api/channels/no-such-channel-xyz"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateOwnChannelAndHandleConflict() throws Exception {
+        User creator = register("updater");
+        User rival = register("rival");
+        String handle = uniqueHandle("updater");
+        String rivalHandle = uniqueHandle("rival");
+        createChannel(creator, handle);
+        createChannel(rival, rivalHandle);
+
+        mvc.perform(put("/api/channels/mine")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"New Name\",\"bio\":\"Updated bio\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("New Name"))
+                .andExpect(jsonPath("$.bio").value("Updated bio"))
+                .andExpect(jsonPath("$.handle").value(handle));
+
+        // Renaming onto a taken handle conflicts; renaming to a free one works.
+        mvc.perform(put("/api/channels/mine")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + rivalHandle + "\"}"))
+                .andExpect(status().isConflict());
+        String renamed = uniqueHandle("renamed");
+        mvc.perform(put("/api/channels/mine")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"handle\":\"" + renamed + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.handle").value(renamed));
+        mvc.perform(get("/api/channels/" + renamed)).andExpect(status().isOk());
+        mvc.perform(get("/api/channels/" + handle)).andExpect(status().isNotFound());
+
+        // A user without a channel gets 404 on mine/update, not someone else's.
+        User nobody = register("nobody");
+        mvc.perform(get("/api/channels/mine").header("Authorization", nobody.bearer()))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/channels/mine")
+                        .header("Authorization", nobody.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"Hijack\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void subscribeIsIdempotentWithCounts() throws Exception {
+        User creator = register("star");
+        User fan = register("fan");
+        User fan2 = register("fan2");
+        String handle = uniqueHandle("star");
+        createChannel(creator, handle);
+
+        // Own-channel subscribe rejected; unauthenticated rejected.
+        mvc.perform(post("/api/channels/" + handle + "/subscribe")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/channels/" + handle + "/subscribe"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/channels/" + handle + "/subscribe")
+                        .header("Authorization", fan.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscribed").value(true))
+                .andExpect(jsonPath("$.subscriberCount").value(1));
+        // Repeat subscribe: still success, count unchanged.
+        mvc.perform(post("/api/channels/" + handle + "/subscribe")
+                        .header("Authorization", fan.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscriberCount").value(1));
+        mvc.perform(post("/api/channels/" + handle + "/subscribe")
+                        .header("Authorization", fan2.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscriberCount").value(2));
+        mvc.perform(get("/api/channels/" + handle))
+                .andExpect(jsonPath("$.subscriberCount").value(2));
+
+        mvc.perform(delete("/api/channels/" + handle + "/subscribe")
+                        .header("Authorization", fan.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscribed").value(false))
+                .andExpect(jsonPath("$.subscriberCount").value(1));
+        // Repeat unsubscribe: idempotent success.
+        mvc.perform(delete("/api/channels/" + handle + "/subscribe")
+                        .header("Authorization", fan.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscriberCount").value(1));
+    }
+
+    @Test
+    void uploadToChannelOwnershipAndPublicListingFilter() throws Exception {
+        User creator = register("uploader");
+        User intruder = register("intruder");
+        String handle = uniqueHandle("uploader");
+        MvcResult created = createChannel(creator, handle);
+        UUID channelId = UUID.fromString(mapper.readTree(
+                created.getResponse().getContentAsString()).get("id").asText());
+
+        // Creating a video straight onto own channel works; onto another's is 403.
+        MvcResult video = mvc.perform(post("/api/videos")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Public ready\",\"channelId\":\"" + channelId
+                                + "\",\"visibility\":\"PUBLIC\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.channelId").value(channelId.toString()))
+                .andExpect(jsonPath("$.visibility").value("PUBLIC"))
+                .andReturn();
+        UUID publicVideoId = UUID.fromString(mapper.readTree(
+                video.getResponse().getContentAsString()).get("id").asText());
+        mvc.perform(post("/api/videos")
+                        .header("Authorization", intruder.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Hijack\",\"channelId\":\"" + channelId + "\"}"))
+                .andExpect(status().isForbidden());
+
+        // Seed the other states directly: READY+PRIVATE and PROCESSING+PUBLIC
+        // must never list; only READY+PUBLIC does.
+        Channel channel = channels.findById(channelId).orElseThrow();
+        markReady(publicVideoId);
+        VideoAsset privateReady = seedVideo(creator.account(), channel,
+                VideoVisibility.PRIVATE, true);
+        seedVideo(creator.account(), channel, VideoVisibility.PUBLIC, false);
+        videos.save(privateReady);
+
+        mvc.perform(get("/api/channels/" + handle + "/videos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(publicVideoId.toString()))
+                .andExpect(jsonPath("$[0].title").value("Public ready"));
+
+        // Assign/unassign flow: intruder cannot touch creator's video (404),
+        // creator can unassign, then it leaves the public list.
+        mvc.perform(put("/api/videos/" + publicVideoId + "/channel")
+                        .header("Authorization", intruder.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"channelId\":null}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/videos/" + publicVideoId + "/channel")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"channelId\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.channelId").doesNotExist());
+        mvc.perform(get("/api/channels/" + handle + "/videos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        // Default visibility is PRIVATE (fail-closed).
+        mvc.perform(post("/api/videos")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Default private\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.visibility").value("PRIVATE"));
+    }
+
+    private void markReady(UUID videoId) {
+        VideoAsset asset = videos.findById(videoId).orElseThrow();
+        asset.attachOriginal("originals/" + videoId + ".mp4", "video/mp4", 1024);
+        asset.markProcessing();
+        asset.markReady(120);
+        videos.save(asset);
+    }
+
+    private VideoAsset seedVideo(Account owner, Channel channel,
+                                 VideoVisibility visibility, boolean ready) {
+        VideoAsset asset = new VideoAsset(owner, "Seeded " + visibility + " " + ready, "");
+        asset.assignChannel(channel);
+        asset.setVisibility(visibility);
+        asset.attachOriginal("originals/" + System.nanoTime() + ".mp4", "video/mp4", 1024);
+        asset.markProcessing();
+        if (ready) asset.markReady(60);
+        return videos.save(asset);
+    }
+}

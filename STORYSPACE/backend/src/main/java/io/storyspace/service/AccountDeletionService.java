@@ -39,6 +39,9 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM transcode_jobs WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM video_renditions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM video_assets WHERE owner_id = ?",id);
+        // Creator channel + subscriptions (own channel's subscribers and own subscriptions).
+        jdbc.update("DELETE FROM channel_subscriptions WHERE subscriber_id = ? OR channel_id IN (SELECT id FROM channels WHERE owner_id = ?)",id,id);
+        jdbc.update("DELETE FROM channels WHERE owner_id = ?",id);
 
         // Keep the append-only moderation history while detaching the deleted moderator identity.
         jdbc.update("UPDATE moderation_events SET moderator_id = NULL WHERE moderator_id = ?",id);

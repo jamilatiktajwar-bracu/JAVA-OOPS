@@ -4,6 +4,7 @@ import io.storyspace.service.CurrentAccount;
 import io.storyspace.transcode.TranscodeDtos.TranscodeJobDto;
 import io.storyspace.transcode.TranscodeService;
 import io.storyspace.video.VideoAssetService;
+import io.storyspace.video.VideoDtos.AssignChannelRequest;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.UpdateAccessRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
@@ -83,6 +84,13 @@ public class VideoController {
     public VideoDto updateAccess(@PathVariable UUID id,
                                  @Valid @RequestBody UpdateAccessRequest request) {
         return service.updateAccess(current.require(), id, request);
+    }
+
+    /** Assign/unassign the video to the owner's creator channel. */
+    @PutMapping("/{id}/channel")
+    public VideoDto assignChannel(@PathVariable UUID id,
+                                  @Valid @RequestBody AssignChannelRequest request) {
+        return service.assignChannel(current.require(), id, request);
     }
 
     /** Multipart ingest of the original file; owner-only, validated, checksummed. */
