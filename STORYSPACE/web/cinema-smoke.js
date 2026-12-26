@@ -58,13 +58,24 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v328/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v329/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
   assert.ok(cinema.includes(endpoint), "cinema must call " + endpoint);
 }
 assert.ok(cinema.includes('"storyspace.token"'), "cinema must reuse the main app sign-in token");
+// Cinema has its own account surface now: sign in / register / sign out
+// against the real auth API, sharing the main app's storage keys.
+for (const endpoint of ["/auth/login", "/auth/register", "/auth/logout"]) {
+  assert.ok(cinema.includes(endpoint) || cinema.includes('"/auth/"+'), "cinema must call " + endpoint);
+}
+assert.ok(cinema.includes('"storyspace.account"'), "cinema must share the main app account record");
+assert.ok(cinema.includes('id="accountBtn"'), "cinema header needs an account button");
+assert.match(cinema, /Password must be 8/, "register form must mirror the backend password rule");
+assert.match(cinema, /Email or password is incorrect/, "login failure must stay generic");
+assert.match(cinema, /session expired/i, "expired sessions must be reported, not silently kept");
+assert.ok(!/localStorage\.setItem\([^)]*password/i.test(cinema), "cinema must never persist the password");
 assert.match(cinema, /Synced with your StorySpace account/, "cinema must report account sync honestly");
 assert.match(cinema, /New on StorySpace/, "creator uploads need their own home rail");
 

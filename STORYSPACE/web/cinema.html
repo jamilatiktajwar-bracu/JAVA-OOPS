@@ -16,6 +16,27 @@ nav.main button{opacity:.85}nav.main button.active{opacity:1;font-weight:700}
 .hright{margin-left:auto;display:flex;align-items:center;gap:16px}
 .iconbtn{font-size:20px;line-height:1}
 .avatar{width:32px;height:32px;border-radius:4px;background:linear-gradient(135deg,#e50914,#7a0c12);display:grid;place-items:center;font-weight:800}
+.signin-pill{background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:8px 16px;border-radius:4px;white-space:nowrap}
+.auth{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.72);display:none;place-items:center;padding:18px}
+.auth.on{display:grid}
+.auth-box{position:relative;width:min(430px,100%);max-height:94svh;overflow:auto;background:rgba(10,10,12,.94);border:1px solid var(--line);border-radius:10px;padding:34px 30px 28px}
+.auth-box h2{font-size:30px;font-weight:900;margin-bottom:8px}
+.auth-box .sub{color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:20px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:18px}
+.auth-tabs button{flex:1;padding:10px;border:1px solid #444;border-radius:5px;font-weight:700;color:var(--muted)}
+.auth-tabs button.active{background:#fff;color:#000;border-color:#fff}
+.auth-box label{display:block;font-size:13px;font-weight:700;color:#d2d2d2;margin:14px 0 6px}
+.auth-box input{width:100%;background:#1a1a20;border:1px solid #444;color:#fff;border-radius:5px;padding:13px 14px;font-size:16px;outline:none}
+.auth-box input:focus{border-color:#fff}
+.auth-submit{width:100%;justify-content:center;background:var(--red);color:#fff;margin-top:22px}
+.auth-submit:disabled{opacity:.55;cursor:wait}
+.auth-status{min-height:20px;color:#f5c518;font-size:14px;line-height:1.45;margin-top:14px}
+.auth-note{color:#8c8c8c;font-size:12.5px;line-height:1.55;margin-top:16px}
+.auth-note a{text-decoration:underline}
+.account-line{display:flex;gap:14px;align-items:center;margin:6px 0 18px}
+.account-line .avatar{width:48px;height:48px;font-size:20px}
+.account-line b{display:block;font-size:17px}.account-line span{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.signout{width:100%;justify-content:center;background:rgba(109,109,110,.55);color:#fff;margin-top:8px}
 .hero{width:100%;position:relative;min-height:88svh;display:flex;align-items:flex-end;overflow:hidden}
 .hero .backdrop{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .6s}
 .hero .shade{position:absolute;inset:0;background:linear-gradient(77deg,rgba(0,0,0,.85) 25%,transparent 65%),linear-gradient(0deg,var(--bg) 2%,transparent 45%)}
@@ -104,7 +125,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   </nav>
   <div class="hright">
     <button class="iconbtn" data-nav="search" aria-label="Search">⌕</button>
-    <div class="avatar">J</div>
+    <button id="accountBtn" class="signin-pill">Sign In</button>
   </div>
 </header>
 
@@ -139,8 +160,9 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 </div></main>
 
 <div class="sheet" id="sheet"><div class="sheet-box" id="sheetBox"></div></div>
+<div class="auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="auth-box" id="authBox"></div></div>
 <div class="player" id="player">
-  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span></div>
+  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
   <video id="video" controls playsinline></video>
 </div>
 
@@ -290,7 +312,7 @@ function openSheet(id){
    <div class="sheet-hero" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 60% 22%),#181818)">
      <div class="shade"></div><button class="close" id="sheetClose">✕</button><h2>${esc(c.t)}</h2></div>
    <div class="sheet-body">
-     <div class="meta"><span class="score">${Math.round(c.s*10)}% Match</span><span>${c.y}</span>
+     <div class="meta"><span class="score">${c.s==null?(c.q==="PLUS"?"PLUS title":"Free to watch"):Math.round(c.s*10)+"% Match"}</span><span>${c.y||""}</span>
        <span class="badge">${c.g}</span><span>${c.d}</span><span class="badge hd">${c.q}</span>
        ${c.live?'<span class="badge" style="background:var(--red);border:0;font-weight:900">LIVE</span>':""}</div>
      <button class="btn bigplay" data-play="${c.id}">▶ Play</button>
@@ -338,13 +360,14 @@ function flushServerProgress(){
 async function play(id){
   const c=byId(id),v=$("#video");
   if(!c)return;
-  $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;
+  $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;
   $("#player").classList.add("on");closeSheet();
   currentServerId=null;
   if(c.server){
     if(!authToken()){
       v.removeAttribute("src");v.load();
       $("#pSrc").textContent=CinemaApi.denialMessage(401);
+      $("#pSignIn").hidden=false;
       return;
     }
     $("#pSrc").textContent="Starting secure playback…";
@@ -354,6 +377,7 @@ async function play(id){
     }catch(e){
       v.removeAttribute("src");v.load();
       $("#pSrc").textContent=CinemaApi.denialMessage(e.status,e.message);
+      if(e.status===401){clearSession();$("#pSignIn").hidden=false}
       return;
     }
     if(!$("#player").classList.contains("on"))return;
@@ -401,8 +425,113 @@ $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").o
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
 $("#pClose").onclick=()=>{flushServerProgress();currentServerId=null;const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
-addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
+$("#pSignIn").onclick=()=>{$("#pClose").click();openAuth("login")};
+$("#auth").onclick=e=>{if(e.target.id==="auth")closeAuth()};
 addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{passive:true});
+
+// ---- Account: sign in / create account / sign out, shared with the main
+// app through the same localStorage keys (storyspace.token / .account).
+// The password is only sent to the API; it is never stored on this device.
+function account(){try{return JSON.parse(localStorage.getItem("storyspace.account"))}catch{return null}}
+function clearSession(){
+  try{localStorage.removeItem("storyspace.token");localStorage.removeItem("storyspace.account");localStorage.removeItem("storyspace.refreshToken")}catch{}
+  renderAccountBtn();
+}
+function renderAccountBtn(){
+  const btn=$("#accountBtn"),acc=authToken()?account():null;
+  if(acc){btn.className="avatar";btn.textContent=String(acc.displayName||acc.email||"S").slice(0,1).toUpperCase();btn.setAttribute("aria-label","Account · "+(acc.displayName||acc.email||""))}
+  else{btn.className="signin-pill";btn.textContent="Sign In";btn.setAttribute("aria-label","Sign in")}
+}
+let authMode="login";
+function openAuth(mode="login"){
+  authMode=mode;renderAuth();
+  $("#auth").classList.add("on");document.body.style.overflow="hidden";
+  $("#authBox input")?.focus();
+}
+function closeAuth(){$("#auth").classList.remove("on");if(!$("#sheet").classList.contains("on"))document.body.style.overflow=""}
+function renderAuth(){
+  const acc=authToken()?account():null;
+  if(acc){
+    $("#authBox").innerHTML=`
+     <button class="close" id="authClose">✕</button>
+     <h2>Your account</h2>
+     <div class="account-line"><div class="avatar">${esc(String(acc.displayName||acc.email||"S").slice(0,1).toUpperCase())}</div>
+       <div><b>${esc(acc.displayName||"StorySpace viewer")}</b><span>${esc(acc.email||"")}${acc.role?" · "+esc(acc.role):""}</span></div></div>
+     <p class="sub">My List and Watch History sync with this account, and creator uploads play with your plan's access.</p>
+     <button class="btn signout" id="signOutBtn">Sign out</button>
+     <p class="auth-note">Preferences, creator studio and billing live in <a href="index.html">the full StorySpace app</a> — same account.</p>`;
+    $("#authClose").onclick=closeAuth;
+    $("#signOutBtn").onclick=signOut;
+    return;
+  }
+  const register=authMode==="register";
+  $("#authBox").innerHTML=`
+   <button class="close" id="authClose">✕</button>
+   <h2 id="authTitle">${register?"Create account":"Sign in"}</h2>
+   <p class="sub">${register?"One account for Cinema and the full StorySpace app — synced My List, history and creator uploads.":"Welcome back. Your My List, history and creator uploads sync automatically."}</p>
+   <div class="auth-tabs">
+     <button data-auth-mode="login" class="${register?"":"active"}">Sign in</button>
+     <button data-auth-mode="register" class="${register?"active":""}">Create account</button>
+   </div>
+   <form id="authForm" novalidate>
+     ${register?'<label for="authName">Display name</label><input id="authName" autocomplete="name" maxlength="80" required>':""}
+     <label for="authEmail">Email</label>
+     <input id="authEmail" type="email" autocomplete="email" maxlength="190" required>
+     <label for="authPassword">Password</label>
+     <input id="authPassword" type="password" autocomplete="${register?"new-password":"current-password"}" ${register?'minlength="8" maxlength="72"':""} required>
+     <button class="btn auth-submit" id="authSubmit" type="submit">${register?"Create account":"Sign in"}</button>
+     <div class="auth-status" id="authStatus" role="status"></div>
+   </form>
+   <p class="auth-note">Demo titles play without an account. Creator uploads need sign-in, and PLUS titles need an active plan.</p>`;
+  $("#authClose").onclick=closeAuth;
+  $$("[data-auth-mode]").forEach(b=>b.onclick=()=>{authMode=b.dataset.authMode;renderAuth();$("#authBox input")?.focus()});
+  $("#authForm").onsubmit=submitAuth;
+}
+async function submitAuth(e){
+  e.preventDefault();
+  const register=authMode==="register";
+  const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
+  const displayName=register?$("#authName").value.trim():"";
+  const status=$("#authStatus"),submit=$("#authSubmit");
+  if(register&&!displayName){status.textContent="Enter a display name.";return}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){status.textContent="Enter a valid email address.";return}
+  if(register&&(password.length<8||password.length>72)){status.textContent="Password must be 8–72 characters.";return}
+  if(!password){status.textContent="Enter your password.";return}
+  if(!apiRoot()){status.textContent="Accounts are not configured in this build yet — demo titles still play, and My List stays on this device.";return}
+  submit.disabled=true;status.textContent=register?"Creating your account…":"Signing in…";
+  try{
+    const response=await apiFetch("/auth/"+(register?"register":"login"),
+      {method:"POST",body:JSON.stringify(register?{email,password,displayName}:{email,password})});
+    if(!response?.token||!response?.profile)throw new Error("The server returned an incomplete sign-in response.");
+    try{
+      localStorage.setItem("storyspace.token",response.token);
+      localStorage.setItem("storyspace.account",JSON.stringify(response.profile));
+      if(response.refreshToken)localStorage.setItem("storyspace.refreshToken",response.refreshToken);
+    }catch{}
+    renderAccountBtn();closeAuth();
+    setSyncNote("Signed in — syncing My List and history…");
+    syncFromServer();
+  }catch(err){
+    status.textContent=err.status===401?"Email or password is incorrect."
+      :err.status===409?"An account with this email already exists — sign in instead."
+      :err.status===429?"Too many attempts. Wait a few minutes and try again."
+      :(err.message||"Sign-in failed.")+" Check your connection and try again.";
+    submit.disabled=false;
+  }
+}
+async function signOut(){
+  let refreshToken="";
+  try{refreshToken=localStorage.getItem("storyspace.refreshToken")||""}catch{}
+  if(refreshToken&&apiRoot()){
+    // Revoke this device's refresh family server-side; local sign-out
+    // proceeds even if the network call fails.
+    try{await apiFetch("/auth/logout",{method:"POST",body:JSON.stringify({refreshToken})})}catch{}
+  }
+  clearSession();closeAuth();
+  setSyncNote("Signed out. My List and history stay on this device until you sign in again.");
+}
+$("#accountBtn").onclick=()=>openAuth("login");
 function apiRoot(){
   const configured=String(window.STORYSPACE_API_ROOT||document.querySelector('meta[name="storyspace-api-root"]')?.content||"").trim();
   const resolved=window.StoryspaceApiRuntime?.resolve({configured,hostname:location.hostname,protocol:location.protocol,origin:location.origin,native:window.StoryspaceNative?.native===true});
@@ -415,7 +544,7 @@ async function apiFetch(path,options={}){
   const response=await fetch(root+path,{...options,headers:{"Content-Type":"application/json",...(authToken()?{Authorization:"Bearer "+authToken()}:{}),...(options.headers||{})}});
   if(!response.ok){
     let message="";
-    try{message=(await response.json())?.message||""}catch{}
+    try{const body=await response.json();message=body?.error||body?.message||""}catch{}
     throw Object.assign(new Error(message||response.statusText),{status:response.status});
   }
   return response.status===204?null:response.json();
@@ -445,13 +574,16 @@ async function syncFromServer(){
       }
       store.set("ss_hist",history);
       setSyncNote("Synced with your StorySpace account.");
-    }catch{setSyncNote("Catalogue synced. Sign in again in the full app to sync My List and history.")}
+    }catch(e){
+      if(e.status===401){clearSession();setSyncNote("Your session expired. Sign in to sync My List and history.")}
+      else setSyncNote("Catalogue synced. My List and history could not sync right now.");
+    }
   }else{
-    setSyncNote("Saved on this device. Sign in in the full StorySpace app to sync My List and history.");
+    setSyncNote("Saved on this device. Sign in to sync My List and history with your account.");
   }
   renderHome();
   if($("#view-mylist").classList.contains("on"))renderList();
   if($("#view-catalogue").classList.contains("on"))renderCatalogue();
 }
-renderHero();renderHome();cycleHero();syncFromServer();
+renderHero();renderHome();cycleHero();renderAccountBtn();syncFromServer();
 </script></body></html>
