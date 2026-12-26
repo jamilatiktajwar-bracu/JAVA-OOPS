@@ -20,7 +20,7 @@ public final class DiscoveryDtos {
                                  Double durationSeconds, String accessTier,
                                  String channelHandle, String channelDisplayName,
                                  Instant createdAt) {
-        static PublicVideoDto from(VideoAsset v) {
+        public static PublicVideoDto from(VideoAsset v) {
             return new PublicVideoDto(v.getId(), v.getTitle(), v.getDescription(),
                     v.getCategory().name(), v.getTagList(), v.getDurationSeconds(),
                     v.getAccessTier().name(),
