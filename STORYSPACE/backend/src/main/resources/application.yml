@@ -33,6 +33,14 @@ app:
   security:
     token-secret: ${TOKEN_SECRET:local-development-secret-change-before-deployment-0123456789}
     token-ttl-hours: ${TOKEN_TTL_HOURS:72}
+    auth-rate-limit:
+      enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
+      login-max-failures-per-email: ${AUTH_LOGIN_MAX_FAILURES_PER_EMAIL:10}
+      login-max-failures-per-ip: ${AUTH_LOGIN_MAX_FAILURES_PER_IP:100}
+      login-window-seconds: ${AUTH_LOGIN_WINDOW_SECONDS:900}
+      register-max-attempts-per-email: ${AUTH_REGISTER_MAX_ATTEMPTS_PER_EMAIL:5}
+      register-max-attempts-per-ip: ${AUTH_REGISTER_MAX_ATTEMPTS_PER_IP:100}
+      register-window-seconds: ${AUTH_REGISTER_WINDOW_SECONDS:3600}
   bootstrap:
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
