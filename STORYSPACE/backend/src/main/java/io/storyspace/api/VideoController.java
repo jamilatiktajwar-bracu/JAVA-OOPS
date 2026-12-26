@@ -1,6 +1,8 @@
 package io.storyspace.api;
 
 import io.storyspace.service.CurrentAccount;
+import io.storyspace.transcode.TranscodeDtos.TranscodeJobDto;
+import io.storyspace.transcode.TranscodeService;
 import io.storyspace.video.VideoAssetService;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
@@ -31,11 +33,14 @@ public class VideoController {
 
     private final VideoAssetService service;
     private final VideoUploadService uploads;
+    private final TranscodeService transcode;
     private final CurrentAccount current;
 
-    public VideoController(VideoAssetService service, VideoUploadService uploads, CurrentAccount current) {
+    public VideoController(VideoAssetService service, VideoUploadService uploads,
+                           TranscodeService transcode, CurrentAccount current) {
         this.service = service;
         this.uploads = uploads;
+        this.transcode = transcode;
         this.current = current;
     }
 
@@ -53,6 +58,22 @@ public class VideoController {
     @GetMapping("/{id}")
     public VideoDto get(@PathVariable UUID id) {
         return service.getVisible(current.require(), id);
+    }
+
+    /**
+     * Queues HLS transcoding (360/720/1080 + thumbnail) for an uploaded
+     * original; owner-only and idempotent while a job is active.
+     */
+    @PostMapping("/{id}/transcode")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public TranscodeJobDto transcode(@PathVariable UUID id) {
+        return transcode.enqueue(current.require(), id);
+    }
+
+    /** Latest transcode job for the video (owner-or-admin). */
+    @GetMapping("/{id}/transcode")
+    public TranscodeJobDto transcodeStatus(@PathVariable UUID id) {
+        return transcode.latest(current.require(), id);
     }
 
     /** Multipart ingest of the original file; owner-only, validated, checksummed. */

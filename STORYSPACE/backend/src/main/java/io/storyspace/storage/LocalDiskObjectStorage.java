@@ -54,6 +54,11 @@ public class LocalDiskObjectStorage implements ObjectStorage {
     }
 
     @Override
+    public InputStream get(String key) throws IOException {
+        return Files.newInputStream(resolve(key));
+    }
+
+    @Override
     public boolean exists(String key) {
         return Files.isRegularFile(resolve(key));
     }

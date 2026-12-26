@@ -15,6 +15,9 @@ public interface ObjectStorage {
     /** Streams {@code content} to {@code key}, verifying size and hashing bytes. */
     StoredObject put(String key, InputStream content, long expectedSizeBytes, String contentType) throws IOException;
 
+    /** Opens the object for reading; throws if the key does not exist. */
+    InputStream get(String key) throws IOException;
+
     boolean exists(String key);
 
     void delete(String key) throws IOException;

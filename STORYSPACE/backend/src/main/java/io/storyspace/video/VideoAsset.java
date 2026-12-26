@@ -61,6 +61,10 @@ public class VideoAsset {
     @Column(name = "duration_seconds")
     private Double durationSeconds;
 
+    /** Storage key of the generated thumbnail; null until transcoded. */
+    @Column(name = "thumbnail_object_key", length = 512)
+    private String thumbnailObjectKey;
+
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
 
@@ -137,6 +141,15 @@ public class VideoAsset {
         touch();
     }
 
+    /** Records the thumbnail produced by the transcoding pipeline. */
+    public void attachThumbnail(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            throw new IllegalArgumentException("thumbnail objectKey is required");
+        }
+        this.thumbnailObjectKey = objectKey;
+        touch();
+    }
+
     public boolean isPlayable() {
         return status == VideoStatus.READY;
     }
@@ -155,6 +168,7 @@ public class VideoAsset {
     public String getOriginalSha256() { return originalSha256; }
     public Long getSizeBytes() { return sizeBytes; }
     public Double getDurationSeconds() { return durationSeconds; }
+    public String getThumbnailObjectKey() { return thumbnailObjectKey; }
     public String getFailureReason() { return failureReason; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

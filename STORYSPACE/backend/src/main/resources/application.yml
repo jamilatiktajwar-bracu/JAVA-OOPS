@@ -39,6 +39,16 @@ app:
     local-root: ${STORAGE_LOCAL_ROOT:./data/uploads}
   uploads:
     max-video-bytes: ${UPLOAD_MAX_VIDEO_BYTES:2147483648}
+  transcode:
+    # Fail-closed: jobs queue but no worker runs until FFmpeg is configured.
+    enabled: ${TRANSCODE_ENABLED:false}
+    ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
+    ffprobe-path: ${FFPROBE_PATH:ffprobe}
+    max-attempts: ${TRANSCODE_MAX_ATTEMPTS:3}
+    lease-seconds: ${TRANSCODE_LEASE_SECONDS:1800}
+    retry-backoff-seconds: ${TRANSCODE_RETRY_BACKOFF_SECONDS:60}
+    process-timeout-seconds: ${TRANSCODE_PROCESS_TIMEOUT_SECONDS:3600}
+    poll-ms: ${TRANSCODE_POLL_MS:5000}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:8080,http://127.0.0.1:8080,https://localhost,capacitor://localhost,ionic://localhost}
   security:

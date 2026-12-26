@@ -48,6 +48,11 @@ public class StorageConfig {
         }
 
         @Override
+        public InputStream get(String key) throws IOException {
+            throw new StorageUnavailableException();
+        }
+
+        @Override
         public boolean exists(String key) {
             return false;
         }
