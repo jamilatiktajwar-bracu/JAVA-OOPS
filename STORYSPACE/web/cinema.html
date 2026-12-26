@@ -107,6 +107,19 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .actions{display:flex;gap:26px;padding:12px 2px}
 .actions button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:#d2d2d2}
 .actions .ic{font-size:24px}
+.ep-head{display:flex;align-items:center;gap:14px;margin:20px 0 6px}
+.ep-head h2{font-size:18px;flex:1}
+.ep-head select{background:#000;color:#fff;border:1px solid #444;border-radius:4px;padding:8px 10px;font-size:14px}
+.ep-note{color:var(--muted);font-size:14px;line-height:1.55;padding:14px 0}
+.ep{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
+.ep .num{font-size:22px;font-weight:800;color:#d2d2d2;min-width:26px;text-align:center;padding-top:16px}
+.ep .thumb{position:relative;flex:0 0 118px;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:linear-gradient(160deg,#2b2b33,#141418);display:grid;place-items:center}
+.ep .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ep .thumb .ring{position:relative;width:38px;height:38px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:14px;background:rgba(0,0,0,.45)}
+.ep .info{flex:1;min-width:0}
+.ep .info b{display:flex;gap:10px;font-size:15px}
+.ep .info b span{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px;white-space:nowrap}
+.ep .info p{color:#b3b3b3;font-size:13.5px;line-height:1.5;margin:7px 0 0}
 .player{position:fixed;inset:0;z-index:90;background:#000;display:none;flex-direction:column}
 .player.on{display:flex}
 .player video{flex:1;width:100%;min-height:0;background:#000}
@@ -227,6 +240,7 @@ function renderHome(){
   const cont=Object.keys(history).map(byId).filter(Boolean);
   $("#rows").innerHTML=
     (cont.length?row("Continue Watching",cont):"")+
+    row("StorySpace Originals & Series",CAT.filter(c=>c.catalog))+
     row("New on StorySpace · Creator Uploads",CAT.filter(c=>c.server))+
     row("Trending Now",[...CAT].sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,12))+
     row("Top 10 on StorySpace",[...CAT].sort((a,b)=>(b.y||0)-(a.y||0)||(b.s||0)-(a.s||0)).slice(0,10),"top10")+
@@ -316,10 +330,13 @@ function openSheet(id){
      <div class="meta"><span class="score">${c.s==null?(c.q==="PLUS"?"PLUS title":"Free to watch"):Math.round(c.s*10)+"% Match"}</span><span>${c.y||""}</span>
        <span class="badge">${c.g}</span><span>${c.d}</span><span class="badge hd">${c.q}</span>
        ${c.live?'<span class="badge" style="background:var(--red);border:0;font-weight:900">LIVE</span>':""}</div>
-     <button class="btn bigplay" data-play="${c.id}">▶ Play</button>
+     ${c.catalog&&c.series
+       ?'<button class="btn bigplay" id="sheetEpisodesBtn">▶ Episodes</button>'
+       :`<button class="btn bigplay" data-play="${c.id}">▶ Play</button>`}
      <p>${esc(c.desc)}</p>
      <div class="rowline">Cast: <b>${esc(c.cast)}</b></div>
-     <div class="rowline">Genre: <b>${c.g}</b> · Type: <b>${c.type==="tv"?"TV Show":"Movie"}</b></div>
+     <div class="rowline">Genre: <b>${esc((c.tags&&c.tags.length?c.tags:[c.g]).join(", "))}</b> · Type: <b>${c.type==="tv"?"TV Show":"Movie"}</b></div>
+     ${c.catalog&&c.series?'<div id="episodes"><div class="ep-head"><h2>Episodes</h2></div><div class="ep-note">Loading episodes…</div></div>':""}
      <div class="actions">
        <button id="toggleList"><span class="ic">${inList?"✓":"＋"}</span>My List</button>
        <button id="shareBtn"><span class="ic">↗</span>Share</button>
@@ -349,6 +366,58 @@ function openSheet(id){
   $("#shareBtn").onclick=()=>{try{navigator.share({title:c.t,text:c.desc})}catch{}};
   $("#rateBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="ic" style="color:#ffd60a">★</span>Rated'};
   bindCards();
+  if(c.catalog&&c.series){
+    $("#sheetEpisodesBtn").onclick=()=>$("#episodes")?.scrollIntoView({behavior:"smooth"});
+    loadEpisodes(c);
+  }
+}
+// Seasons/episodes for a catalogue series, from the public episode list
+// (published episodes of a published title only). Playback itself stays
+// entitlement-checked per episode; the list never implies a stream exists.
+let sheetEpisodeToken=0;
+async function loadEpisodes(c){
+  const token=++sheetEpisodeToken;
+  const host=()=>$("#episodes");
+  if(!apiRoot()){
+    if(host())host().innerHTML='<div class="ep-head"><h2>Episodes</h2></div><div class="ep-note">Connect the StorySpace API to browse seasons and episodes.</div>';
+    return;
+  }
+  let seasons;
+  try{
+    seasons=CinemaApi.groupEpisodes(await apiFetch("/titles/"+encodeURIComponent(c.catalogId)+"/episodes"));
+  }catch{
+    if(token===sheetEpisodeToken&&host())host().innerHTML='<div class="ep-head"><h2>Episodes</h2></div><div class="ep-note">Episodes could not be loaded right now — check your connection and reopen this title.</div>';
+    return;
+  }
+  if(token!==sheetEpisodeToken||!host())return;
+  if(!seasons.length){
+    host().innerHTML='<div class="ep-head"><h2>Episodes</h2></div><div class="ep-note">Episodes are being prepared for this series — check back soon.</div>';
+    return;
+  }
+  const renderSeason=season=>{
+    const group=seasons.find(s=>s.season===season)||seasons[0];
+    host().innerHTML=`
+     <div class="ep-head"><h2>Episodes</h2>
+       <select id="seasonSelect" aria-label="Season">${seasons.map(s=>`<option value="${s.season}" ${s.season===group.season?"selected":""}>${s.label}</option>`).join("")}</select></div>
+     <div class="rowline">${CinemaApi.seasonsLabel(seasons)} · PLUS subscription required to watch</div>
+     ${group.episodes.map(ep=>`
+      <div class="ep">
+        <div class="num">${ep.number}</div>
+        <button class="thumb" data-episode="${ep.id}" aria-label="Play ${esc(ep.name)}"
+          style="background-image:linear-gradient(160deg,hsl(${CinemaApi.hueFor(ep.id)} 55% 26%),#141418)">
+          ${ep.thumbnailUrl?`<img src="${ep.thumbnailUrl}" alt="" loading="lazy" onerror="this.remove()">`:""}
+          <span class="ring">▶</span></button>
+        <div class="info"><b>${esc(ep.name)}<span>${ep.runtimeLabel!=="—"?ep.runtimeLabel:""}</span></b>
+          ${ep.releaseDate?`<div class="rowline">${esc(ep.releaseDate)}</div>`:""}
+          ${ep.synopsis?`<p>${esc(ep.synopsis)}</p>`:""}</div>
+      </div>`).join("")}`;
+    $("#seasonSelect").onchange=e=>renderSeason(Number(e.target.value));
+    $$("[data-episode]").forEach(el=>el.onclick=()=>{
+      const ep=group.episodes.find(x=>x.id===el.dataset.episode);
+      if(ep)playEpisode(c,ep);
+    });
+  };
+  renderSeason(seasons[0].season);
 }
 function closeSheet(){$("#sheet").classList.remove("on");document.body.style.overflow=""}
 let currentServerId=null,lastBeatAt=0,currentSession=null;
@@ -411,6 +480,11 @@ async function play(id){
     v.play().catch(()=>{});
     return;
   }
+  if(c.catalog){
+    if(c.series){$("#player").classList.remove("on");openSheet(c.id);return}
+    await playCatalogGrant(c,c.t,"/media/"+encodeURIComponent(c.catalogId)+"/playback");
+    return;
+  }
   if(/\.m3u8(\?|$)/i.test(c.src)&&!v.canPlayType("application/vnd.apple.mpegurl")&&!v.canPlayType("application/x-mpegURL")){
     v.removeAttribute("src");v.load();
     $("#pSrc").textContent="This browser cannot play HLS natively — try an MP4 title, or open StorySpace in Safari / the Android app.";
@@ -423,6 +497,61 @@ async function play(id){
   v.ontimeupdate=()=>{if(v.duration&&isFinite(v.duration)){history[id]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}};
   v.onended=()=>{delete history[id];store.set("ss_hist",history);renderHome()};
   v.play().catch(()=>{});
+}
+// Catalogue film/episode playback: the server issues a short-lived signed
+// grant only for a paid entitlement with verified rights and a connected
+// delivery provider. Every denial is shown as-is; no stream is ever guessed.
+async function playCatalogGrant(c,label,path){
+  const v=$("#video");
+  $("#pTitle").textContent=label;$("#pSignIn").hidden=true;resetQuality();
+  $("#player").classList.add("on");closeSheet();
+  currentServerId=null;
+  if(!authToken()){
+    v.removeAttribute("src");v.load();
+    $("#pSrc").textContent=CinemaApi.grantDenialMessage(401);
+    $("#pSignIn").hidden=false;
+    return;
+  }
+  $("#pSrc").textContent="Checking your subscription…";
+  let grant;
+  try{
+    grant=await apiFetch(path);
+  }catch(e){
+    v.removeAttribute("src");v.load();
+    $("#pSrc").textContent=CinemaApi.grantDenialMessage(e.status,e.message);
+    if(e.status===401){clearSession();$("#pSignIn").hidden=false}
+    return;
+  }
+  if(!$("#player").classList.contains("on"))return;
+  const url=String(grant?.playbackUrl||"");
+  if(!/^https:\/\//i.test(url)){
+    v.removeAttribute("src");v.load();
+    $("#pSrc").textContent="The server did not issue a playable stream for this title.";
+    return;
+  }
+  if(/dash/i.test(String(grant.contentType||""))||/\.mpd(\?|$)/i.test(url)){
+    v.removeAttribute("src");v.load();
+    $("#pSrc").textContent="This title is delivered as DASH, which this browser player cannot play yet — try the Android app.";
+    return;
+  }
+  if(/\.m3u8(\?|$)/i.test(url)&&!v.canPlayType("application/vnd.apple.mpegurl")&&!v.canPlayType("application/x-mpegURL")){
+    v.removeAttribute("src");v.load();
+    $("#pSrc").textContent="This browser cannot play HLS natively — open StorySpace in Safari or the Android app to watch catalogue titles.";
+    return;
+  }
+  $("#pSrc").textContent=c.cast+" · PLUS";
+  v.onpause=null;
+  v.src=url;
+  const saved=history[c.id]?.t||0;
+  v.onloadedmetadata=()=>{if(saved>5&&isFinite(v.duration))v.currentTime=saved};
+  v.ontimeupdate=()=>{if(v.duration&&isFinite(v.duration)){history[c.id]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}};
+  v.onended=()=>{delete history[c.id];store.set("ss_hist",history);renderHome()};
+  v.play().catch(()=>{});
+}
+function playEpisode(c,ep){
+  playCatalogGrant(c,
+    c.t+" · "+(ep.season===0?"Special":"S"+ep.season)+" E"+ep.number+" · "+ep.name,
+    "/episodes/"+encodeURIComponent(ep.id)+"/playback");
 }
 function bindCards(){
   $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(el.dataset.open)});
@@ -572,10 +701,19 @@ async function apiFetch(path,options={}){
 function setSyncNote(text){const el=$("#listLede");if(el)el.textContent=text}
 async function syncFromServer(){
   if(!apiRoot()){setSyncNote("Saved on this device. Connect the StorySpace API to sync.");return}
-  try{
-    const page=await apiFetch("/discover/videos?size=50&sort=newest");
-    CAT=CinemaApi.mergeCatalogue(CAT,(page.items||[]).map(CinemaApi.mapPublicVideo).filter(Boolean));
-  }catch{setSyncNote("Saved on this device — StorySpace catalogue unreachable right now.");return}
+  const [discovery,catalogue]=await Promise.allSettled([
+    apiFetch("/discover/videos?size=50&sort=newest"),
+    apiFetch("/catalog"),
+  ]);
+  if(discovery.status==="fulfilled"){
+    CAT=CinemaApi.mergeCatalogue(CAT,(discovery.value.items||[]).map(CinemaApi.mapPublicVideo).filter(Boolean));
+  }
+  if(catalogue.status==="fulfilled"&&Array.isArray(catalogue.value)){
+    CAT=CinemaApi.mergeCatalogue(CAT,catalogue.value.map(CinemaApi.mapCatalogTitle).filter(Boolean));
+  }
+  if(discovery.status!=="fulfilled"&&catalogue.status!=="fulfilled"){
+    setSyncNote("Saved on this device — StorySpace catalogue unreachable right now.");return;
+  }
   if(authToken()){
     try{
       const [watchLater,continueWatching]=await Promise.all([

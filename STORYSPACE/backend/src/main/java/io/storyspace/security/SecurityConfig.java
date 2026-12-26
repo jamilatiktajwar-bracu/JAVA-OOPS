@@ -12,6 +12,11 @@ public class SecurityConfig {
     // Public creator channel pages; only READY+PUBLIC videos list there.
     // /api/channels/mine still requires auth inside the controller.
     .requestMatchers(HttpMethod.GET,"/api/channels/*","/api/channels/*/videos","/api/discover/**").permitAll()
+    // Public season/episode listing for catalogue series, same posture as
+    // /api/catalog/**: the controller only lists published episodes of a
+    // published title. Episode playback (/api/episodes/*/playback) stays
+    // authenticated and paid-entitlement checked.
+    .requestMatchers(HttpMethod.GET,"/api/titles/*/episodes").permitAll()
     // Public engagement reads (like/comment counts, visible comments) and
     // PUBLIC playlist pages; the service 404s anything not public. Writes,
     // /api/playlists/mine and /watch-later still require auth in-controller.

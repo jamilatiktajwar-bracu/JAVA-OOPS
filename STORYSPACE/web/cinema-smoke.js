@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v330/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v331/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -152,5 +152,55 @@ assert.equal(CinemaApi.playlistUrlFor("http://localhost:8080/api", session, "108
   "ungranted quality must not become a guessed URL");
 assert.equal(CinemaApi.playlistUrlFor("", session, "360p"), null);
 assert.equal(CinemaApi.playlistUrlFor("http://localhost:8080/api", null, "auto"), null);
+
+// Catalogue series: admin-curated titles merge into cinema, the detail
+// sheet lists seasons/episodes from the public episode endpoint, and
+// film/episode playback goes through the entitlement-checked grants.
+for (const endpoint of ["/catalog", "/episodes", "/playback"]) {
+  assert.ok(cinema.includes(endpoint), "cinema must call " + endpoint);
+}
+assert.match(cinema, /StorySpace Originals & Series/, "catalogue titles need their own home rail");
+assert.match(cinema, /id="seasonSelect"/, "series detail needs a season selector");
+assert.match(cinema, /Episodes are being prepared/, "empty episode list must be honest");
+assert.match(cinema, /PLUS subscription required to watch/, "episode list must state the entitlement");
+const series = CinemaApi.mapCatalogTitle({
+  id: uuid, name: "Quiet Orbit", synopsis: "A radio astronomer.", genres: ["Sci-Fi", "Drama"],
+  moods: ["Curious"], language: "English", releaseYear: 2026, ageRating: "13+",
+  format: "SERIES", score: 9.1, posterUrl: "http://insecure.example/p.jpg",
+  backdropUrl: "https://cdn.example/b.jpg", featured: true, original: true,
+});
+assert.equal(series.id, "cat:" + uuid);
+assert.equal(series.type, "tv");
+assert.equal(series.series, true);
+assert.equal(series.g, "Sci-Fi");
+assert.equal(series.s, 9.1);
+assert.equal(series.q, "PLUS");
+assert.equal(series.img, "https://cdn.example/b.jpg", "non-https artwork must be dropped");
+assert.match(series.cast, /StorySpace Original/);
+const film = CinemaApi.mapCatalogTitle({ id: uuid, name: "Salt & Sky", format: "FILM", genres: [], score: 0 });
+assert.equal(film.type, "movie");
+assert.equal(film.s, null, "zero catalogue score must not render as a rating");
+assert.equal(CinemaApi.mapCatalogTitle({ id: uuid }), null);
+assert.ok(CinemaApi.isCatalogId("cat:" + uuid) && !CinemaApi.isCatalogId("srv:" + uuid));
+assert.equal(CinemaApi.catalogUuid("cat:" + uuid), uuid);
+
+const seasons = CinemaApi.groupEpisodes([
+  { id: "e3", seasonNumber: 2, episodeNumber: 1, name: "Return", runtimeSeconds: 2700, thumbnailUrl: "https://cdn.example/t.jpg" },
+  { id: "e2", seasonNumber: 1, episodeNumber: 2, name: "", runtimeSeconds: 1500 },
+  { id: "e1", seasonNumber: 1, episodeNumber: 1, name: "Pilot", synopsis: "It begins.", releaseDate: "2026-01-01" },
+  { id: "bad", seasonNumber: -1, episodeNumber: 1 },
+  { seasonNumber: 1, episodeNumber: 3 },
+  null,
+]);
+assert.deepEqual(seasons.map((s) => s.label), ["Season 1", "Season 2"]);
+assert.deepEqual(seasons[0].episodes.map((e) => e.id), ["e1", "e2"], "episodes sort within a season");
+assert.equal(seasons[0].episodes[1].name, "Episode 2", "unnamed episodes get a numbered label");
+assert.equal(seasons[1].episodes[0].runtimeLabel, "45m");
+assert.equal(CinemaApi.seasonsLabel(seasons), "2 Seasons · 3 Episodes");
+assert.equal(CinemaApi.seasonsLabel([]), "");
+assert.deepEqual(CinemaApi.groupEpisodes(null), []);
+assert.match(CinemaApi.grantDenialMessage(403, "whatever"), /PLUS subscription/);
+assert.equal(CinemaApi.grantDenialMessage(503, "Episode media is not configured."),
+  "Episode media is not configured.", "server 503 detail must reach the viewer");
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

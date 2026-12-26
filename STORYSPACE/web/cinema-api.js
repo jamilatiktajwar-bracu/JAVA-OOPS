@@ -13,6 +13,7 @@
   // (watch-later playlist + playback progress / continue-watching).
 
   const SERVER_PREFIX = "srv:";
+  const CATALOG_PREFIX = "cat:";
 
   function isServerId(id) {
     return typeof id === "string" && id.startsWith(SERVER_PREFIX) &&
@@ -21,6 +22,21 @@
 
   function serverUuid(id) {
     return isServerId(id) ? id.slice(SERVER_PREFIX.length) : null;
+  }
+
+  function isCatalogId(id) {
+    return typeof id === "string" && id.startsWith(CATALOG_PREFIX) &&
+      id.length > CATALOG_PREFIX.length;
+  }
+
+  function catalogUuid(id) {
+    return isCatalogId(id) ? id.slice(CATALOG_PREFIX.length) : null;
+  }
+
+  /** Only https artwork from admin-entered metadata is ever rendered. */
+  function httpsUrl(value) {
+    const url = String(value || "").trim();
+    return /^https:\/\//i.test(url) ? url : "";
   }
 
   function categoryLabel(category) {
@@ -84,6 +100,92 @@
       cast: channelLabel(dto),
       tags: Array.isArray(dto.tags) ? dto.tags.map(String) : [],
     };
+  }
+
+  /**
+   * TitleDto (GET /api/catalog, the admin-curated catalogue) -> cinema card
+   * with a "cat:<uuid>" id. SERIES titles become TV cards whose detail sheet
+   * loads seasons/episodes; FILM titles play through the entitlement-checked
+   * media grant. Scores are the catalogue's own community score, artwork is
+   * https-only, and playback needs a paid plan, hence the PLUS badge.
+   */
+  function mapCatalogTitle(dto) {
+    if (!dto || !dto.id || !String(dto.name || "").trim()) return null;
+    const series = String(dto.format || "").toUpperCase() === "SERIES";
+    const genres = (Array.isArray(dto.genres) ? dto.genres : [])
+      .map((g) => String(g).trim()).filter(Boolean);
+    const moods = (Array.isArray(dto.moods) ? dto.moods : [])
+      .map((m) => String(m).trim()).filter(Boolean);
+    const score = Number(dto.score);
+    const year = Number(dto.releaseYear);
+    const age = String(dto.ageRating || "").trim();
+    const language = String(dto.language || "").trim();
+    return {
+      id: CATALOG_PREFIX + dto.id,
+      catalogId: String(dto.id),
+      catalog: true,
+      series,
+      t: String(dto.name).trim(),
+      type: series ? "tv" : "movie",
+      y: Number.isFinite(year) && year > 1900 ? year : null,
+      g: genres[0] || "StorySpace",
+      s: Number.isFinite(score) && score > 0 ? score : null,
+      d: age || (series ? "Series" : "Film"),
+      q: "PLUS",
+      img: httpsUrl(dto.posterUrl) || httpsUrl(dto.backdropUrl),
+      src: "",
+      desc: String(dto.synopsis || "").trim() ||
+        "A StorySpace catalogue title.",
+      cast: [language, age, dto.original ? "StorySpace Original" : ""]
+        .filter(Boolean).join(" · ") || "StorySpace catalogue",
+      tags: [...genres, ...moods],
+    };
+  }
+
+  /**
+   * EpisodeSummary list (GET /api/titles/{id}/episodes) -> seasons in
+   * order, each with its episodes in order. Entries without an id or a
+   * usable episode number are dropped; season 0 is labelled Specials.
+   * Nothing here invents an episode the catalogue does not list.
+   */
+  function groupEpisodes(episodes) {
+    const bySeason = new Map();
+    for (const dto of Array.isArray(episodes) ? episodes : []) {
+      if (!dto || !dto.id) continue;
+      const season = Number(dto.seasonNumber);
+      const number = Number(dto.episodeNumber);
+      if (!Number.isInteger(season) || season < 0 ||
+          !Number.isInteger(number) || number < 1) continue;
+      const episode = {
+        id: String(dto.id),
+        season,
+        number,
+        name: String(dto.name || "").trim() || "Episode " + number,
+        synopsis: String(dto.synopsis || "").trim(),
+        runtimeLabel: formatDuration(dto.runtimeSeconds),
+        releaseDate: String(dto.releaseDate || "").trim(),
+        thumbnailUrl: httpsUrl(dto.thumbnailUrl),
+      };
+      if (!bySeason.has(season)) bySeason.set(season, []);
+      bySeason.get(season).push(episode);
+    }
+    return [...bySeason.keys()].sort((a, b) => a - b).map((season) => ({
+      season,
+      label: season === 0 ? "Specials" : "Season " + season,
+      episodes: bySeason.get(season).sort((a, b) => a.number - b.number),
+    }));
+  }
+
+  /** "2 Seasons · 16 Episodes" summary for a grouped episode list. */
+  function seasonsLabel(seasons) {
+    const list = Array.isArray(seasons) ? seasons : [];
+    const episodeTotal = list.reduce((sum, s) => sum + s.episodes.length, 0);
+    if (!episodeTotal) return "";
+    const seasonPart = list.length === 1
+      ? list[0].label
+      : list.length + " Seasons";
+    return seasonPart + " · " + episodeTotal +
+      (episodeTotal === 1 ? " Episode" : " Episodes");
   }
 
   /** PlaylistItemDto (watch-later) -> cinema card stub. */
@@ -241,7 +343,7 @@
     const detail = String(serverMessage || "").trim();
     switch (status) {
       case 401:
-        return "Sign in to watch this title — open the full StorySpace app to sign in, then come back.";
+        return "Sign in to watch this title.";
       case 403:
         return detail || "This title needs a PLUS subscription or is outside its rights window.";
       case 404:
@@ -255,10 +357,27 @@
     }
   }
 
+  /**
+   * Denial message for catalogue film/episode playback grants. The server
+   * explains 503s precisely (media not configured, rights window, delivery
+   * provider unavailable), so its message wins; 403 always means the paid
+   * entitlement is missing.
+   */
+  function grantDenialMessage(status, serverMessage) {
+    const detail = String(serverMessage || "").trim();
+    if (status === 403) {
+      return "This title needs an active PLUS subscription to watch.";
+    }
+    if (status === 503 && detail) return detail;
+    return denialMessage(status, serverMessage);
+  }
+
   return Object.freeze({
-    SERVER_PREFIX, isServerId, serverUuid, categoryLabel, formatDuration,
-    hueFor, mapPublicVideo, mapWatchLaterItem, mapContinueWatching,
+    SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
+    isCatalogId, catalogUuid, categoryLabel, formatDuration,
+    hueFor, mapPublicVideo, mapCatalogTitle, groupEpisodes, seasonsLabel,
+    mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
-    playlistUrlFor, denialMessage,
+    playlistUrlFor, denialMessage, grantDenialMessage,
   });
 });
