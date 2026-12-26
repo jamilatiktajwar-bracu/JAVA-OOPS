@@ -12,18 +12,6 @@ final class EngagementRepositories {
     }
 }
 
-interface VideoReactionRepository extends JpaRepository<VideoReaction, UUID> {
-    Optional<VideoReaction> findByVideo_IdAndAccount_Id(UUID videoId, UUID accountId);
-    long countByVideo_IdAndReaction(UUID videoId, VideoReaction.Kind reaction);
-    void deleteByVideo_IdAndAccount_Id(UUID videoId, UUID accountId);
-}
-
-interface VideoCommentRepository extends JpaRepository<VideoComment, UUID> {
-    List<VideoComment> findByVideo_IdAndStatusOrderByCreatedAtDesc(
-            UUID videoId, VideoComment.Status status);
-    long countByVideo_IdAndStatus(UUID videoId, VideoComment.Status status);
-}
-
 interface VideoCommentReportRepository extends JpaRepository<VideoCommentReport, UUID> {
     Optional<VideoCommentReport> findByComment_IdAndReporter_Id(UUID commentId, UUID reporterId);
     List<VideoCommentReport> findTop100ByStatusOrderByCreatedAtAsc(VideoCommentReport.Status status);

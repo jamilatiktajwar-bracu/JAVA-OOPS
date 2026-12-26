@@ -1,6 +1,7 @@
 package io.storyspace.playback;
 
 import io.storyspace.accounts.Account;
+import io.storyspace.analytics.AnalyticsService;
 import io.storyspace.accounts.AccountRepository;
 import io.storyspace.playback.PlaybackDtos.ContinueWatchingDto;
 import io.storyspace.playback.PlaybackDtos.PlaybackSessionDto;
@@ -54,11 +55,12 @@ public class PlaybackService {
     private final SubscriptionService subscriptions;
     private final StreamTokenService streamTokens;
     private final ObjectStorage storage;
+    private final AnalyticsService analytics;
 
     public PlaybackService(VideoAssetRepository assets, VideoRenditionRepository renditions,
                            PlaybackProgressRepository progress, AccountRepository accounts,
                            SubscriptionService subscriptions, StreamTokenService streamTokens,
-                           ObjectStorage storage) {
+                           ObjectStorage storage, AnalyticsService analytics) {
         this.assets = assets;
         this.renditions = renditions;
         this.progress = progress;
@@ -66,10 +68,11 @@ public class PlaybackService {
         this.subscriptions = subscriptions;
         this.streamTokens = streamTokens;
         this.storage = storage;
+        this.analytics = analytics;
     }
 
     /** Grants a playback session after the full entitlement check. */
-    @Transactional(readOnly = true)
+    @Transactional
     public PlaybackSessionDto createSession(Account viewer, UUID videoId) {
         if (!streamTokens.isConfigured()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -80,6 +83,7 @@ public class PlaybackService {
         StreamTokenService.Issued issued = streamTokens.issue(asset.getId(), viewer.getId());
         double resume = progress.findByAccount_IdAndVideoAsset_Id(viewer.getId(), asset.getId())
                 .map(PlaybackProgress::resumePositionSeconds).orElse(0.0);
+        analytics.recordView(viewer, asset, resume);
         return new PlaybackSessionDto(asset.getId(), asset.getTitle(), asset.getDurationSeconds(),
                 asset.getAccessTier().name(), resume, issued.token(), issued.expiresAt(),
                 "/api/playback/" + asset.getId() + "/master.m3u8?token=" + issued.token(),
@@ -166,7 +170,9 @@ public class PlaybackService {
                 .findByAccount_IdAndVideoAsset_Id(viewer.getId(), asset.getId())
                 .orElseGet(() -> new PlaybackProgress(viewer, asset));
         row.record(positionSeconds, duration);
-        return ProgressDto.from(progress.save(row));
+        ProgressDto saved = ProgressDto.from(progress.save(row));
+        analytics.recordHeartbeat(viewer, asset, positionSeconds, row.isCompleted());
+        return saved;
     }
 
     @Transactional(readOnly = true)
