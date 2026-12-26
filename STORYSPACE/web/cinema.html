@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StorySpace — Watch Movies & TV Shows</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0a0a0c;--panel:#141418;--red:#e50914;--text:#fff;--muted:#b3b3b3;--line:#26262c}
+html,body{overflow-x:hidden;max-width:100vw}body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:74px}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+header{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:26px;padding:14px 4vw;background:linear-gradient(180deg,rgba(0,0,0,.85),transparent);transition:background .3s}
+header.solid{background:#0a0a0c}
+.logo{font-size:26px;font-weight:900;letter-spacing:-.5px;color:var(--red);white-space:nowrap}
+.logo span{color:#fff}
+nav.main{display:flex;gap:20px;font-size:14px;color:#e5e5e5}
+nav.main button{opacity:.85}nav.main button.active{opacity:1;font-weight:700}
+.hright{margin-left:auto;display:flex;align-items:center;gap:16px}
+.iconbtn{font-size:20px;line-height:1}
+.avatar{width:32px;height:32px;border-radius:4px;background:linear-gradient(135deg,#e50914,#7a0c12);display:grid;place-items:center;font-weight:800}
+.hero{width:100%;position:relative;min-height:88svh;display:flex;align-items:flex-end;overflow:hidden}
+.hero .backdrop{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity .6s}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(77deg,rgba(0,0,0,.85) 25%,transparent 65%),linear-gradient(0deg,var(--bg) 2%,transparent 45%)}
+.hero-inner{min-width:0;position:relative;padding:0 4vw 9vh;max-width:720px;width:100%}
+.kicker{font-size:13px;font-weight:800;letter-spacing:3px;color:#fff;margin-bottom:12px}
+.kicker b{color:var(--red)}
+.hero h1{font-size:clamp(42px,9vw,84px);line-height:.98;font-weight:900;letter-spacing:-1.5px;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0;font-size:14px}
+.meta .score{color:#46d369;font-weight:800}
+.badge{border:1px solid #777;padding:1px 7px;border-radius:3px;font-size:12px}
+.badge.hd{border-color:#bbb;font-weight:700}
+.hero p{font-size:16px;overflow-wrap:break-word;line-height:1.5;color:#f2f2f2;max-width:min(560px,92vw);text-shadow:0 2px 12px #000}
+.cta{display:flex;gap:12px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 26px;border-radius:5px;font-size:17px;font-weight:800}
+.btn.play{background:#fff;color:#000}.btn.info{background:rgba(109,109,110,.7);color:#fff}
+.btn:active{transform:scale(.97)}
+.dots{position:absolute;right:4vw;bottom:9vh;display:flex;gap:6px;z-index:2}
+.dots i{width:22px;height:3px;background:#555;display:block}.dots i.on{background:var(--red)}
+section.row{padding:8px 0 4px 4vw;margin-top:14px}
+section.row h2{font-size:19px;font-weight:800;margin-bottom:12px}
+section.row h2 small{color:var(--red);font-size:12px;font-weight:700;margin-left:8px;letter-spacing:1px}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:2px 4vw 14px 0;scroll-snap-type:x mandatory;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.card{flex:0 0 118px;scroll-snap-align:start;cursor:pointer}
+.poster{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:linear-gradient(160deg,#2b2b33,#141418);display:flex;align-items:flex-end}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster .pt{position:relative;padding:10px;font-weight:900;font-size:17px;line-height:1.12;text-shadow:0 2px 14px #000;background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);width:100%}
+.poster .q{position:absolute;top:7px;left:7px;background:rgba(0,0,0,.75);color:#ffd60a;font-size:10px;font-weight:800;padding:2px 6px;border-radius:3px;z-index:2}
+.poster .live{position:absolute;top:7px;right:7px;background:var(--red);font-size:10px;font-weight:900;padding:2px 6px;border-radius:3px;z-index:2}
+.card .cap{padding:7px 2px 0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .sub{font-size:12px;color:var(--muted);display:flex;gap:7px;padding-top:2px}
+.card .sub .s{color:#46d369;font-weight:700}
+.top10 .card{flex-basis:158px;display:flex;align-items:flex-end}
+.rank{font-size:118px;font-weight:900;line-height:.72;color:#0a0a0c;-webkit-text-stroke:3px #595959;letter-spacing:-8px;margin-right:-12px;z-index:0}
+.top10 .poster{flex:1;z-index:1}
+.genres{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-right:4vw}
+.genre{border-radius:8px;padding:20px 16px;font-size:17px;font-weight:800;min-height:76px;display:flex;align-items:flex-end;cursor:pointer}
+.view{display:none}.view.on{display:block}
+.page{padding:92px 4vw 20px}
+.page h1{font-size:32px;font-weight:900;margin-bottom:6px}
+.page .lede{color:var(--muted);margin-bottom:18px;font-size:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.filters select{background:#000;color:#fff;border:1px solid #444;border-radius:4px;padding:9px 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}
+.grid .card{flex:none;min-width:0}
+.searchbar{display:flex;gap:10px;margin-bottom:20px}
+.searchbar input{flex:1;background:#000;border:1px solid #444;color:#fff;border-radius:4px;padding:13px 14px;font-size:16px;outline:none}
+.searchbar input:focus{border-color:#fff}
+.empty{color:var(--muted);padding:40px 0;text-align:center;font-size:15px}
+footer{padding:44px 4vw 10px;color:#737373;font-size:13px;line-height:2}
+footer .flogo{color:var(--red);font-weight:900;font-size:20px}
+.bottomnav{position:fixed;inset:auto 0 0;z-index:50;background:rgba(10,10,12,.97);border-top:1px solid var(--line);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.bottomnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#a3a3a3}
+.bottomnav button .ic{font-size:20px;line-height:1}
+.bottomnav button.active{color:#fff}
+.sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:none}
+.sheet.on{display:block}
+.sheet-box{position:absolute;inset:auto 0 0;max-height:94svh;overflow:auto;background:#181818;border-radius:14px 14px 0 0;animation:up .28s ease}
+@keyframes up{from{transform:translateY(50px);opacity:.4}}
+.sheet-hero{position:relative;aspect-ratio:16/9;background-size:cover;background-position:center;display:flex;align-items:flex-end}
+.sheet-hero .shade{position:absolute;inset:0;background:linear-gradient(0deg,#181818,transparent 60%)}
+.sheet-hero h2{position:relative;padding:18px 5vw;font-size:34px;font-weight:900;line-height:1.05}
+.close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:#181818;font-size:17px;z-index:3}
+.sheet-body{padding:6px 5vw 34px}
+.sheet-body p{color:#e5e5e5;line-height:1.55;font-size:15px;margin:12px 0}
+.sheet-body .rowline{color:#777;font-size:13px;margin:8px 0}.sheet-body .rowline b{color:#d2d2d2;font-weight:500}
+.bigplay{width:100%;justify-content:center;background:#fff;color:#000;margin:14px 0 10px}
+.actions{display:flex;gap:26px;padding:12px 2px}
+.actions button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:#d2d2d2}
+.actions .ic{font-size:24px}
+.player{position:fixed;inset:0;z-index:90;background:#000;display:none;flex-direction:column}
+.player.on{display:flex}
+.player video{flex:1;width:100%;min-height:0;background:#000}
+.player .pbar{display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff}
+.player .pbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress{height:3px;background:#333;border-radius:2px;margin-top:6px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--red)}
+@media(min-width:760px){.card{flex-basis:168px}.grid{grid-template-columns:repeat(6,1fr)}.genres{grid-template-columns:repeat(4,1fr)}.bottomnav{display:none}body{padding-bottom:0}.top10 .card{flex-basis:210px}.rank{font-size:160px}}
+@media(max-width:759px){nav.main{display:none}.hero{min-height:82svh}.dots{display:none}}
+</style></head><body>
+<header id="hdr">
+  <div class="logo">STORY<span>SPACE</span></div>
+  <nav class="main">
+    <button data-nav="home" class="active">Home</button><button data-nav="movies">Movies</button>
+    <button data-nav="tv">TV Shows</button><button data-nav="anime">Anime</button><button data-nav="mylist">My List</button>
+  </nav>
+  <div class="hright">
+    <button class="iconbtn" data-nav="search" aria-label="Search">⌕</button>
+    <div class="avatar">J</div>
+  </div>
+</header>
+
+<main id="view-home" class="view on">
+  <div class="hero" id="hero"></div>
+  <div id="rows"></div>
+  <footer><div class="flogo">STORYSPACE</div>
+  Watch movies &amp; shows in HD. Demo catalogue: open-license films and legal public test streams only.<br>
+  Movies · TV Shows · Anime · My List · Watch History<br><a href="index.html" style="text-decoration:underline">Open the full StorySpace app</a></footer>
+</main>
+
+<main id="view-catalogue" class="view"><div class="page">
+  <h1 id="catTitle">Movies</h1><p class="lede" id="catLede"></p>
+  <div class="filters">
+    <select id="fGenre"></select><select id="fYear"></select>
+    <select id="fSort"><option value="pop">Popularity</option><option value="score">Top rated</option><option value="year">Newest</option><option value="az">A–Z</option></select>
+  </div>
+  <div class="grid" id="catGrid"></div>
+</div></main>
+
+<main id="view-search" class="view"><div class="page">
+  <h1>Search</h1><p class="lede">Movies, shows, genres and test streams.</p>
+  <div class="searchbar"><input id="q" type="search" placeholder="Search titles…" autocomplete="off"></div>
+  <div class="grid" id="searchGrid"></div><div class="empty" id="searchEmpty">Start typing, or browse Trending below.</div>
+</div></main>
+
+<main id="view-mylist" class="view"><div class="page">
+  <h1>My List</h1><p class="lede">Saved on this device.</p>
+  <div class="grid" id="listGrid"></div><div class="empty" id="listEmpty">Nothing saved yet. Open a title and tap + My List.</div>
+  <h1 style="margin-top:34px">Watch History</h1><p class="lede">Pick up where you left off.</p>
+  <div class="grid" id="histGrid"></div><div class="empty" id="histEmpty">Nothing watched yet.</div>
+</div></main>
+
+<div class="sheet" id="sheet"><div class="sheet-box" id="sheetBox"></div></div>
+<div class="player" id="player">
+  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span></div>
+  <video id="video" controls playsinline></video>
+</div>
+
+<nav class="bottomnav">
+  <button data-nav="home" class="active"><span class="ic">⌂</span>Home</button>
+  <button data-nav="movies"><span class="ic">▦</span>Movies</button>
+  <button data-nav="tv"><span class="ic">▤</span>TV Shows</button>
+  <button data-nav="search"><span class="ic">⌕</span>Search</button>
+  <button data-nav="mylist"><span class="ic">＋</span>My List</button>
+</nav>
+
+<script>
+const U=id=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=80`;
+const CAT=[
+{id:103,t:"Sintel",type:"movie",y:2010,g:"Fantasy",s:8.1,d:"15m",q:"HD",img:U("photo-1462331940025-496dfbfc7564"),src:"https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",desc:"A young warrior crosses frozen lands searching for the dragon she once rescued. A cinematic Blender open movie.",cast:"Blender Foundation · CC BY 3.0"},
+{id:109,t:"Tears of Steel",type:"movie",y:2012,g:"Sci-Fi",s:8.3,d:"12m",q:"4K",img:"https://storage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg",src:"https://storage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",desc:"Forty years after a heartbreak in Amsterdam, scientists restage the moment to save the future from machines.",cast:"Blender Foundation · CC BY 3.0"},
+{id:101,t:"Big Buck Bunny",type:"movie",y:2008,g:"Animation",s:8.2,d:"10m",q:"HD",img:U("photo-1472396961693-142e6e269027"),src:"https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",desc:"A gentle giant of a rabbit finally snaps — and the forest bullies learn their lesson.",cast:"Blender open movie project"},
+{id:104,t:"Cosmos Laundromat",type:"movie",y:2015,g:"Fantasy",s:8.6,d:"12m",q:"HD",img:U("photo-1446776811953-b23d57bd21aa"),src:"https://video.blender.org/static/webseed/f507dfdc-e73e-45a4-9778-d758cbe1ce96-720.mp4",desc:"A sheep on a lonely island is offered the chance to live every possible life.",cast:"Blender Foundation · CC BY 3.0"},
+{id:105,t:"Spring",type:"movie",y:2019,g:"Fantasy",s:8.5,d:"8m",q:"HD",img:U("photo-1470770841072-f978cf4d019e"),src:"https://video.blender.org/static/webseed/3d95fb3d-c866-42c8-9db1-fe82f48ccb95-720.mp4",desc:"A shepherd girl and her dog face ancient spirits to continue the cycle of life.",cast:"Blender Studio · CC BY 3.0"},
+{id:106,t:"Sprite Fright",type:"movie",y:2021,g:"Horror",s:8.4,d:"10m",q:"HD",img:U("photo-1518709268805-4e9042af9f23"),src:"https://video.blender.org/download/videos/a69d68a5-a0e0-4a80-9d66-49f093c97aaf-720.mp4",desc:"Five teenagers, one isolated forest, and mushroom creatures who do not want visitors.",cast:"Blender Studio · CC BY 3.0"},
+{id:102,t:"Elephants Dream",type:"movie",y:2006,g:"Sci-Fi",s:7.9,d:"10m",q:"HD",img:U("photo-1519608487953-e999c86e7455"),src:"https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",desc:"Two travellers explore a strange, infinite machine in the first open movie ever made.",cast:"Blender open movie project"},
+{id:107,t:"Steamboat Willie",type:"movie",y:1928,g:"Animation",s:8.0,d:"8m",q:"HD",img:U("photo-1489599849927-2ee91add4f5a"),src:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Steamboat_Willie_%284K_Resolution%29.webm",desc:"The 1928 animated classic that started it all. Public domain in the US.",cast:"Walt Disney · Ub Iwerks"},
+{id:110,t:"Subaru Outback",type:"tv",y:2010,g:"Documentary",s:7.4,d:"9m",q:"HD",img:"https://storage.googleapis.com/gtv-videos-bucket/sample/images/SubaruOutbackOnStreetAndDirt.jpg",src:"https://storage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4",desc:"Street and dirt: a sample drive film for testing landscape playback.",cast:"Garage419 sample"},
+{id:111,t:"Volkswagen GTI Review",type:"tv",y:2010,g:"Documentary",s:7.5,d:"9m",q:"HD",img:"https://storage.googleapis.com/gtv-videos-bucket/sample/images/VolkswagenGTIReview.jpg",src:"https://storage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4",desc:"A longer sample review video for player performance and controls.",cast:"Garage419 sample"},
+{id:113,t:"What Car for $1,000?",type:"tv",y:2010,g:"Documentary",s:7.4,d:"9m",q:"HD",img:"https://storage.googleapis.com/gtv-videos-bucket/sample/images/WhatCarCanYouGetForAGrand.jpg",src:"https://storage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4",desc:"Sample episode: hunting a running car for a grand.",cast:"Garage419 sample"},
+{id:201,t:"Big Buck Bunny · Mux HLS",type:"movie",y:2026,g:"Test Stream",s:8.0,d:"HLS",q:"HLS",img:U("photo-1472396961693-142e6e269027"),src:"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",desc:"Adaptive HLS ladder from Mux's public player-test stream (US CDN). Legal test stream.",cast:"Mux test stream"},
+{id:202,t:"Mux PTS Shift Test",type:"tv",y:2026,g:"Test Stream",s:8.0,d:"HLS",q:"HLS",img:U("photo-1518709268805-4e9042af9f23"),src:"https://test-streams.mux.dev/pts_shift/master.m3u8",desc:"Timestamp-shift test for A/V sync and seeking. Legal public test stream.",cast:"Mux test stream"},
+{id:203,t:"Apple Bipbop Advanced",type:"tv",y:2026,g:"Test Stream",s:8.0,d:"HLS",q:"HLS",img:U("photo-1510511459019-5dda7724fd87"),src:"https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8",desc:"Apple's official HLS example with multiple renditions and audio.",cast:"Apple"},
+{id:204,t:"Apple Bipbop 16:9",type:"tv",y:2026,g:"Test Stream",s:8.0,d:"HLS",q:"HLS",img:U("photo-1522869635100-9f4c5e86aa37"),src:"https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",desc:"Apple's basic 16:9 HLS example stream.",cast:"Apple"},
+{id:205,t:"Tears of Steel · Unified EU",type:"movie",y:2026,g:"Test Stream",s:8.3,d:"HLS",q:"HLS",img:"https://storage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg",src:"https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",desc:"Tears of Steel from Unified Streaming's public demo origin in Europe.",cast:"Unified Streaming demo"},
+{id:206,t:"Unified Live Channel",type:"tv",y:2026,g:"Live",s:8.0,d:"LIVE",q:"HLS",live:1,img:U("photo-1478737270239-2f02b77fc618"),src:"https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8",desc:"Live HLS test channel from Unified Streaming's public demo origin (EU).",cast:"Unified Streaming demo"},
+{id:207,t:"Akamai Live Test",type:"tv",y:2026,g:"Live",s:8.0,d:"LIVE",q:"HLS",live:1,img:U("photo-1492684223066-81342ee5ff30"),src:"https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8",desc:"Akamai's public live HLS test stream.",cast:"Akamai test"},
+{id:208,t:"JW Player Demo",type:"movie",y:2026,g:"Test Stream",s:8.0,d:"HLS",q:"HLS",img:U("photo-1485846234645-a62644f84728"),src:"https://content.jwplatform.com/manifests/yp34SRmf.m3u8",desc:"JW Player's public demo HLS stream.",cast:"JW Player demo"},
+{id:209,t:"Angel One · Shaka",type:"movie",y:2026,g:"Test Stream",s:8.1,d:"HLS",q:"HLS",img:U("photo-1440404653325-ab127d49abc1"),src:"https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8",desc:"Angel One from Google's Shaka Player demo assets.",cast:"Google Shaka demo"}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let myList=store.get("ss_list",[]),history=store.get("ss_hist",{});
+const byId=id=>CAT.find(c=>c.id===id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function card(c,rank){
+  const prog=history[c.id]?.p||0;
+  return `<div class="card" data-open="${c.id}">${rank?`<div class="rank">${rank}</div>`:""}
+  <div class="poster" style="background-image:linear-gradient(160deg,hsl(${c.id*47%360} 55% 26%),#141418)">
+    <img src="${c.img}" alt="" loading="lazy" onerror="this.remove()">
+    <span class="q">${c.q}</span>${c.live?'<span class="live">LIVE</span>':""}
+    <div class="pt">${esc(c.t.split("·")[0].trim())}</div></div>
+  <div class="cap">${esc(c.t)}</div>
+  <div class="sub"><span class="s">★ ${c.s.toFixed(1)}</span><span>${c.y}</span><span>${c.g}</span></div>
+  ${prog?`<div class="progress"><i style="width:${prog}%"></i></div>`:""}</div>`;
+}
+function row(title,items,cls=""){
+  if(!items.length)return"";
+  return `<section class="row ${cls}"><h2>${title}</h2><div class="rail">${items.map((c,i)=>card(c,cls==="top10"?i+1:0)).join("")}</div></section>`;
+}
+const GENRES=[["Fantasy","#14532d"],["Sci-Fi","#123f3a"],["Animation","#7a2a5e"],["Horror","#2a1245"],["Documentary","#44403c"],["Test Stream","#1d3a6e"],["Live","#7a1010"]];
+function renderHome(){
+  const cont=Object.keys(history).map(Number).map(byId).filter(Boolean);
+  $("#rows").innerHTML=
+    (cont.length?row("Continue Watching",cont):"")+
+    row("Trending Now",[...CAT].sort((a,b)=>b.s-a.s).slice(0,12))+
+    row("Top 10 on StorySpace",[...CAT].sort((a,b)=>b.y-a.y||b.s-a.s).slice(0,10),"top10")+
+    row("Popular Movies",CAT.filter(c=>c.type==="movie"))+
+    `<section class="row"><h2>Popular Genres</h2><div class="genres">${GENRES.map(([g,col])=>`<div class="genre" data-genre="${g}" style="background:linear-gradient(135deg,${col},#141418)">${g}</div>`).join("")}</div></section>`+
+    row("Trending TV Shows",CAT.filter(c=>c.type==="tv"))+
+    row("Recently Added in 4K & HD",[...CAT].filter(c=>c.q==="4K"||c.q==="HD").reverse())+
+    row("Animation & Family",CAT.filter(c=>["Animation","Fantasy"].includes(c.g)))+
+    row("Live Test Channels",CAT.filter(c=>c.live))+
+    row("Top Rated",[...CAT].sort((a,b)=>b.s-a.s).slice(4,16))+
+    row("Test Streams · Different Servers",CAT.filter(c=>c.g==="Test Stream"||c.g==="Live"));
+  bindCards();
+}
+const HEROES=[103,109,104,106,101];let heroIdx=0,heroTimer;
+function renderHero(){
+  const c=byId(HEROES[heroIdx%HEROES.length]);
+  $("#hero").innerHTML=`
+   <div class="backdrop" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${c.id*47%360} 60% 22%),#0a0a0c)"></div>
+   <div class="shade"></div>
+   <div class="hero-inner">
+     <div class="kicker"><b>S</b> STORYSPACE SPOTLIGHT</div>
+     <h1>${esc(c.t)}</h1>
+     <div class="meta"><span class="score">${Math.round(c.s*10)}% Match</span><span>${c.y}</span>
+       <span class="badge">${c.g}</span><span>${c.d}</span><span class="badge hd">${c.q}</span></div>
+     <p>${esc(c.desc)}</p>
+     <div class="cta"><button class="btn play" data-play="${c.id}">▶ Watch Now</button>
+     <button class="btn info" data-open="${c.id}">ⓘ More Info</button></div>
+   </div>
+   <div class="dots">${HEROES.map((_,i)=>`<i class="${i===heroIdx%HEROES.length?"on":""}"></i>`).join("")}</div>`;
+  bindCards();
+}
+function cycleHero(){clearInterval(heroTimer);heroTimer=setInterval(()=>{if($("#view-home").classList.contains("on")){heroIdx++;renderHero()}},7000)}
+let catType="movie",catGenre="All",catYear="All years";
+function renderCatalogue(){
+  const titles={movie:["Movies","Browse movies by genre, year and popularity."],tv:["TV Shows","Series, live channels and episodes."],anime:["Anime & Animation","Animated films and family favourites."]};
+  $("#catTitle").textContent=titles[catType][0];$("#catLede").textContent=titles[catType][1];
+  let items=CAT.filter(c=>catType==="anime"?["Animation","Fantasy"].includes(c.g):c.type===catType);
+  const genres=["All",...new Set(items.map(c=>c.g))];
+  $("#fGenre").innerHTML=genres.map(g=>`<option ${g===catGenre?"selected":""}>${g}</option>`).join("");
+  const years=["All years",...[...new Set(items.map(c=>c.y))].sort((a,b)=>b-a)];
+  if(!years.map(String).includes(String(catYear)))catYear="All years";
+  $("#fYear").innerHTML=years.map(y=>`<option ${String(y)===String(catYear)?"selected":""}>${y}</option>`).join("");
+  if(catGenre!=="All")items=items.filter(c=>c.g===catGenre);
+  if(catYear!=="All years")items=items.filter(c=>String(c.y)===String(catYear));
+  const sv=$("#fSort").value;
+  items.sort((a,b)=>sv==="score"?b.s-a.s:sv==="year"?b.y-a.y:sv==="az"?a.t.localeCompare(b.t):b.s*b.y-a.s*a.y);
+  $("#catGrid").innerHTML=items.map(c=>card(c)).join("")||'<div class="empty">No titles match.</div>';
+  bindCards();
+}
+function renderList(){
+  const l=myList.map(byId).filter(Boolean);
+  $("#listGrid").innerHTML=l.map(c=>card(c)).join("");$("#listEmpty").style.display=l.length?"none":"block";
+  const h=Object.keys(history).map(Number).map(byId).filter(Boolean);
+  $("#histGrid").innerHTML=h.map(c=>card(c)).join("");$("#histEmpty").style.display=h.length?"none":"block";
+  bindCards();
+}
+function nav(v){
+  $$(".view").forEach(x=>x.classList.remove("on"));
+  if(["movies","tv","anime"].includes(v)){catType=v==="movies"?"movie":v;catGenre="All";catYear="All years";$("#view-catalogue").classList.add("on");renderCatalogue()}
+  else{$("#view-"+v).classList.add("on");if(v==="mylist")renderList();if(v==="search")renderSearch("")}
+  $$("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===v));
+  window.scrollTo(0,0);
+}
+function renderSearch(q){
+  const items=q?CAT.filter(c=>(c.t+" "+c.g+" "+c.cast).toLowerCase().includes(q.toLowerCase())):[...CAT].sort((a,b)=>b.s-a.s).slice(0,9);
+  $("#searchGrid").innerHTML=items.map(c=>card(c)).join("");
+  $("#searchEmpty").textContent=q?(items.length?"":"No results for “"+q+"”."):"Trending searches";
+  bindCards();
+}
+function openSheet(id){
+  const c=byId(id),inList=myList.includes(id);
+  $("#sheetBox").innerHTML=`
+   <div class="sheet-hero" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${c.id*47%360} 60% 22%),#181818)">
+     <div class="shade"></div><button class="close" id="sheetClose">✕</button><h2>${esc(c.t)}</h2></div>
+   <div class="sheet-body">
+     <div class="meta"><span class="score">${Math.round(c.s*10)}% Match</span><span>${c.y}</span>
+       <span class="badge">${c.g}</span><span>${c.d}</span><span class="badge hd">${c.q}</span>
+       ${c.live?'<span class="badge" style="background:var(--red);border:0;font-weight:900">LIVE</span>':""}</div>
+     <button class="btn bigplay" data-play="${c.id}">▶ Play</button>
+     <p>${esc(c.desc)}</p>
+     <div class="rowline">Cast: <b>${esc(c.cast)}</b></div>
+     <div class="rowline">Genre: <b>${c.g}</b> · Type: <b>${c.type==="tv"?"TV Show":"Movie"}</b></div>
+     <div class="actions">
+       <button id="toggleList"><span class="ic">${inList?"✓":"＋"}</span>My List</button>
+       <button id="shareBtn"><span class="ic">↗</span>Share</button>
+       <button id="rateBtn"><span class="ic">★</span>Rate</button>
+     </div>
+     <h2 style="font-size:18px;margin:16px 0 12px">More Like This</h2>
+     <div class="grid">${CAT.filter(x=>x.id!==c.id&&(x.g===c.g||x.type===c.type)).slice(0,6).map(x=>card(x)).join("")}</div>
+   </div>`;
+  $("#sheet").classList.add("on");document.body.style.overflow="hidden";
+  $("#sheetClose").onclick=closeSheet;
+  $("#toggleList").onclick=()=>{myList=inList?myList.filter(x=>x!==id):[...myList,id];store.set("ss_list",myList);openSheet(id)};
+  $("#shareBtn").onclick=()=>{try{navigator.share({title:c.t,text:c.desc})}catch{}};
+  $("#rateBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="ic" style="color:#ffd60a">★</span>Rated'};
+  bindCards();
+}
+function closeSheet(){$("#sheet").classList.remove("on");document.body.style.overflow=""}
+function play(id){
+  const c=byId(id),v=$("#video");
+  $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;
+  $("#player").classList.add("on");closeSheet();
+  if(/\.m3u8(\?|$)/i.test(c.src)&&!v.canPlayType("application/vnd.apple.mpegurl")&&!v.canPlayType("application/x-mpegURL")){
+    v.removeAttribute("src");v.load();
+    $("#pSrc").textContent="This browser cannot play HLS natively — try an MP4 title, or open StorySpace in Safari / the Android app.";
+    return;
+  }
+  v.src=c.src;
+  const saved=history[id]?.t||0;
+  v.onloadedmetadata=()=>{if(saved>5&&isFinite(v.duration))v.currentTime=saved};
+  v.ontimeupdate=()=>{if(v.duration&&isFinite(v.duration)){history[id]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}};
+  v.onended=()=>{delete history[id];store.set("ss_hist",history);renderHome()};
+  v.play().catch(()=>{});
+}
+function bindCards(){
+  $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(+el.dataset.open)});
+  $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(+el.dataset.play)});
+  $$("[data-genre]").forEach(el=>el.onclick=()=>{catType="movie";catGenre=el.dataset.genre;nav("movies");catGenre=el.dataset.genre;renderCatalogue()});
+}
+$$("[data-nav]").forEach(b=>b.onclick=()=>nav(b.dataset.nav));
+$("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
+$("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
+$("#q").oninput=e=>renderSearch(e.target.value.trim());
+$("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
+$("#pClose").onclick=()=>{const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
+addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{passive:true});
+renderHero();renderHome();cycleHero();
+</script></body></html>
