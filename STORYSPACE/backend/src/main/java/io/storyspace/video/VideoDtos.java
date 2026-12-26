@@ -30,13 +30,14 @@ public final class VideoDtos {
      * exposed; playback will go through signed URLs in a later increment.
      */
     public record VideoDto(UUID id, UUID ownerId, String title, String description, String status,
-                           boolean playable, String contentType, Long sizeBytes, Double durationSeconds,
-                           String failureReason, Instant createdAt, Instant updatedAt,
+                           boolean playable, String contentType, Long sizeBytes, String originalSha256,
+                           Double durationSeconds, String failureReason, Instant createdAt, Instant updatedAt,
                            List<RenditionDto> renditions) {
         static VideoDto from(VideoAsset v, List<VideoRendition> renditions) {
             return new VideoDto(v.getId(), v.getOwner().getId(), v.getTitle(), v.getDescription(),
                     v.getStatus().name(), v.isPlayable(), v.getContentType(), v.getSizeBytes(),
-                    v.getDurationSeconds(), v.getFailureReason(), v.getCreatedAt(), v.getUpdatedAt(),
+                    v.getOriginalSha256(), v.getDurationSeconds(), v.getFailureReason(),
+                    v.getCreatedAt(), v.getUpdatedAt(),
                     renditions.stream().map(RenditionDto::from).toList());
         }
     }

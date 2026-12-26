@@ -51,6 +51,10 @@ public class VideoAsset {
     @Column(name = "content_type", length = 120)
     private String contentType;
 
+    /** Hex SHA-256 of the original bytes, recorded at ingest. */
+    @Column(name = "original_sha256", length = 64)
+    private String originalSha256;
+
     @Column(name = "size_bytes")
     private Long sizeBytes;
 
@@ -80,14 +84,23 @@ public class VideoAsset {
 
     /** Records the stored original after ingest; only before processing starts. */
     public void attachOriginal(String objectKey, String contentType, long sizeBytes) {
+        attachOriginal(objectKey, contentType, sizeBytes, null);
+    }
+
+    /** Records the stored original plus its SHA-256 after ingest. */
+    public void attachOriginal(String objectKey, String contentType, long sizeBytes, String sha256Hex) {
         if (status != VideoStatus.UPLOADED) {
             throw new IllegalStateException("Original can only be attached while UPLOADED, not " + status);
+        }
+        if (originalObjectKey != null) {
+            throw new IllegalStateException("Original is already attached; create a new video to replace it");
         }
         if (objectKey == null || objectKey.isBlank()) throw new IllegalArgumentException("objectKey is required");
         if (sizeBytes <= 0) throw new IllegalArgumentException("sizeBytes must be positive");
         this.originalObjectKey = objectKey;
         this.contentType = contentType;
         this.sizeBytes = sizeBytes;
+        this.originalSha256 = sha256Hex;
         touch();
     }
 
@@ -139,6 +152,7 @@ public class VideoAsset {
     public VideoStatus getStatus() { return status; }
     public String getOriginalObjectKey() { return originalObjectKey; }
     public String getContentType() { return contentType; }
+    public String getOriginalSha256() { return originalSha256; }
     public Long getSizeBytes() { return sizeBytes; }
     public Double getDurationSeconds() { return durationSeconds; }
     public String getFailureReason() { return failureReason; }

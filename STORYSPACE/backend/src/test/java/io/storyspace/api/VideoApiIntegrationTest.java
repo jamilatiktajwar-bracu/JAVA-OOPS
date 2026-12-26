@@ -99,4 +99,24 @@ class VideoApiIntegrationTest {
                         .content("{\"title\":\"   \"}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void uploadIsRefusedWhileStorageProviderIsDisabled() throws Exception {
+        // This context uses the default app.storage.provider=none (fail-closed).
+        String bearer = registerToken("nostorage");
+        MvcResult created = mvc.perform(post("/api/videos")
+                        .header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Nowhere to store\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String id = mapper.readTree(created.getResponse().getContentAsString()).get("id").asText();
+        byte[] mp4 = new byte[]{0, 0, 0, 24, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 1, 2, 3};
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/videos/" + id + "/upload")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file", "x.mp4", "video/mp4", mp4))
+                        .header("Authorization", bearer))
+                .andExpect(status().isServiceUnavailable());
+    }
 }

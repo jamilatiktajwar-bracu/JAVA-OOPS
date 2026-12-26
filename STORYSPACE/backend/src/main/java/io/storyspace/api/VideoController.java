@@ -4,15 +4,19 @@ import io.storyspace.service.CurrentAccount;
 import io.storyspace.video.VideoAssetService;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
+import io.storyspace.video.VideoUploadService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -26,10 +30,12 @@ import java.util.UUID;
 public class VideoController {
 
     private final VideoAssetService service;
+    private final VideoUploadService uploads;
     private final CurrentAccount current;
 
-    public VideoController(VideoAssetService service, CurrentAccount current) {
+    public VideoController(VideoAssetService service, VideoUploadService uploads, CurrentAccount current) {
         this.service = service;
+        this.uploads = uploads;
         this.current = current;
     }
 
@@ -47,5 +53,11 @@ public class VideoController {
     @GetMapping("/{id}")
     public VideoDto get(@PathVariable UUID id) {
         return service.getVisible(current.require(), id);
+    }
+
+    /** Multipart ingest of the original file; owner-only, validated, checksummed. */
+    @PostMapping(value = "/{id}/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public VideoDto upload(@PathVariable UUID id, @RequestParam("file") MultipartFile file) {
+        return uploads.uploadOriginal(current.require(), id, file);
     }
 }
