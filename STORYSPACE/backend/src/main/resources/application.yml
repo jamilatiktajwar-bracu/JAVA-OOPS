@@ -37,6 +37,14 @@ app:
     # local = disk under local-root; s3/CDN arrives with real credentials.
     provider: ${STORAGE_PROVIDER:none}
     local-root: ${STORAGE_LOCAL_ROOT:./data/uploads}
+  payments:
+    # Fail-closed: no checkout/webhook until a provider is configured.
+    # sandbox = signed test payments, no real money (never for real users);
+    # a live provider (SSLCommerz/Stripe) needs Jamil's account first.
+    provider: ${PAYMENT_PROVIDER:none}
+    sandbox:
+      secret: ${PAYMENT_SANDBOX_SECRET:}
+      checkout-base-url: ${PAYMENT_SANDBOX_CHECKOUT_BASE_URL:}
   uploads:
     max-video-bytes: ${UPLOAD_MAX_VIDEO_BYTES:2147483648}
   playback:

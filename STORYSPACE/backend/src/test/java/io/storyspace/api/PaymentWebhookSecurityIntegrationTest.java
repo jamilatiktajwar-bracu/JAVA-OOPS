@@ -58,4 +58,21 @@ class PaymentWebhookSecurityIntegrationTest {
                         .content("{\"planKey\":\"PLUS\"}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void sandboxSimulateIs404WhilePaymentsDisabled() throws Exception {
+        String email = "sandbox-off-" + System.nanoTime() + "@example.test";
+        var registered = mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email
+                                + "\",\"password\":\"strong-password-123\",\"displayName\":\"Off\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String token = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(registered.getResponse().getContentAsString()).get("token").asText();
+        mvc.perform(post("/api/payments/sandbox/simulate")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"merchantReference\":\"SS-none\",\"status\":\"PAID\"}"))
+                .andExpect(status().isNotFound());
+    }
 }
