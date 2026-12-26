@@ -112,6 +112,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .player video{flex:1;width:100%;min-height:0;background:#000}
 .player .pbar{display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff}
 .player .pbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .pquality{background:#1c1c1e;color:#fff;border:1px solid #444;border-radius:999px;padding:7px 10px;font-size:13px;max-width:44vw}
 .progress{height:3px;background:#333;border-radius:2px;margin-top:6px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--red)}
 @media(min-width:760px){.card{flex-basis:168px}.grid{grid-template-columns:repeat(6,1fr)}.genres{grid-template-columns:repeat(4,1fr)}.bottomnav{display:none}body{padding-bottom:0}.top10 .card{flex-basis:210px}.rank{font-size:160px}}
@@ -162,7 +163,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 <div class="sheet" id="sheet"><div class="sheet-box" id="sheetBox"></div></div>
 <div class="auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="auth-box" id="authBox"></div></div>
 <div class="player" id="player">
-  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
+  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><select class="pquality" id="pQuality" aria-label="Video quality" hidden></select><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
   <video id="video" controls playsinline></video>
 </div>
 
@@ -350,7 +351,15 @@ function openSheet(id){
   bindCards();
 }
 function closeSheet(){$("#sheet").classList.remove("on");document.body.style.overflow=""}
-let currentServerId=null,lastBeatAt=0;
+let currentServerId=null,lastBeatAt=0,currentSession=null;
+function resetQuality(){currentSession=null;const q=$("#pQuality");q.hidden=true;q.replaceChildren()}
+function showQualityOptions(session){
+  const q=$("#pQuality"),options=CinemaApi.qualityOptions(session);
+  q.replaceChildren(...options.map(o=>{const el=document.createElement("option");el.value=o.value;el.textContent=o.label;return el}));
+  q.value="auto";
+  // One rendition means Auto and fixed are the same stream: no selector.
+  q.hidden=options.length<3;
+}
 function flushServerProgress(){
   const v=$("#video");
   if(!currentServerId||!isFinite(v.currentTime))return;
@@ -360,7 +369,7 @@ function flushServerProgress(){
 async function play(id){
   const c=byId(id),v=$("#video");
   if(!c)return;
-  $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;
+  $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
   $("#player").classList.add("on");closeSheet();
   currentServerId=null;
   if(c.server){
@@ -387,7 +396,8 @@ async function play(id){
       $("#pSrc").textContent="This browser cannot play HLS natively — open StorySpace in Safari or the Android app to watch creator uploads.";
       return;
     }
-    currentServerId=c.serverId;lastBeatAt=Date.now();
+    currentServerId=c.serverId;currentSession=session;lastBeatAt=Date.now();
+    showQualityOptions(session);
     $("#pSrc").textContent=c.cast+" · "+c.q;
     v.src=src;
     const resume=session.resumePositionSeconds||history[id]?.t||0;
@@ -424,8 +434,18 @@ $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{flushServerProgress();currentServerId=null;const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{flushServerProgress();currentServerId=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
+$("#pQuality").onchange=e=>{
+  const v=$("#video"),url=CinemaApi.playlistUrlFor(apiRoot(),currentSession,e.target.value);
+  if(!url||!currentServerId)return;
+  const resumeAt=isFinite(v.currentTime)?v.currentTime:0,wasPlaying=!v.paused&&!v.ended;
+  v.src=url;
+  v.onloadedmetadata=()=>{
+    if(resumeAt>0&&isFinite(v.duration)&&resumeAt<v.duration)v.currentTime=resumeAt;
+    if(wasPlaying)v.play().catch(()=>{});
+  };
+};
 $("#pSignIn").onclick=()=>{$("#pClose").click();openAuth("login")};
 $("#auth").onclick=e=>{if(e.target.id==="auth")closeAuth()};
 addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{passive:true});

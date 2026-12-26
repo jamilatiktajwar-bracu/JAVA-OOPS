@@ -190,6 +190,52 @@
     return url;
   }
 
+  /**
+   * Quality selector options for a granted playback session: Auto (the
+   * adaptive master playlist) plus the session's rendition ladder, lowest
+   * bitrate first. Renditions without a label are dropped and duplicate
+   * labels collapse, so the selector never offers a quality the session
+   * did not grant.
+   */
+  function qualityOptions(session) {
+    const renditions = Array.isArray(session?.renditions) ? session.renditions : [];
+    const seen = new Set();
+    const options = [{ value: "auto", label: "Auto (adaptive)" }];
+    const sorted = [...renditions].sort(
+      (a, b) => (Number(a?.bitrateKbps) || 0) - (Number(b?.bitrateKbps) || 0));
+    for (const rendition of sorted) {
+      const label = String(rendition?.qualityLabel || "").trim();
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      const width = Number(rendition.width) || 0;
+      const height = Number(rendition.height) || 0;
+      options.push({
+        value: label,
+        label: height ? label + " · " + width + "×" + height : label,
+      });
+    }
+    return options;
+  }
+
+  /**
+   * Playlist URL for a quality choice. Auto resolves the session master
+   * playlist (native adaptive switching); a fixed quality loads that
+   * rendition's playlist with the same signed stream token. A quality the
+   * session did not grant returns null instead of guessing a URL.
+   */
+  function playlistUrlFor(apiRoot, session, quality) {
+    if (!session) return null;
+    if (!quality || quality === "auto") {
+      return resolveStreamUrl(apiRoot, session.masterPlaylistUrl);
+    }
+    const granted = qualityOptions(session).some((o) => o.value === quality);
+    const root = String(apiRoot || "").trim().replace(/\/+$/, "");
+    if (!granted || !root || !session.videoId || !session.streamToken) return null;
+    return root + "/playback/" + encodeURIComponent(session.videoId) +
+      "/" + encodeURIComponent(quality) + "/index.m3u8" +
+      "?token=" + encodeURIComponent(session.streamToken);
+  }
+
   /** Honest, specific message for each playback denial the API can return. */
   function denialMessage(status, serverMessage) {
     const detail = String(serverMessage || "").trim();
@@ -212,6 +258,7 @@
   return Object.freeze({
     SERVER_PREFIX, isServerId, serverUuid, categoryLabel, formatDuration,
     hueFor, mapPublicVideo, mapWatchLaterItem, mapContinueWatching,
-    mergeCatalogue, mergeIdLists, resolveStreamUrl, denialMessage,
+    mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
+    playlistUrlFor, denialMessage,
   });
 });

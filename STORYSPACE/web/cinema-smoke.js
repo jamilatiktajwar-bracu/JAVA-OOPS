@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v329/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v330/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -122,5 +122,35 @@ assert.match(CinemaApi.denialMessage(409), /processing/);
 assert.ok(CinemaApi.isServerId("srv:" + uuid) && !CinemaApi.isServerId(101));
 assert.equal(CinemaApi.serverUuid("srv:" + uuid), uuid);
 assert.ok(CinemaApi.hueFor("srv:" + uuid) >= 0 && CinemaApi.hueFor("srv:" + uuid) < 360);
+
+// Cinema player quality selector: Auto + the granted rendition ladder,
+// fixed quality loads that rendition playlist with the session token, and
+// a quality the session did not grant never becomes a guessed URL.
+assert.ok(cinema.includes('id="pQuality"'), "cinema player needs a quality selector");
+assert.ok(cinema.includes("CinemaApi.qualityOptions(session)"), "selector must come from the session ladder");
+assert.ok(cinema.includes("CinemaApi.playlistUrlFor(apiRoot(),currentSession"), "quality switch must use the session playlist URL");
+const session = {
+  videoId: uuid, streamToken: "tok en", masterPlaylistUrl: "/api/playback/" + uuid + "/master.m3u8?sig=abc",
+  renditions: [
+    { qualityLabel: "720p", width: 1280, height: 720, bitrateKbps: 2800 },
+    { qualityLabel: "360p", width: 640, height: 360, bitrateKbps: 800 },
+    { qualityLabel: "720p", width: 1280, height: 720, bitrateKbps: 2800 },
+    { qualityLabel: "", width: 0, height: 0, bitrateKbps: 1 },
+  ],
+};
+assert.deepEqual(CinemaApi.qualityOptions(session), [
+  { value: "auto", label: "Auto (adaptive)" },
+  { value: "360p", label: "360p · 640×360" },
+  { value: "720p", label: "720p · 1280×720" },
+]);
+assert.deepEqual(CinemaApi.qualityOptions(null), [{ value: "auto", label: "Auto (adaptive)" }]);
+assert.equal(CinemaApi.playlistUrlFor("http://localhost:8080/api", session, "auto"),
+  "http://localhost:8080/api/playback/" + uuid + "/master.m3u8?sig=abc");
+assert.equal(CinemaApi.playlistUrlFor("http://localhost:8080/api/", session, "360p"),
+  "http://localhost:8080/api/playback/" + uuid + "/360p/index.m3u8?token=tok%20en");
+assert.equal(CinemaApi.playlistUrlFor("http://localhost:8080/api", session, "1080p"), null,
+  "ungranted quality must not become a guessed URL");
+assert.equal(CinemaApi.playlistUrlFor("", session, "360p"), null);
+assert.equal(CinemaApi.playlistUrlFor("http://localhost:8080/api", null, "auto"), null);
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
