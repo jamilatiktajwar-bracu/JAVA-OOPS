@@ -5,6 +5,7 @@ import io.storyspace.transcode.TranscodeDtos.TranscodeJobDto;
 import io.storyspace.transcode.TranscodeService;
 import io.storyspace.video.VideoAssetService;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
+import io.storyspace.video.VideoDtos.UpdateAccessRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
 import io.storyspace.video.VideoUploadService;
 import jakarta.validation.Valid;
@@ -13,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -74,6 +76,13 @@ public class VideoController {
     @GetMapping("/{id}/transcode")
     public TranscodeJobDto transcodeStatus(@PathVariable UUID id) {
         return transcode.latest(current.require(), id);
+    }
+
+    /** Playback access (FREE/PLUS tier + rights window); owner-or-admin only. */
+    @PutMapping("/{id}/access")
+    public VideoDto updateAccess(@PathVariable UUID id,
+                                 @Valid @RequestBody UpdateAccessRequest request) {
+        return service.updateAccess(current.require(), id, request);
     }
 
     /** Multipart ingest of the original file; owner-only, validated, checksummed. */

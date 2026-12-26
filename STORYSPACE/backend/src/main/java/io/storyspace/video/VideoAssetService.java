@@ -2,6 +2,7 @@ package io.storyspace.video;
 
 import io.storyspace.accounts.Account;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
+import io.storyspace.video.VideoDtos.UpdateAccessRequest;
 import io.storyspace.video.VideoDtos.VideoDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,18 @@ public class VideoAssetService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found.");
         }
         return asset;
+    }
+
+    /** Sets playback tier + rights window; owner-or-admin only. */
+    @Transactional
+    public VideoDto updateAccess(Account viewer, UUID id, UpdateAccessRequest request) {
+        VideoAsset asset = requireVisible(viewer, id);
+        try {
+            asset.configureAccess(request.accessTier(), request.rightsStart(), request.rightsEnd());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+        return dto(assets.save(asset));
     }
 
     private VideoDto dto(VideoAsset asset) {

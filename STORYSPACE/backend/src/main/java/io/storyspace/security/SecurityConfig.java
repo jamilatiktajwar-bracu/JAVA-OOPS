@@ -13,6 +13,12 @@ public class SecurityConfig {
     // authentication, verified in PaymentWebhookService (fail-closed when the
     // provider is disabled). Permit exactly this route and method, nothing else.
     .requestMatchers(HttpMethod.POST,"/api/payments/webhook").permitAll()
+    // HLS players cannot send Authorization headers on manifest/segment
+    // requests; the short-lived signed stream token is the authentication,
+    // verified (with entitlement) in PlaybackService on every request.
+    // Only the 3-segment manifest/segment GET shapes are permitted;
+    // session/progress/continue-watching stay bearer-authenticated.
+    .requestMatchers(HttpMethod.GET,"/api/playback/*/master.m3u8","/api/playback/*/*/*").permitAll()
     .anyRequest().authenticated())
    .addFilterBefore(tokenFilter,UsernamePasswordAuthenticationFilter.class).build();
  }

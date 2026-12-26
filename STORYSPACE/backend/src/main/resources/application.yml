@@ -39,6 +39,10 @@ app:
     local-root: ${STORAGE_LOCAL_ROOT:./data/uploads}
   uploads:
     max-video-bytes: ${UPLOAD_MAX_VIDEO_BYTES:2147483648}
+  playback:
+    # Fail-closed: no stream secret (>=32 chars) = no playback sessions.
+    stream-secret: ${STREAM_TOKEN_SECRET:}
+    stream-token-ttl-minutes: ${STREAM_TOKEN_TTL_MINUTES:30}
   transcode:
     # Fail-closed: jobs queue but no worker runs until FFmpeg is configured.
     enabled: ${TRANSCODE_ENABLED:false}

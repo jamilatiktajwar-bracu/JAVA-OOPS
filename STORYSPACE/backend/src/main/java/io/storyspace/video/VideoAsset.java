@@ -68,6 +68,18 @@ public class VideoAsset {
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
 
+    /** Playback entitlement tier; PLUS by default (fail-closed). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "access_tier", nullable = false, length = 10)
+    private AccessTier accessTier = AccessTier.PLUS;
+
+    /** Optional rights window; null bounds mean unbounded on that side. */
+    @Column(name = "rights_start")
+    private Instant rightsStart;
+
+    @Column(name = "rights_end")
+    private Instant rightsEnd;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -154,6 +166,24 @@ public class VideoAsset {
         return status == VideoStatus.READY;
     }
 
+    /** Owner/admin playback access configuration (tier + rights window). */
+    public void configureAccess(AccessTier tier, Instant rightsStart, Instant rightsEnd) {
+        if (tier == null) throw new IllegalArgumentException("accessTier is required");
+        if (rightsStart != null && rightsEnd != null && !rightsEnd.isAfter(rightsStart)) {
+            throw new IllegalArgumentException("rightsEnd must be after rightsStart");
+        }
+        this.accessTier = tier;
+        this.rightsStart = rightsStart;
+        this.rightsEnd = rightsEnd;
+        touch();
+    }
+
+    /** True when {@code now} is inside the rights window (bounds optional). */
+    public boolean withinRightsWindow(Instant now) {
+        return (rightsStart == null || !now.isBefore(rightsStart))
+                && (rightsEnd == null || now.isBefore(rightsEnd));
+    }
+
     private void touch() {
         updatedAt = Instant.now();
     }
@@ -170,6 +200,9 @@ public class VideoAsset {
     public Double getDurationSeconds() { return durationSeconds; }
     public String getThumbnailObjectKey() { return thumbnailObjectKey; }
     public String getFailureReason() { return failureReason; }
+    public AccessTier getAccessTier() { return accessTier; }
+    public Instant getRightsStart() { return rightsStart; }
+    public Instant getRightsEnd() { return rightsEnd; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
