@@ -132,7 +132,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 </div></main>
 
 <main id="view-mylist" class="view"><div class="page">
-  <h1>My List</h1><p class="lede">Saved on this device.</p>
+  <h1>My List</h1><p class="lede" id="listLede">Saved on this device.</p>
   <div class="grid" id="listGrid"></div><div class="empty" id="listEmpty">Nothing saved yet. Open a title and tap + My List.</div>
   <h1 style="margin-top:34px">Watch History</h1><p class="lede">Pick up where you left off.</p>
   <div class="grid" id="histGrid"></div><div class="empty" id="histEmpty">Nothing watched yet.</div>
@@ -152,9 +152,11 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   <button data-nav="mylist"><span class="ic">＋</span>My List</button>
 </nav>
 
+<script src="api-runtime.js"></script>
+<script src="cinema-api.js"></script>
 <script>
 const U=id=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=80`;
-const CAT=[
+let CAT=[
 {id:103,t:"Sintel",type:"movie",y:2010,g:"Fantasy",s:8.1,d:"15m",q:"HD",img:U("photo-1462331940025-496dfbfc7564"),src:"https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",desc:"A young warrior crosses frozen lands searching for the dragon she once rescued. A cinematic Blender open movie.",cast:"Blender Foundation · CC BY 3.0"},
 {id:109,t:"Tears of Steel",type:"movie",y:2012,g:"Sci-Fi",s:8.3,d:"12m",q:"4K",img:"https://storage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg",src:"https://storage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",desc:"Forty years after a heartbreak in Amsterdam, scientists restage the moment to save the future from machines.",cast:"Blender Foundation · CC BY 3.0"},
 {id:101,t:"Big Buck Bunny",type:"movie",y:2008,g:"Animation",s:8.2,d:"10m",q:"HD",img:U("photo-1472396961693-142e6e269027"),src:"https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",desc:"A gentle giant of a rabbit finally snaps — and the forest bullies learn their lesson.",cast:"Blender open movie project"},
@@ -177,19 +179,20 @@ const CAT=[
 {id:209,t:"Angel One · Shaka",type:"movie",y:2026,g:"Test Stream",s:8.1,d:"HLS",q:"HLS",img:U("photo-1440404653325-ab127d49abc1"),src:"https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8",desc:"Angel One from Google's Shaka Player demo assets.",cast:"Google Shaka demo"}
 ];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const CinemaApi=window.StoryspaceCinemaApi;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let myList=store.get("ss_list",[]),history=store.get("ss_hist",{});
-const byId=id=>CAT.find(c=>c.id===id);
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let myList=store.get("ss_list",[]).map(String),history=store.get("ss_hist",{});
+const byId=id=>CAT.find(c=>String(c.id)===String(id));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function card(c,rank){
   const prog=history[c.id]?.p||0;
   return `<div class="card" data-open="${c.id}">${rank?`<div class="rank">${rank}</div>`:""}
-  <div class="poster" style="background-image:linear-gradient(160deg,hsl(${c.id*47%360} 55% 26%),#141418)">
-    <img src="${c.img}" alt="" loading="lazy" onerror="this.remove()">
+  <div class="poster" style="background-image:linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 55% 26%),#141418)">
+    ${c.img?`<img src="${c.img}" alt="" loading="lazy" onerror="this.remove()">`:""}
     <span class="q">${c.q}</span>${c.live?'<span class="live">LIVE</span>':""}
     <div class="pt">${esc(c.t.split("·")[0].trim())}</div></div>
   <div class="cap">${esc(c.t)}</div>
-  <div class="sub"><span class="s">★ ${c.s.toFixed(1)}</span><span>${c.y}</span><span>${c.g}</span></div>
+  <div class="sub">${c.s==null?'<span class="s">NEW</span>':`<span class="s">★ ${c.s.toFixed(1)}</span>`}<span>${c.y||""}</span><span>${c.g}</span></div>
   ${prog?`<div class="progress"><i style="width:${prog}%"></i></div>`:""}</div>`;
 }
 function row(title,items,cls=""){
@@ -198,18 +201,19 @@ function row(title,items,cls=""){
 }
 const GENRES=[["Fantasy","#14532d"],["Sci-Fi","#123f3a"],["Animation","#7a2a5e"],["Horror","#2a1245"],["Documentary","#44403c"],["Test Stream","#1d3a6e"],["Live","#7a1010"]];
 function renderHome(){
-  const cont=Object.keys(history).map(Number).map(byId).filter(Boolean);
+  const cont=Object.keys(history).map(byId).filter(Boolean);
   $("#rows").innerHTML=
     (cont.length?row("Continue Watching",cont):"")+
-    row("Trending Now",[...CAT].sort((a,b)=>b.s-a.s).slice(0,12))+
-    row("Top 10 on StorySpace",[...CAT].sort((a,b)=>b.y-a.y||b.s-a.s).slice(0,10),"top10")+
+    row("New on StorySpace · Creator Uploads",CAT.filter(c=>c.server))+
+    row("Trending Now",[...CAT].sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,12))+
+    row("Top 10 on StorySpace",[...CAT].sort((a,b)=>(b.y||0)-(a.y||0)||(b.s||0)-(a.s||0)).slice(0,10),"top10")+
     row("Popular Movies",CAT.filter(c=>c.type==="movie"))+
     `<section class="row"><h2>Popular Genres</h2><div class="genres">${GENRES.map(([g,col])=>`<div class="genre" data-genre="${g}" style="background:linear-gradient(135deg,${col},#141418)">${g}</div>`).join("")}</div></section>`+
     row("Trending TV Shows",CAT.filter(c=>c.type==="tv"))+
     row("Recently Added in 4K & HD",[...CAT].filter(c=>c.q==="4K"||c.q==="HD").reverse())+
     row("Animation & Family",CAT.filter(c=>["Animation","Fantasy"].includes(c.g)))+
     row("Live Test Channels",CAT.filter(c=>c.live))+
-    row("Top Rated",[...CAT].sort((a,b)=>b.s-a.s).slice(4,16))+
+    row("Top Rated",[...CAT].sort((a,b)=>(b.s||0)-(a.s||0)).slice(4,16))+
     row("Test Streams · Different Servers",CAT.filter(c=>c.g==="Test Stream"||c.g==="Live"));
   bindCards();
 }
@@ -217,12 +221,12 @@ const HEROES=[103,109,104,106,101];let heroIdx=0,heroTimer;
 function renderHero(){
   const c=byId(HEROES[heroIdx%HEROES.length]);
   $("#hero").innerHTML=`
-   <div class="backdrop" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${c.id*47%360} 60% 22%),#0a0a0c)"></div>
+   <div class="backdrop" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 60% 22%),#0a0a0c)"></div>
    <div class="shade"></div>
    <div class="hero-inner">
      <div class="kicker"><b>S</b> STORYSPACE SPOTLIGHT</div>
      <h1>${esc(c.t)}</h1>
-     <div class="meta"><span class="score">${Math.round(c.s*10)}% Match</span><span>${c.y}</span>
+     <div class="meta"><span class="score">${c.s==null?(c.q==="PLUS"?"PLUS title":"Free to watch"):Math.round(c.s*10)+"% Match"}</span><span>${c.y||""}</span>
        <span class="badge">${c.g}</span><span>${c.d}</span><span class="badge hd">${c.q}</span></div>
      <p>${esc(c.desc)}</p>
      <div class="cta"><button class="btn play" data-play="${c.id}">▶ Watch Now</button>
@@ -245,14 +249,14 @@ function renderCatalogue(){
   if(catGenre!=="All")items=items.filter(c=>c.g===catGenre);
   if(catYear!=="All years")items=items.filter(c=>String(c.y)===String(catYear));
   const sv=$("#fSort").value;
-  items.sort((a,b)=>sv==="score"?b.s-a.s:sv==="year"?b.y-a.y:sv==="az"?a.t.localeCompare(b.t):b.s*b.y-a.s*a.y);
+  items.sort((a,b)=>sv==="score"?(b.s||0)-(a.s||0):sv==="year"?(b.y||0)-(a.y||0):sv==="az"?a.t.localeCompare(b.t):(b.s||7.5)*(b.y||2026)-(a.s||7.5)*(a.y||2026));
   $("#catGrid").innerHTML=items.map(c=>card(c)).join("")||'<div class="empty">No titles match.</div>';
   bindCards();
 }
 function renderList(){
   const l=myList.map(byId).filter(Boolean);
   $("#listGrid").innerHTML=l.map(c=>card(c)).join("");$("#listEmpty").style.display=l.length?"none":"block";
-  const h=Object.keys(history).map(Number).map(byId).filter(Boolean);
+  const h=Object.keys(history).map(byId).filter(Boolean);
   $("#histGrid").innerHTML=h.map(c=>card(c)).join("");$("#histEmpty").style.display=h.length?"none":"block";
   bindCards();
 }
@@ -263,16 +267,27 @@ function nav(v){
   $$("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===v));
   window.scrollTo(0,0);
 }
+let searchTimer;
 function renderSearch(q){
-  const items=q?CAT.filter(c=>(c.t+" "+c.g+" "+c.cast).toLowerCase().includes(q.toLowerCase())):[...CAT].sort((a,b)=>b.s-a.s).slice(0,9);
+  const items=q?CAT.filter(c=>(c.t+" "+c.g+" "+c.cast+" "+(c.tags||[]).join(" ")).toLowerCase().includes(q.toLowerCase())):[...CAT].sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,9);
   $("#searchGrid").innerHTML=items.map(c=>card(c)).join("");
   $("#searchEmpty").textContent=q?(items.length?"":"No results for “"+q+"”."):"Trending searches";
   bindCards();
+  if(q&&q.length>=2){clearTimeout(searchTimer);searchTimer=setTimeout(()=>serverSearch(q),350)}
+}
+async function serverSearch(q){
+  try{
+    const page=await apiFetch("/discover/videos?size=30&q="+encodeURIComponent(q));
+    const cards=(page.items||[]).map(CinemaApi.mapPublicVideo).filter(Boolean);
+    if(!cards.length)return;
+    CAT=CinemaApi.mergeCatalogue(CAT,cards);
+    if($("#q").value.trim()===q&&$("#view-search").classList.contains("on"))renderSearch(q);
+  }catch{/* offline / no API: local results already shown */}
 }
 function openSheet(id){
-  const c=byId(id),inList=myList.includes(id);
+  const c=byId(id),inList=myList.includes(String(id));
   $("#sheetBox").innerHTML=`
-   <div class="sheet-hero" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${c.id*47%360} 60% 22%),#181818)">
+   <div class="sheet-hero" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 60% 22%),#181818)">
      <div class="shade"></div><button class="close" id="sheetClose">✕</button><h2>${esc(c.t)}</h2></div>
    <div class="sheet-body">
      <div class="meta"><span class="score">${Math.round(c.s*10)}% Match</span><span>${c.y}</span>
@@ -292,21 +307,82 @@ function openSheet(id){
    </div>`;
   $("#sheet").classList.add("on");document.body.style.overflow="hidden";
   $("#sheetClose").onclick=closeSheet;
-  $("#toggleList").onclick=()=>{myList=inList?myList.filter(x=>x!==id):[...myList,id];store.set("ss_list",myList);openSheet(id)};
+  $("#toggleList").onclick=async()=>{
+    const key=String(id);
+    myList=inList?myList.filter(x=>x!==key):[...myList,key];
+    store.set("ss_list",myList);openSheet(id);
+    if(c.server&&authToken()){
+      try{
+        if(inList)await apiFetch("/playlists/watch-later/items/"+encodeURIComponent(c.serverId),{method:"DELETE"});
+        else await apiFetch("/playlists/watch-later/items",{method:"POST",body:JSON.stringify({videoId:c.serverId})});
+        setSyncNote("Synced with your StorySpace account.");
+      }catch{
+        myList=inList?[...myList,key]:myList.filter(x=>x!==key);
+        store.set("ss_list",myList);openSheet(id);
+        setSyncNote("Could not sync My List — check your connection and try again.");
+      }
+    }
+  };
   $("#shareBtn").onclick=()=>{try{navigator.share({title:c.t,text:c.desc})}catch{}};
   $("#rateBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="ic" style="color:#ffd60a">★</span>Rated'};
   bindCards();
 }
 function closeSheet(){$("#sheet").classList.remove("on");document.body.style.overflow=""}
-function play(id){
+let currentServerId=null,lastBeatAt=0;
+function flushServerProgress(){
+  const v=$("#video");
+  if(!currentServerId||!isFinite(v.currentTime))return;
+  apiFetch("/playback/"+encodeURIComponent(currentServerId)+"/progress",
+    {method:"PUT",body:JSON.stringify({positionSeconds:v.currentTime}),keepalive:true}).catch(()=>{});
+}
+async function play(id){
   const c=byId(id),v=$("#video");
+  if(!c)return;
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;
   $("#player").classList.add("on");closeSheet();
+  currentServerId=null;
+  if(c.server){
+    if(!authToken()){
+      v.removeAttribute("src");v.load();
+      $("#pSrc").textContent=CinemaApi.denialMessage(401);
+      return;
+    }
+    $("#pSrc").textContent="Starting secure playback…";
+    let session;
+    try{
+      session=await apiFetch("/playback/"+encodeURIComponent(c.serverId)+"/session",{method:"POST"});
+    }catch(e){
+      v.removeAttribute("src");v.load();
+      $("#pSrc").textContent=CinemaApi.denialMessage(e.status,e.message);
+      return;
+    }
+    if(!$("#player").classList.contains("on"))return;
+    const src=CinemaApi.resolveStreamUrl(apiRoot(),session.masterPlaylistUrl);
+    if(!src||(!v.canPlayType("application/vnd.apple.mpegurl")&&!v.canPlayType("application/x-mpegURL"))){
+      v.removeAttribute("src");v.load();
+      $("#pSrc").textContent="This browser cannot play HLS natively — open StorySpace in Safari or the Android app to watch creator uploads.";
+      return;
+    }
+    currentServerId=c.serverId;lastBeatAt=Date.now();
+    $("#pSrc").textContent=c.cast+" · "+c.q;
+    v.src=src;
+    const resume=session.resumePositionSeconds||history[id]?.t||0;
+    v.onloadedmetadata=()=>{if(resume>5&&isFinite(v.duration))v.currentTime=resume};
+    v.ontimeupdate=()=>{
+      if(v.duration&&isFinite(v.duration)){history[id]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}
+      if(Date.now()-lastBeatAt>=10000){lastBeatAt=Date.now();flushServerProgress()}
+    };
+    v.onpause=flushServerProgress;
+    v.onended=()=>{flushServerProgress();delete history[id];store.set("ss_hist",history);renderHome()};
+    v.play().catch(()=>{});
+    return;
+  }
   if(/\.m3u8(\?|$)/i.test(c.src)&&!v.canPlayType("application/vnd.apple.mpegurl")&&!v.canPlayType("application/x-mpegURL")){
     v.removeAttribute("src");v.load();
     $("#pSrc").textContent="This browser cannot play HLS natively — try an MP4 title, or open StorySpace in Safari / the Android app.";
     return;
   }
+  v.onpause=null;
   v.src=c.src;
   const saved=history[id]?.t||0;
   v.onloadedmetadata=()=>{if(saved>5&&isFinite(v.duration))v.currentTime=saved};
@@ -315,8 +391,8 @@ function play(id){
   v.play().catch(()=>{});
 }
 function bindCards(){
-  $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(+el.dataset.open)});
-  $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(+el.dataset.play)});
+  $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(el.dataset.open)});
+  $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(el.dataset.play)});
   $$("[data-genre]").forEach(el=>el.onclick=()=>{catType="movie";catGenre=el.dataset.genre;nav("movies");catGenre=el.dataset.genre;renderCatalogue()});
 }
 $$("[data-nav]").forEach(b=>b.onclick=()=>nav(b.dataset.nav));
@@ -324,8 +400,58 @@ $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{flushServerProgress();currentServerId=null;const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
 addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{passive:true});
-renderHero();renderHome();cycleHero();
+function apiRoot(){
+  const configured=String(window.STORYSPACE_API_ROOT||document.querySelector('meta[name="storyspace-api-root"]')?.content||"").trim();
+  const resolved=window.StoryspaceApiRuntime?.resolve({configured,hostname:location.hostname,protocol:location.protocol,origin:location.origin,native:window.StoryspaceNative?.native===true});
+  return resolved?.root||null;
+}
+function authToken(){try{return localStorage.getItem("storyspace.token")||""}catch{return""}}
+async function apiFetch(path,options={}){
+  const root=apiRoot();
+  if(!root)throw Object.assign(new Error("api-unconfigured"),{status:503});
+  const response=await fetch(root+path,{...options,headers:{"Content-Type":"application/json",...(authToken()?{Authorization:"Bearer "+authToken()}:{}),...(options.headers||{})}});
+  if(!response.ok){
+    let message="";
+    try{message=(await response.json())?.message||""}catch{}
+    throw Object.assign(new Error(message||response.statusText),{status:response.status});
+  }
+  return response.status===204?null:response.json();
+}
+function setSyncNote(text){const el=$("#listLede");if(el)el.textContent=text}
+async function syncFromServer(){
+  if(!apiRoot()){setSyncNote("Saved on this device. Connect the StorySpace API to sync.");return}
+  try{
+    const page=await apiFetch("/discover/videos?size=50&sort=newest");
+    CAT=CinemaApi.mergeCatalogue(CAT,(page.items||[]).map(CinemaApi.mapPublicVideo).filter(Boolean));
+  }catch{setSyncNote("Saved on this device — StorySpace catalogue unreachable right now.");return}
+  if(authToken()){
+    try{
+      const [watchLater,continueWatching]=await Promise.all([
+        apiFetch("/playlists/watch-later"),
+        apiFetch("/playback/continue-watching"),
+      ]);
+      const items=(watchLater.items||[]).map(CinemaApi.mapWatchLaterItem).filter(Boolean);
+      CAT=CinemaApi.mergeCatalogue(CAT,items);
+      myList=CinemaApi.mergeIdLists(myList,items.map(c=>c.id));
+      store.set("ss_list",myList);
+      for(const entry of continueWatching||[]){
+        const mapped=CinemaApi.mapContinueWatching(entry);
+        if(!mapped)continue;
+        CAT=CinemaApi.mergeCatalogue(CAT,[mapped.card]);
+        history[mapped.card.id]=mapped.progress;
+      }
+      store.set("ss_hist",history);
+      setSyncNote("Synced with your StorySpace account.");
+    }catch{setSyncNote("Catalogue synced. Sign in again in the full app to sync My List and history.")}
+  }else{
+    setSyncNote("Saved on this device. Sign in in the full StorySpace app to sync My List and history.");
+  }
+  renderHome();
+  if($("#view-mylist").classList.contains("on"))renderList();
+  if($("#view-catalogue").classList.contains("on"))renderCatalogue();
+}
+renderHero();renderHome();cycleHero();syncFromServer();
 </script></body></html>

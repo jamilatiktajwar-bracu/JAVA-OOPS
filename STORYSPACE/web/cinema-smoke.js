@@ -52,4 +52,64 @@ for (const host of ["test-streams.mux.dev", "devstreaming-cdn.apple.com", "demo.
 assert.match(app, /cannot play HLS natively/, "main player must explain missing native HLS support");
 assert.match(spotlightJs, /StoryspaceQueueBridge/, "spotlight must read the app catalogue through the bridge");
 
-console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos)");
+// Backend wiring: discovery catalogue, account-synced My List/history and
+// entitlement-checked playback sessions, with honest offline fallbacks.
+const CinemaApi = require("./cinema-api.js");
+for (const asset of ["./cinema-api.js"]) {
+  assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
+}
+assert.match(sw, /storyspace-shell-v328/, "shell cache must bump when cinema assets change");
+assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
+assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
+for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
+  assert.ok(cinema.includes(endpoint), "cinema must call " + endpoint);
+}
+assert.ok(cinema.includes('"storyspace.token"'), "cinema must reuse the main app sign-in token");
+assert.match(cinema, /Synced with your StorySpace account/, "cinema must report account sync honestly");
+assert.match(cinema, /New on StorySpace/, "creator uploads need their own home rail");
+
+const uuid = "123e4567-e89b-12d3-a456-426614174000";
+const mapped = CinemaApi.mapPublicVideo({
+  id: uuid, title: "Creator Film", description: "A short.", category: "FILM",
+  tags: ["dhaka"], durationSeconds: 754, accessTier: "PLUS",
+  channelHandle: "jamil", channelDisplayName: "Jamil", createdAt: "2026-12-26T00:00:00Z",
+});
+assert.equal(mapped.id, "srv:" + uuid);
+assert.equal(mapped.g, "Film");
+assert.equal(mapped.q, "PLUS");
+assert.equal(mapped.d, "13m");
+assert.equal(mapped.s, null, "creator uploads must not carry invented ratings");
+assert.equal(mapped.cast, "Jamil · @jamil");
+assert.equal(CinemaApi.mapPublicVideo({ id: uuid }), null, "untitled DTOs are dropped");
+assert.equal(CinemaApi.categoryLabel("SCI_FI"), "Sci Fi");
+assert.equal(CinemaApi.formatDuration(45), "45s");
+assert.equal(CinemaApi.formatDuration(3725), "1h 2m");
+assert.equal(CinemaApi.formatDuration(null), "—");
+
+const stub = CinemaApi.mapWatchLaterItem({ videoId: uuid, title: "Creator Film", durationSeconds: 754, accessTier: "FREE" });
+const merged = CinemaApi.mergeCatalogue([{ id: 101, t: "Demo" }, stub], [mapped]);
+assert.equal(merged.length, 2, "server metadata replaces the stub, demo titles stay");
+assert.equal(merged[1].g, "Film", "fresher discovery metadata wins over the stub");
+assert.deepEqual(CinemaApi.mergeIdLists([101, "srv:" + uuid], ["srv:" + uuid, "srv:other"]),
+  ["101", "srv:" + uuid, "srv:other"]);
+
+const cw = CinemaApi.mapContinueWatching({ videoId: uuid, title: "Creator Film", durationSeconds: 1000, positionSeconds: 250, percentWatched: 25 });
+assert.deepEqual(cw.progress, { t: 250, p: 25 });
+assert.equal(cw.card.id, "srv:" + uuid);
+
+assert.equal(
+  CinemaApi.resolveStreamUrl("http://localhost:8080/api", "/api/playback/" + uuid + "/master.m3u8?token=x"),
+  "http://localhost:8080/api/playback/" + uuid + "/master.m3u8?token=x");
+assert.equal(CinemaApi.resolveStreamUrl("/api", "/api/playback/x/master.m3u8?token=y"),
+  "/api/playback/x/master.m3u8?token=y");
+assert.equal(CinemaApi.resolveStreamUrl("/api", "https://cdn.example.com/m.m3u8"),
+  "https://cdn.example.com/m.m3u8");
+assert.equal(CinemaApi.resolveStreamUrl("/api", ""), null);
+assert.match(CinemaApi.denialMessage(401), /Sign in/);
+assert.match(CinemaApi.denialMessage(403), /PLUS/);
+assert.match(CinemaApi.denialMessage(409), /processing/);
+assert.ok(CinemaApi.isServerId("srv:" + uuid) && !CinemaApi.isServerId(101));
+assert.equal(CinemaApi.serverUuid("srv:" + uuid), uuid);
+assert.ok(CinemaApi.hueFor("srv:" + uuid) >= 0 && CinemaApi.hueFor("srv:" + uuid) < 360);
+
+console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
