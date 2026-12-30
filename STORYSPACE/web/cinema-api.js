@@ -462,6 +462,48 @@
     return denialMessage(status, serverMessage);
   }
 
+  /**
+   * Builds one playback QoE event payload for POST /api/qoe/events, or null
+   * when the event cannot be reported honestly (unknown content, missing
+   * measurement). Values are clamped to the server's accepted ranges so a
+   * weird clock never turns into a rejected beacon.
+   */
+  function qoePayload(context, eventType, fields) {
+    const contentType = context?.contentType;
+    const contentId = String(context?.contentId || "").trim();
+    if (!["VIDEO", "EPISODE", "TITLE"].includes(contentType) || !contentId) return null;
+    const f = fields || {};
+    const payload = { contentType, contentId, eventType };
+    const clampMs = (value, min, max) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return null;
+      return Math.min(max, Math.max(min, Math.round(n)));
+    };
+    if (eventType === "STARTUP") {
+      payload.startupMs = clampMs(f.startupMs, 0, 120000);
+      if (payload.startupMs === null) return null;
+    } else if (eventType === "REBUFFER") {
+      payload.rebufferMs = clampMs(f.rebufferMs, 1, 600000);
+      if (payload.rebufferMs === null) return null;
+    } else if (eventType === "ERROR") {
+      const code = String(f.errorCode || "").toUpperCase()
+        .replace(/[^A-Z0-9_.\-]/g, "_").slice(0, 64);
+      if (!code) return null;
+      payload.errorCode = code;
+    } else if (eventType === "QUALITY_SWITCH") {
+      const quality = String(f.quality || "").trim();
+      if (!/^[A-Za-z0-9_.\-]{1,32}$/.test(quality)) return null;
+      payload.quality = quality;
+    } else {
+      return null;
+    }
+    const position = Number(f.positionSeconds);
+    if (Number.isFinite(position) && position >= 0) {
+      payload.positionSeconds = Math.min(86400, position);
+    }
+    return payload;
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -470,6 +512,6 @@
     mapEpisodeContinueWatching, mapEpisodeShelf,
     mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
-    playlistUrlFor, denialMessage, grantDenialMessage,
+    playlistUrlFor, denialMessage, grantDenialMessage, qoePayload,
   });
 });

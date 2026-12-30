@@ -479,8 +479,44 @@ function flushServerProgress(){
   apiFetch("/playback/"+encodeURIComponent(currentServerId)+"/progress",
     {method:"PUT",body:JSON.stringify({positionSeconds:v.currentTime}),keepalive:true}).catch(()=>{});
 }
+// Playback QoE (roadmap #19): signed-in server playback reports measured
+// startup time, rebuffer stalls, errors and quality switches so playback
+// health is visible in the admin summary. Demo streams never report, and
+// a failed beacon never interrupts playback.
+let qoeCtx=null;
+function startQoe(contentType,contentId){
+  qoeCtx={contentType,contentId,startedAt:performance.now(),firstFrame:false,rebufferStart:null};
+}
+function reportQoe(eventType,fields){
+  if(!qoeCtx||!authToken())return;
+  const payload=CinemaApi.qoePayload(qoeCtx,eventType,
+    {...fields,positionSeconds:$("#video").currentTime});
+  if(!payload)return;
+  apiFetch("/qoe/events",{method:"POST",body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+}
+(function bindQoe(){
+  const v=$("#video");
+  v.addEventListener("playing",()=>{
+    if(!qoeCtx)return;
+    if(!qoeCtx.firstFrame){
+      qoeCtx.firstFrame=true;
+      reportQoe("STARTUP",{startupMs:performance.now()-qoeCtx.startedAt});
+    }else if(qoeCtx.rebufferStart!==null){
+      reportQoe("REBUFFER",{rebufferMs:performance.now()-qoeCtx.rebufferStart});
+      qoeCtx.rebufferStart=null;
+    }
+  });
+  v.addEventListener("waiting",()=>{
+    if(qoeCtx&&qoeCtx.firstFrame&&!v.paused&&qoeCtx.rebufferStart===null)
+      qoeCtx.rebufferStart=performance.now();
+  });
+  v.addEventListener("error",()=>{
+    if(!qoeCtx||!v.getAttribute("src"))return;
+    reportQoe("ERROR",{errorCode:"MEDIA_ERROR_"+(v.error?.code||0)});
+  });
+})();
 async function play(id){
-  clearUpNext();episodeQueue=null;$("#pNext").hidden=true;currentEpisodeId=null;
+  clearUpNext();episodeQueue=null;$("#pNext").hidden=true;currentEpisodeId=null;qoeCtx=null;
   const c=byId(id),v=$("#video");
   if(!c)return;
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
@@ -511,6 +547,7 @@ async function play(id){
       return;
     }
     currentServerId=c.serverId;currentSession=session;lastBeatAt=Date.now();
+    startQoe("VIDEO",c.serverId);
     showQualityOptions(session);
     $("#pSrc").textContent=c.cast+" · "+c.q;
     v.src=src;
@@ -550,7 +587,7 @@ async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
   const v=$("#video");
   $("#pTitle").textContent=label;$("#pSignIn").hidden=true;resetQuality();
   $("#player").classList.add("on");closeSheet();
-  currentServerId=null;currentEpisodeId=null;
+  currentServerId=null;currentEpisodeId=null;qoeCtx=null;
   if(!authToken()){
     v.removeAttribute("src");v.load();
     $("#pSrc").textContent=CinemaApi.grantDenialMessage(401);
@@ -597,6 +634,7 @@ async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
     if(server?.completed){delete history[key];store.set("ss_hist",history)}
   }
   v.onpause=episodeId?flushEpisodeProgress:null;
+  startQoe(episodeId?"EPISODE":"TITLE",episodeId||c.catalogId);
   v.src=url;
   v.onloadedmetadata=()=>{if(saved>5&&isFinite(v.duration))v.currentTime=saved};
   v.ontimeupdate=()=>{
@@ -699,11 +737,12 @@ $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
 $("#pQuality").onchange=e=>{
   const v=$("#video"),url=CinemaApi.playlistUrlFor(apiRoot(),currentSession,e.target.value);
   if(!url||!currentServerId)return;
+  reportQoe("QUALITY_SWITCH",{quality:e.target.value});
   const resumeAt=isFinite(v.currentTime)?v.currentTime:0,wasPlaying=!v.paused&&!v.ended;
   v.src=url;
   v.onloadedmetadata=()=>{

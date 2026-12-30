@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v334/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v335/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -257,6 +257,26 @@ assert.equal(CinemaApi.mapEpisodeContinueWatching(
 for (const marker of ["/episodes/continue-watching", "Continue Watching · Episodes",
     "data-episode-shelf", "resumeEpisode", "mapEpisodeShelf"]) {
   assert.ok(cinema.includes(marker), "cinema episode shelf missing " + marker);
+}
+
+// Playback QoE reporting: measured startup/rebuffer/error/quality events
+// for signed-in server playback only, clamped to the server's ranges.
+const qoeCtx = { contentType: "VIDEO", contentId: uuid };
+assert.deepEqual(CinemaApi.qoePayload(qoeCtx, "STARTUP", { startupMs: 1234.6, positionSeconds: 0 }),
+  { contentType: "VIDEO", contentId: uuid, eventType: "STARTUP", startupMs: 1235, positionSeconds: 0 });
+assert.equal(CinemaApi.qoePayload(qoeCtx, "STARTUP", { startupMs: 999999 }).startupMs, 120000,
+  "startup clamps to the server maximum");
+assert.equal(CinemaApi.qoePayload(qoeCtx, "REBUFFER", { rebufferMs: 0 }).rebufferMs, 1);
+assert.equal(CinemaApi.qoePayload(qoeCtx, "ERROR", { errorCode: "media err:2" }).errorCode,
+  "MEDIA_ERR_2", "error codes sanitize to the server pattern");
+assert.equal(CinemaApi.qoePayload(qoeCtx, "QUALITY_SWITCH", { quality: "720p" }).quality, "720p");
+assert.equal(CinemaApi.qoePayload(qoeCtx, "QUALITY_SWITCH", { quality: "bad quality!" }), null);
+assert.equal(CinemaApi.qoePayload(qoeCtx, "STARTUP", {}), null,
+  "an unmeasured startup is never reported");
+assert.equal(CinemaApi.qoePayload({ contentType: "DEMO", contentId: "x" }, "STARTUP", { startupMs: 1 }), null);
+assert.equal(CinemaApi.qoePayload(null, "STARTUP", { startupMs: 1 }), null);
+for (const marker of ["/qoe/events", "startQoe", "reportQoe", "qoePayload"]) {
+  assert.ok(cinema.includes(marker), "cinema QoE reporting missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
