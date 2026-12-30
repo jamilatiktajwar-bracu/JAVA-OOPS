@@ -1,11 +1,16 @@
 package io.storyspace.api;
 
+import io.storyspace.api.ApiDtos.ActionTokenRequest;
 import io.storyspace.api.ApiDtos.AuthResponse;
 import io.storyspace.api.ApiDtos.ChangePasswordRequest;
 import io.storyspace.api.ApiDtos.LoginRequest;
+import io.storyspace.api.ApiDtos.PasswordResetConfirmRequest;
+import io.storyspace.api.ApiDtos.PasswordResetRequest;
 import io.storyspace.api.ApiDtos.RefreshRequest;
 import io.storyspace.api.ApiDtos.RegisterRequest;
 import io.storyspace.security.RateLimitExceededException;
+import io.storyspace.mail.MailUnavailableException;
+import io.storyspace.service.AccountActionService;
 import io.storyspace.service.AccountService;
 import io.storyspace.service.CurrentAccount;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,10 +31,13 @@ import java.util.Map;
 public class AuthController {
 
     private final AccountService service;
+    private final AccountActionService accountActions;
     private final CurrentAccount current;
 
-    public AuthController(AccountService service, CurrentAccount current) {
+    public AuthController(AccountService service, AccountActionService accountActions,
+                          CurrentAccount current) {
         this.service = service;
+        this.accountActions = accountActions;
         this.current = current;
     }
 
@@ -67,6 +75,45 @@ public class AuthController {
     @PostMapping("/change-password")
     public AuthResponse changePassword(@Valid @RequestBody ChangePasswordRequest r) {
         return service.changePassword(current.require(), r.currentPassword(), r.newPassword());
+    }
+
+    /** Re-sends the verification email to the signed-in account. */
+    @PostMapping("/verify-email/request")
+    public Map<String, String> requestVerification(HttpServletRequest request) {
+        accountActions.requestVerification(current.require(), clientIp(request));
+        return Map.of("status", "verification-requested");
+    }
+
+    /** Consumes the single-use token from the verification email link. */
+    @PostMapping("/verify-email/confirm")
+    public Map<String, String> confirmVerification(@Valid @RequestBody ActionTokenRequest r) {
+        accountActions.confirmVerification(r.token());
+        return Map.of("status", "email-verified");
+    }
+
+    /**
+     * Enumeration-safe: the same 202 whether or not the email has an
+     * account. 503 only when no mail provider is connected at all.
+     */
+    @PostMapping("/password-reset/request")
+    public ResponseEntity<Map<String, String>> requestPasswordReset(
+            @Valid @RequestBody PasswordResetRequest r, HttpServletRequest request) {
+        accountActions.requestPasswordReset(r.email(), clientIp(request));
+        return ResponseEntity.accepted().body(Map.of("status",
+                "If an account exists for this email, a password reset link is on its way."));
+    }
+
+    /** Consumes the reset token, sets the password, revokes all sessions. */
+    @PostMapping("/password-reset/confirm")
+    public Map<String, String> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest r) {
+        accountActions.confirmPasswordReset(r.token(), r.newPassword());
+        return Map.of("status", "password-reset");
+    }
+
+    @ExceptionHandler(MailUnavailableException.class)
+    public ResponseEntity<Map<String, String>> mailUnavailable(MailUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("error", ex.getMessage()));
     }
 
     /**

@@ -136,6 +136,25 @@ public class AuthRateLimiter {
         windows.entrySet().removeIf(entry -> entry.getValue().expired(now));
     }
 
+    /**
+     * Counts one email-action request (verify / password reset) and
+     * throws if either budget is exhausted. Deliberately tight per
+     * email so nobody can flood a mailbox or use reset mail as spam.
+     */
+    public void checkAndRecordAccountActionRequest(String email, String clientIp) {
+        if (!enabled) return;
+        check(actionEmailKey(email), ACTION_MAX_PER_EMAIL);
+        check(actionIpKey(clientIp), ACTION_MAX_PER_IP);
+        increment(actionEmailKey(email), ACTION_WINDOW);
+        increment(actionIpKey(clientIp), ACTION_WINDOW);
+    }
+
+    static final int ACTION_MAX_PER_EMAIL = 3;
+    static final int ACTION_MAX_PER_IP = 30;
+    static final Duration ACTION_WINDOW = Duration.ofHours(1);
+
+    private static String actionEmailKey(String email) { return "action:email:" + normalize(email); }
+    private static String actionIpKey(String ip) { return "action:ip:" + normalize(ip); }
     private static String loginEmailKey(String email) { return "login:email:" + normalize(email); }
     private static String loginIpKey(String ip) { return "login:ip:" + normalize(ip); }
     private static String registerEmailKey(String email) { return "register:email:" + normalize(email); }

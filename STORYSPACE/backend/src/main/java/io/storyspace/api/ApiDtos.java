@@ -7,7 +7,10 @@ public final class ApiDtos {private ApiDtos(){}
  public record AuthResponse(String token,String refreshToken,Profile profile){}
  public record RefreshRequest(@NotBlank String refreshToken){}
  public record ChangePasswordRequest(@NotBlank String currentPassword,@NotBlank @Size(min=8,max=72) String newPassword){}
- public record Profile(UUID id,String email,String displayName,String role,List<String> genres,List<String> moods,List<String> languages){}
+ public record Profile(UUID id,String email,String displayName,String role,List<String> genres,List<String> moods,List<String> languages,boolean emailVerified){}
+ public record ActionTokenRequest(@NotBlank @Size(max=200) String token){}
+ public record PasswordResetRequest(@Email @NotBlank @Size(max=190) String email){}
+ public record PasswordResetConfirmRequest(@NotBlank @Size(max=200) String token,@NotBlank @Size(min=8,max=72) String newPassword){}
  public record PreferenceRequest(@NotBlank @Size(max=80) String displayName,@Size(max=20) List<String> genres,@Size(max=20) List<String> moods,@Size(max=10) List<String> languages){}
  public record TitleDto(UUID id,String slug,String name,String synopsis,List<String> genres,List<String> moods,String language,int releaseYear,String ageRating,String format,double score,String posterUrl,String backdropUrl,boolean featured,boolean original){}
  public record LibraryDto(TitleDto title,String state,int progressPercent,Integer userRating,double resumePositionSeconds,double durationSeconds,Instant lastPlayedAt,Instant updatedAt,boolean publicVisible){}

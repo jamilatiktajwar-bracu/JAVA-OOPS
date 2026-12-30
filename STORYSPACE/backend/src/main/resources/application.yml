@@ -32,6 +32,13 @@ spring:
       max-file-size: ${UPLOAD_MAX_FILE_SIZE:2GB}
       max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:2GB}
 app:
+  mail:
+    # Fail-closed: no verification/reset email until a provider is
+    # connected with Jamil's email account; requests answer 503.
+    provider: ${MAIL_PROVIDER:none}
+    link-base-url: ${MAIL_LINK_BASE_URL:}
+    verify-token-ttl-hours: ${MAIL_VERIFY_TOKEN_TTL_HOURS:48}
+    reset-token-ttl-minutes: ${MAIL_RESET_TOKEN_TTL_MINUTES:60}
   storage:
     # Fail-closed: uploads stay disabled until a provider is configured.
     # local = disk under local-root; s3/CDN arrives with real credentials.

@@ -37,6 +37,7 @@ public class AccountService {
     private final TokenService tokens;
     private final AuthRateLimiter rateLimiter;
     private final RefreshTokenRepository refreshTokens;
+    private final AccountActionService accountActions;
     private final Duration refreshTtl;
     private final SecureRandom random = new SecureRandom();
 
@@ -49,6 +50,7 @@ public class AccountService {
 
     public AccountService(AccountRepository repo, PasswordEncoder encoder, TokenService tokens,
                           AuthRateLimiter rateLimiter, RefreshTokenRepository refreshTokens,
+                          AccountActionService accountActions,
                           @Value("${app.security.refresh-token-ttl-days:30}") long refreshTtlDays) {
         if (refreshTtlDays < 1 || refreshTtlDays > 365) {
             throw new IllegalStateException("Refresh token TTL must be between 1 and 365 days.");
@@ -58,6 +60,7 @@ public class AccountService {
         this.tokens = tokens;
         this.rateLimiter = rateLimiter;
         this.refreshTokens = refreshTokens;
+        this.accountActions = accountActions;
         this.refreshTtl = Duration.ofDays(refreshTtlDays);
         this.dummyPasswordHash = encoder.encode(UUID.randomUUID().toString());
     }
@@ -70,6 +73,8 @@ public class AccountService {
             throw new IllegalArgumentException("An account with this email already exists.");
         }
         Account a = repo.save(new Account(email, encoder.encode(r.password()), r.displayName().trim()));
+        // Best-effort: unverified until a mail provider is connected.
+        accountActions.sendVerificationIfPossible(a);
         return response(a);
     }
 
@@ -91,7 +96,8 @@ public class AccountService {
 
     public Profile profile(Account a) {
         return new Profile(a.getId(), a.getEmail(), a.getDisplayName(), a.getRole(),
-                split(a.getFavoriteGenres()), split(a.getFavoriteMoods()), split(a.getPreferredLanguages()));
+                split(a.getFavoriteGenres()), split(a.getFavoriteMoods()), split(a.getPreferredLanguages()),
+                a.isEmailVerified());
     }
 
     @Transactional
