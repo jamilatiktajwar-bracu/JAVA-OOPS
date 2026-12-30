@@ -224,6 +224,60 @@
     return Math.max(local, server);
   }
 
+  /**
+   * EpisodeContinueWatchingDto (GET /api/episodes/continue-watching) ->
+   * shelf entry for the Cinema home rail. The card id points at the series
+   * ("cat:<titleId>") so artwork/metadata merge with the catalogue card
+   * when it is loaded; playback still goes through the per-episode grant.
+   * Entries that are barely started or effectively finished are dropped —
+   * the backend already filters, this keeps a stale payload honest too.
+   */
+  function mapEpisodeContinueWatching(dto) {
+    if (!dto || !dto.episodeId || !dto.titleId ||
+        !String(dto.titleName || "").trim()) return null;
+    const season = Number(dto.seasonNumber);
+    const number = Number(dto.episodeNumber);
+    if (!Number.isInteger(season) || season < 0 ||
+        !Number.isInteger(number) || number < 1) return null;
+    const position = Math.max(0, Number(dto.positionSeconds) || 0);
+    if (position <= 5) return null;
+    const duration = Math.max(0, Number(dto.durationSeconds) || 0);
+    const percent = Math.min(100, Math.max(0, Math.round(
+      Number(dto.percentWatched) ||
+      (duration > 0 ? position * 100 / duration : 0))));
+    if (percent >= 95) return null;
+    const left = duration > position ? duration - position : 0;
+    return {
+      episodeId: String(dto.episodeId),
+      titleId: String(dto.titleId),
+      cardId: CATALOG_PREFIX + dto.titleId,
+      title: String(dto.titleName).trim(),
+      episodeName: String(dto.episodeName || "").trim() || "Episode " + number,
+      season,
+      number,
+      label: episodeLabel({ season, number }),
+      positionSeconds: position,
+      durationSeconds: duration || null,
+      percent,
+      timeLeftLabel: left > 0 ? formatDuration(left) + " left" : "",
+      updatedAt: String(dto.updatedAt || ""),
+    };
+  }
+
+  /** Shelf list: mapped, de-duplicated by episode, newest first, capped. */
+  function mapEpisodeShelf(list) {
+    const seen = new Set();
+    const entries = [];
+    for (const dto of Array.isArray(list) ? list : []) {
+      const entry = mapEpisodeContinueWatching(dto);
+      if (!entry || seen.has(entry.episodeId)) continue;
+      seen.add(entry.episodeId);
+      entries.push(entry);
+    }
+    entries.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    return entries.slice(0, 20);
+  }
+
   /** PlaylistItemDto (watch-later) -> cinema card stub. */
   function mapWatchLaterItem(item) {
     if (!item || !item.videoId || !String(item.title || "").trim()) return null;
@@ -413,6 +467,7 @@
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
     hueFor, mapPublicVideo, mapCatalogTitle, groupEpisodes, seasonsLabel,
     episodeLabel, nextEpisode, episodeResume,
+    mapEpisodeContinueWatching, mapEpisodeShelf,
     mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage,

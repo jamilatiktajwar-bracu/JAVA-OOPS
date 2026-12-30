@@ -137,6 +137,13 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .pnext{background:#fff;color:#000;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;white-space:nowrap}
 .progress{height:3px;background:#333;border-radius:2px;margin-top:6px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--red)}
+.epcard{flex:0 0 218px;scroll-snap-align:start;cursor:pointer;text-align:left}
+.epcard .poster{aspect-ratio:16/9}
+.epcard .poster .ring{position:absolute;inset:0;margin:auto;width:42px;height:42px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(0,0,0,.45);z-index:2}
+.epcard .cap{padding:7px 2px 0;font-size:13px;font-weight:600;white-space:normal}
+.epcard .sub{font-size:12px;color:var(--muted);display:flex;gap:7px;flex-wrap:wrap;padding-top:2px}
+.epcard .sub .s{color:#46d369;font-weight:700}
+@media(min-width:760px){.epcard{flex-basis:262px}}
 @media(min-width:760px){.card{flex-basis:168px}.grid{grid-template-columns:repeat(6,1fr)}.genres{grid-template-columns:repeat(4,1fr)}.bottomnav{display:none}body{padding-bottom:0}.top10 .card{flex-basis:210px}.rank{font-size:160px}}
 @media(max-width:759px){nav.main{display:none}.hero{min-height:82svh}.dots{display:none}}
 </style></head><body>
@@ -227,6 +234,9 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CinemaApi=window.StoryspaceCinemaApi;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let myList=store.get("ss_list",[]).map(String),history=store.get("ss_hist",{});
+// Account-synced unfinished episodes (GET /api/episodes/continue-watching);
+// empty until sign-in sync fills it, cleared again on sign-out.
+let episodeShelf=[];
 const byId=id=>CAT.find(c=>String(c.id)===String(id));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function card(c,rank){
@@ -245,9 +255,28 @@ function row(title,items,cls=""){
   return `<section class="row ${cls}"><h2>${title}</h2><div class="rail">${items.map((c,i)=>card(c,cls==="top10"?i+1:0)).join("")}</div></section>`;
 }
 const GENRES=[["Fantasy","#14532d"],["Sci-Fi","#123f3a"],["Animation","#7a2a5e"],["Horror","#2a1245"],["Documentary","#44403c"],["Test Stream","#1d3a6e"],["Live","#7a1010"]];
+function episodeCard(entry){
+  const series=byId(entry.cardId);
+  const img=series?.img||"";
+  // Local progress can be ahead of the last server sync; show the furthest.
+  const prog=Math.max(entry.percent,history["ep:"+entry.episodeId]?.p||0);
+  return `<button class="epcard" data-episode-shelf="${entry.episodeId}" aria-label="Resume ${esc(entry.title)} ${esc(entry.label)}">
+  <div class="poster" style="background-image:linear-gradient(160deg,hsl(${CinemaApi.hueFor(entry.episodeId)} 55% 26%),#141418)">
+    ${img?`<img src="${img}" alt="" loading="lazy" onerror="this.remove()">`:""}
+    <span class="q">PLUS</span><span class="ring">▶</span>
+    <div class="pt">${esc(entry.title)}</div></div>
+  <div class="cap">${esc(entry.label)} · ${esc(entry.episodeName)}</div>
+  <div class="sub"><span class="s">${prog}% watched</span>${entry.timeLeftLabel?`<span>${esc(entry.timeLeftLabel)}</span>`:""}</div>
+  <div class="progress"><i style="width:${prog}%"></i></div></button>`;
+}
+function episodeShelfRow(){
+  if(!episodeShelf.length)return"";
+  return `<section class="row"><h2>Continue Watching · Episodes<small>SYNCED</small></h2><div class="rail">${episodeShelf.map(episodeCard).join("")}</div></section>`;
+}
 function renderHome(){
   const cont=Object.keys(history).map(byId).filter(Boolean);
   $("#rows").innerHTML=
+    episodeShelfRow()+
     (cont.length?row("Continue Watching",cont):"")+
     row("StorySpace Originals & Series",CAT.filter(c=>c.catalog))+
     row("New on StorySpace · Creator Uploads",CAT.filter(c=>c.server))+
@@ -574,7 +603,9 @@ async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
     if(v.duration&&isFinite(v.duration)){history[key]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}
     if(episodeId&&Date.now()-lastEpBeatAt>=10000){lastEpBeatAt=Date.now();flushEpisodeProgress()}
   };
-  v.onended=()=>{flushEpisodeProgress();delete history[key];store.set("ss_hist",history);renderHome();if(onEnded)onEnded()};
+  v.onended=()=>{flushEpisodeProgress();delete history[key];store.set("ss_hist",history);
+    if(episodeId)episodeShelf=episodeShelf.filter(x=>x.episodeId!==episodeId);
+    renderHome();if(onEnded)onEnded()};
   v.play().catch(()=>{});
 }
 // Next-episode autoplay: the queue is the series' grouped seasons, so
@@ -597,6 +628,26 @@ function playEpisode(c,ep,seasons){
     "ep:"+ep.id,
     ()=>showUpNext(),
     ep.id);
+}
+// Resume straight from the episode shelf: load the series' episode list so
+// the Up Next queue is real, then play through the same entitlement grant.
+// If the list cannot load, fall back to the series sheet instead of guessing.
+async function resumeEpisode(entry){
+  let card=byId(entry.cardId);
+  if(!card){
+    card={id:entry.cardId,catalogId:entry.titleId,catalog:true,series:true,
+      t:entry.title,type:"tv",y:null,g:"StorySpace",s:null,d:"Series",q:"PLUS",
+      img:"",src:"",desc:"A StorySpace catalogue title.",cast:"StorySpace catalogue",tags:[]};
+    CAT=CinemaApi.mergeCatalogue(CAT,[card]);
+  }
+  let seasons=[];
+  try{
+    seasons=CinemaApi.groupEpisodes(
+      await apiFetch("/titles/"+encodeURIComponent(entry.titleId)+"/episodes"));
+  }catch{/* sheet fallback below */}
+  const ep=seasons.flatMap(s=>s.episodes).find(x=>x.id===entry.episodeId);
+  if(ep)playEpisode(card,ep,seasons);
+  else openSheet(card.id);
 }
 function showUpNext(){
   if(!episodeQueue||!$("#player").classList.contains("on"))return;
@@ -635,6 +686,10 @@ $("#pNext").onclick=()=>{
   if(next)playEpisode(episodeQueue.card,next,episodeQueue.seasons);
 };
 function bindCards(){
+  $$("[data-episode-shelf]").forEach(el=>el.onclick=()=>{
+    const entry=episodeShelf.find(x=>x.episodeId===el.dataset.episodeShelf);
+    if(entry)resumeEpisode(entry);
+  });
   $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(el.dataset.open)});
   $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(el.dataset.play)});
   $$("[data-genre]").forEach(el=>el.onclick=()=>{catType="movie";catGenre=el.dataset.genre;nav("movies");catGenre=el.dataset.genre;renderCatalogue()});
@@ -666,6 +721,7 @@ addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{pa
 function account(){try{return JSON.parse(localStorage.getItem("storyspace.account"))}catch{return null}}
 function clearSession(){
   try{localStorage.removeItem("storyspace.token");localStorage.removeItem("storyspace.account");localStorage.removeItem("storyspace.refreshToken")}catch{}
+  episodeShelf=[];
   renderAccountBtn();
 }
 function renderAccountBtn(){
@@ -812,6 +868,18 @@ async function syncFromServer(){
         history[mapped.card.id]=mapped.progress;
       }
       store.set("ss_hist",history);
+      // Episode shelf is best-effort on top of the main sync: a failure
+      // here keeps the previous shelf instead of breaking My List sync.
+      try{
+        episodeShelf=CinemaApi.mapEpisodeShelf(
+          await apiFetch("/episodes/continue-watching"));
+        for(const entry of episodeShelf){
+          const key="ep:"+entry.episodeId;
+          if(entry.positionSeconds>(history[key]?.t||0))
+            history[key]={t:entry.positionSeconds,p:entry.percent};
+        }
+        store.set("ss_hist",history);
+      }catch{/* keep previous shelf */}
       setSyncNote("Synced with your StorySpace account.");
     }catch(e){
       if(e.status===401){clearSession();setSyncNote("Your session expired. Sign in to sync My List and history.")}

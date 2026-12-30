@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v333/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v334/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -226,6 +226,37 @@ assert.equal(CinemaApi.episodeResume(1400, { resumePositionSeconds: 0, completed
   "a completed episode restarts instead of resuming at the credits");
 for (const marker of ["/progress", "flushEpisodeProgress", "episodeResume"]) {
   assert.ok(cinema.includes(marker), "cinema episode progress sync missing " + marker);
+}
+
+// Episode shelf on Cinema home: account-synced unfinished episodes with
+// S/E label, progress and time left; click resumes through the grant path.
+const epUuid = "223e4567-e89b-12d3-a456-426614174001";
+const shelf = CinemaApi.mapEpisodeShelf([
+  { episodeId: epUuid, titleId: uuid, titleName: "Quiet Orbit", seasonNumber: 1,
+    episodeNumber: 2, episodeName: "Signal Lost", positionSeconds: 900,
+    durationSeconds: 2700, percentWatched: 33.3, updatedAt: "2026-12-30T10:00:00Z" },
+  { episodeId: epUuid, titleId: uuid, titleName: "Quiet Orbit", seasonNumber: 1,
+    episodeNumber: 2, episodeName: "Signal Lost", positionSeconds: 950,
+    durationSeconds: 2700, percentWatched: 35, updatedAt: "2026-12-30T11:00:00Z" },
+  { episodeId: "barely", titleId: uuid, titleName: "Quiet Orbit", seasonNumber: 1,
+    episodeNumber: 3, positionSeconds: 3, durationSeconds: 2700, percentWatched: 0 },
+  { episodeId: "done", titleId: uuid, titleName: "Quiet Orbit", seasonNumber: 1,
+    episodeNumber: 4, positionSeconds: 2650, durationSeconds: 2700, percentWatched: 98 },
+  { episodeId: "bad", seasonNumber: 1, episodeNumber: 1, positionSeconds: 100 },
+  null,
+]);
+assert.equal(shelf.length, 1, "shelf drops duplicates, barely-started, finished and malformed rows");
+assert.equal(shelf[0].cardId, "cat:" + uuid);
+assert.equal(shelf[0].label, "S1 E2");
+assert.equal(shelf[0].percent, 33);
+assert.equal(shelf[0].timeLeftLabel, "30m left");
+assert.deepEqual(CinemaApi.mapEpisodeShelf(null), []);
+assert.equal(CinemaApi.mapEpisodeContinueWatching(
+  { episodeId: "x", titleId: uuid, titleName: "T", seasonNumber: 0, episodeNumber: 1,
+    positionSeconds: 600, durationSeconds: null, percentWatched: 0 }).label, "Special E1");
+for (const marker of ["/episodes/continue-watching", "Continue Watching · Episodes",
+    "data-episode-shelf", "resumeEpisode", "mapEpisodeShelf"]) {
+  assert.ok(cinema.includes(marker), "cinema episode shelf missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
