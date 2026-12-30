@@ -429,7 +429,7 @@ async function loadEpisodes(c){
   renderSeason(seasons[0].season);
 }
 function closeSheet(){$("#sheet").classList.remove("on");document.body.style.overflow=""}
-let currentServerId=null,lastBeatAt=0,currentSession=null;
+let currentServerId=null,lastBeatAt=0,currentSession=null,currentEpisodeId=null,lastEpBeatAt=0;
 function resetQuality(){currentSession=null;const q=$("#pQuality");q.hidden=true;q.replaceChildren()}
 function showQualityOptions(session){
   const q=$("#pQuality"),options=CinemaApi.qualityOptions(session);
@@ -438,6 +438,12 @@ function showQualityOptions(session){
   // One rendition means Auto and fixed are the same stream: no selector.
   q.hidden=options.length<3;
 }
+function flushEpisodeProgress(){
+  const v=$("#video");
+  if(!currentEpisodeId||!isFinite(v.currentTime))return;
+  apiFetch("/episodes/"+encodeURIComponent(currentEpisodeId)+"/progress",
+    {method:"PUT",body:JSON.stringify({positionSeconds:v.currentTime}),keepalive:true}).catch(()=>{});
+}
 function flushServerProgress(){
   const v=$("#video");
   if(!currentServerId||!isFinite(v.currentTime))return;
@@ -445,7 +451,7 @@ function flushServerProgress(){
     {method:"PUT",body:JSON.stringify({positionSeconds:v.currentTime}),keepalive:true}).catch(()=>{});
 }
 async function play(id){
-  clearUpNext();episodeQueue=null;$("#pNext").hidden=true;
+  clearUpNext();episodeQueue=null;$("#pNext").hidden=true;currentEpisodeId=null;
   const c=byId(id),v=$("#video");
   if(!c)return;
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
@@ -511,11 +517,11 @@ async function play(id){
 // Catalogue film/episode playback: the server issues a short-lived signed
 // grant only for a paid entitlement with verified rights and a connected
 // delivery provider. Every denial is shown as-is; no stream is ever guessed.
-async function playCatalogGrant(c,label,path,historyKey,onEnded){
+async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
   const v=$("#video");
   $("#pTitle").textContent=label;$("#pSignIn").hidden=true;resetQuality();
   $("#player").classList.add("on");closeSheet();
-  currentServerId=null;
+  currentServerId=null;currentEpisodeId=null;
   if(!authToken()){
     v.removeAttribute("src");v.load();
     $("#pSrc").textContent=CinemaApi.grantDenialMessage(401);
@@ -550,13 +556,25 @@ async function playCatalogGrant(c,label,path,historyKey,onEnded){
     return;
   }
   $("#pSrc").textContent=c.cast+" · PLUS";
-  v.onpause=null;
-  v.src=url;
   const key=historyKey||c.id;
-  const saved=history[key]?.t||0;
+  // Episode resume syncs with the account: server progress (another device)
+  // can move the resume point forward; a completed episode restarts.
+  let saved=history[key]?.t||0;
+  if(episodeId){
+    currentEpisodeId=episodeId;lastEpBeatAt=Date.now();
+    const server=await apiFetch("/episodes/"+encodeURIComponent(episodeId)+"/progress").catch(()=>null);
+    if(currentEpisodeId!==episodeId)return;
+    saved=CinemaApi.episodeResume(saved,server);
+    if(server?.completed){delete history[key];store.set("ss_hist",history)}
+  }
+  v.onpause=episodeId?flushEpisodeProgress:null;
+  v.src=url;
   v.onloadedmetadata=()=>{if(saved>5&&isFinite(v.duration))v.currentTime=saved};
-  v.ontimeupdate=()=>{if(v.duration&&isFinite(v.duration)){history[key]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}};
-  v.onended=()=>{delete history[key];store.set("ss_hist",history);renderHome();if(onEnded)onEnded()};
+  v.ontimeupdate=()=>{
+    if(v.duration&&isFinite(v.duration)){history[key]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}
+    if(episodeId&&Date.now()-lastEpBeatAt>=10000){lastEpBeatAt=Date.now();flushEpisodeProgress()}
+  };
+  v.onended=()=>{flushEpisodeProgress();delete history[key];store.set("ss_hist",history);renderHome();if(onEnded)onEnded()};
   v.play().catch(()=>{});
 }
 // Next-episode autoplay: the queue is the series' grouped seasons, so
@@ -577,7 +595,8 @@ function playEpisode(c,ep,seasons){
     c.t+" · "+CinemaApi.episodeLabel(ep)+" · "+ep.name,
     "/episodes/"+encodeURIComponent(ep.id)+"/playback",
     "ep:"+ep.id,
-    ()=>showUpNext());
+    ()=>showUpNext(),
+    ep.id);
 }
 function showUpNext(){
   if(!episodeQueue||!$("#player").classList.contains("on"))return;
@@ -625,7 +644,7 @@ $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;$("#pNext").hidden=true;flushServerProgress();currentServerId=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
 $("#pQuality").onchange=e=>{
   const v=$("#video"),url=CinemaApi.playlistUrlFor(apiRoot(),currentSession,e.target.value);

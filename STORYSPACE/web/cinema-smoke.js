@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v332/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v333/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -214,6 +214,18 @@ assert.equal(CinemaApi.nextEpisode(seasons, "missing"), null);
 assert.equal(CinemaApi.nextEpisode(null, "e1"), null);
 for (const marker of ["UP NEXT", "Next Episode", "YOU'RE ALL CAUGHT UP", "showUpNext", "ep:"]) {
   assert.ok(cinema.includes(marker), "cinema autoplay missing " + marker);
+}
+
+// Episode progress sync: server resume moves local forward, completed restarts.
+assert.equal(CinemaApi.episodeResume(120, null), 120);
+assert.equal(CinemaApi.episodeResume(120, { resumePositionSeconds: 600, completed: false }), 600,
+  "watching on another device must move resume forward");
+assert.equal(CinemaApi.episodeResume(600, { resumePositionSeconds: 120, completed: false }), 600,
+  "stale server progress must not rewind local resume");
+assert.equal(CinemaApi.episodeResume(1400, { resumePositionSeconds: 0, completed: true }), 0,
+  "a completed episode restarts instead of resuming at the credits");
+for (const marker of ["/progress", "flushEpisodeProgress", "episodeResume"]) {
+  assert.ok(cinema.includes(marker), "cinema episode progress sync missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

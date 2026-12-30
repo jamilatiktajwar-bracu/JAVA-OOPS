@@ -210,6 +210,20 @@
     return index >= 0 && index + 1 < flat.length ? flat[index + 1] : null;
   }
 
+  /**
+   * Resume point for an episode from local history + the account-synced
+   * server progress. A server-completed episode restarts from 0 (local
+   * history is stale); otherwise the furthest point wins, so watching on
+   * another device moves this one forward, never backward.
+   */
+  function episodeResume(localSeconds, serverProgress) {
+    const local = Math.max(0, Number(localSeconds) || 0);
+    if (!serverProgress) return local;
+    if (serverProgress.completed) return 0;
+    const server = Math.max(0, Number(serverProgress.resumePositionSeconds) || 0);
+    return Math.max(local, server);
+  }
+
   /** PlaylistItemDto (watch-later) -> cinema card stub. */
   function mapWatchLaterItem(item) {
     if (!item || !item.videoId || !String(item.title || "").trim()) return null;
@@ -398,7 +412,7 @@
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
     hueFor, mapPublicVideo, mapCatalogTitle, groupEpisodes, seasonsLabel,
-    episodeLabel, nextEpisode,
+    episodeLabel, nextEpisode, episodeResume,
     mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage,
