@@ -32,6 +32,11 @@ spring:
       max-file-size: ${UPLOAD_MAX_FILE_SIZE:2GB}
       max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:2GB}
 app:
+  observability:
+    # One structured key=value log line per request (method, route
+    # template, status, duration, request id; never query/headers).
+    # Metrics at GET /api/admin/metrics/requests stay on either way.
+    request-log-enabled: ${REQUEST_LOG_ENABLED:true}
   mail:
     # Fail-closed: no verification/reset email until a provider is
     # connected with Jamil's email account; requests answer 503.
