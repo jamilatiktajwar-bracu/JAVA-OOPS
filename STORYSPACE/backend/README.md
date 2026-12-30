@@ -13,10 +13,18 @@ The Render Blueprint at the repository root builds the Docker image from the rep
 
 The Render URL is the connected website and API origin. GitHub Pages remains a separately hosted option and must be given this API URL through the repository Actions variable STORYSPACE_API_ROOT (ending in /api). The Pages workflow injects the value into the build. Android/iOS/desktop builds use the same variable.
 
+## Build and test (one command)
+The Maven wrapper pins Maven 3.9.9 (same version as the Docker build image and CI), so no local Maven install is needed; only a JDK 17+ is required. First run downloads the pinned Maven distribution and verifies its SHA-256.
+\`\`\`bash
+cd STORYSPACE/backend
+./mvnw -B test
+\`\`\`
+On Windows use \`mvnw.cmd -B test\` instead. If \`./mvnw\` reports permission denied (executable bit lost in transit), run \`sh ./mvnw -B test\` or \`chmod +x mvnw\` once; CI invokes it via \`sh\` for the same reason.
+
 ## Run
 \`\`\`bash
 cd STORYSPACE/backend
-mvn spring-boot:run
+./mvnw spring-boot:run
 \`\`\`
 The API listens at \`http://localhost:8080\`; health check \`GET /api/health\`.
 
