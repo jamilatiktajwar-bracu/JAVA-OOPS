@@ -32,6 +32,10 @@ spring:
       max-file-size: ${UPLOAD_MAX_FILE_SIZE:2GB}
       max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:2GB}
 app:
+  # Public origin for canonical/OG/sitemap URLs (share cards, roadmap
+  # #21). Empty until hosting/domain exist: cards then use relative
+  # canonicals instead of inventing an origin from the Host header.
+  public-base-url: ${PUBLIC_BASE_URL:}
   observability:
     # One structured key=value log line per request (method, route
     # template, status, duration, request id; never query/headers).

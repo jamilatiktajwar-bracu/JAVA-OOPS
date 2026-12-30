@@ -17,6 +17,9 @@ public class SecurityConfig {
     // published title. Episode playback (/api/episodes/*/playback) stays
     // authenticated and paid-entitlement checked.
     .requestMatchers(HttpMethod.GET,"/api/titles/*/episodes").permitAll()
+    // Public SEO/share cards; the service 404s anything not READY+PUBLIC
+    // +in-rights, so a share link can never expose a private title.
+    .requestMatchers(HttpMethod.GET,"/share/videos/*","/share/channels/*").permitAll()
     // Public engagement reads (like/comment counts, visible comments) and
     // PUBLIC playlist pages; the service 404s anything not public. Writes,
     // /api/playlists/mine and /watch-later still require auth in-controller.

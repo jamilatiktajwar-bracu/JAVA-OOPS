@@ -401,7 +401,7 @@ function openSheet(id){
       }
     }
   };
-  $("#shareBtn").onclick=()=>{try{navigator.share({title:c.t,text:c.desc})}catch{}};
+  $("#shareBtn").onclick=async()=>{const url=CinemaApi.shareUrl(location.origin,c);const payload={title:c.t,text:c.desc};if(url)payload.url=url;try{if(navigator.share)await navigator.share(payload);else if(url&&navigator.clipboard)await navigator.clipboard.writeText(url);}catch{}};
   $("#rateBtn").onclick=e=>{e.currentTarget.innerHTML='<span class="ic" style="color:#ffd60a">★</span>Rated'};
   bindCards();
   if(c.catalog&&c.series){

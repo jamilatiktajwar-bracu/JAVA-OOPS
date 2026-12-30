@@ -504,6 +504,21 @@
     return payload;
   }
 
+
+  /**
+   * Share-card URL for a creator upload (GET /share/videos/{id} serves
+   * the OG/Twitter card). Demo/catalogue titles have no public share
+   * page, so they return "" instead of an invented link; the origin
+   * must be a clean http(s) origin.
+   */
+  function shareUrl(origin, card) {
+    const base = String(origin || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\/[^\s/]+$/i.test(base)) return "";
+    const uuid = String(card?.serverId || serverUuid(card?.id) || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) return "";
+    return base + "/share/videos/" + uuid;
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -512,6 +527,6 @@
     mapEpisodeContinueWatching, mapEpisodeShelf,
     mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
-    playlistUrlFor, denialMessage, grantDenialMessage, qoePayload,
+    playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
   });
 });

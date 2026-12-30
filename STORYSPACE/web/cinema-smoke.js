@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v335/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v336/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -278,5 +278,17 @@ assert.equal(CinemaApi.qoePayload(null, "STARTUP", { startupMs: 1 }), null);
 for (const marker of ["/qoe/events", "startQoe", "reportQoe", "qoePayload"]) {
   assert.ok(cinema.includes(marker), "cinema QoE reporting missing " + marker);
 }
+
+// Share cards: creator uploads share their /share/videos/{id} OG page;
+// demo/catalogue titles never invent a share link.
+assert.equal(CinemaApi.shareUrl("https://story.example/", { serverId: uuid }),
+  "https://story.example/share/videos/" + uuid);
+assert.equal(CinemaApi.shareUrl("https://story.example", { id: "srv:" + uuid }),
+  "https://story.example/share/videos/" + uuid);
+assert.equal(CinemaApi.shareUrl("https://story.example", { id: 7 }), "");
+assert.equal(CinemaApi.shareUrl("https://story.example", { id: "cat:" + uuid }), "");
+assert.equal(CinemaApi.shareUrl("javascript:alert(1)", { serverId: uuid }), "");
+assert.equal(CinemaApi.shareUrl("https://story.example/path", { serverId: uuid }), "");
+assert.ok(cinema.includes("shareUrl(location.origin,c)"), "cinema share button must use the share-card URL");
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
