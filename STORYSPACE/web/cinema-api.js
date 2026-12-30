@@ -188,6 +188,28 @@
       (episodeTotal === 1 ? " Episode" : " Episodes");
   }
 
+  /** "S2 E3" / "Special E1" label for one grouped episode. */
+  function episodeLabel(episode) {
+    if (!episode) return "";
+    return (episode.season === 0 ? "Special" : "S" + episode.season) +
+      " E" + episode.number;
+  }
+
+  /**
+   * The episode after `currentId` in viewing order (season order, then
+   * episode number), crossing season boundaries. Returns null at the end
+   * of the series or when the current episode is not in the list — the
+   * player then shows "all caught up" instead of guessing a next title.
+   */
+  function nextEpisode(seasons, currentId) {
+    const flat = [];
+    for (const group of Array.isArray(seasons) ? seasons : []) {
+      for (const episode of group?.episodes || []) flat.push(episode);
+    }
+    const index = flat.findIndex((episode) => episode.id === String(currentId));
+    return index >= 0 && index + 1 < flat.length ? flat[index + 1] : null;
+  }
+
   /** PlaylistItemDto (watch-later) -> cinema card stub. */
   function mapWatchLaterItem(item) {
     if (!item || !item.videoId || !String(item.title || "").trim()) return null;
@@ -376,6 +398,7 @@
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
     hueFor, mapPublicVideo, mapCatalogTitle, groupEpisodes, seasonsLabel,
+    episodeLabel, nextEpisode,
     mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage,

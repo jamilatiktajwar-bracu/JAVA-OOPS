@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v331/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v332/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -202,5 +202,18 @@ assert.deepEqual(CinemaApi.groupEpisodes(null), []);
 assert.match(CinemaApi.grantDenialMessage(403, "whatever"), /PLUS subscription/);
 assert.equal(CinemaApi.grantDenialMessage(503, "Episode media is not configured."),
   "Episode media is not configured.", "server 503 detail must reach the viewer");
+
+// Next-episode autoplay: queue crosses season boundaries, ends honestly,
+// and the player wires Up Next + Next Episode through the same grant path.
+assert.equal(CinemaApi.episodeLabel(seasons[0].episodes[0]), "S1 E1");
+assert.equal(CinemaApi.episodeLabel({ season: 0, number: 2 }), "Special E2");
+assert.equal(CinemaApi.nextEpisode(seasons, "e1").id, "e2");
+assert.equal(CinemaApi.nextEpisode(seasons, "e2").id, "e3", "next episode must cross the season boundary");
+assert.equal(CinemaApi.nextEpisode(seasons, "e3"), null, "series end must not invent a next episode");
+assert.equal(CinemaApi.nextEpisode(seasons, "missing"), null);
+assert.equal(CinemaApi.nextEpisode(null, "e1"), null);
+for (const marker of ["UP NEXT", "Next Episode", "YOU'RE ALL CAUGHT UP", "showUpNext", "ep:"]) {
+  assert.ok(cinema.includes(marker), "cinema autoplay missing " + marker);
+}
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

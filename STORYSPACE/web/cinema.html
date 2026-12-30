@@ -126,6 +126,15 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .player .pbar{display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff}
 .player .pbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player .pquality{background:#1c1c1e;color:#fff;border:1px solid #444;border-radius:999px;padding:7px 10px;font-size:13px;max-width:44vw}
+.upnext{position:absolute;right:4vw;bottom:96px;z-index:5;width:min(360px,92vw);background:rgba(18,18,22,.94);border:1px solid #333;border-radius:10px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+.upnext .un-kicker{font-size:11px;font-weight:900;letter-spacing:2.5px;color:#46d369}
+.upnext h3{font-size:19px;font-weight:900;margin:6px 0 4px;line-height:1.2}
+.upnext p{color:var(--muted);font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.upnext .un-bar{height:3px;background:#333;border-radius:2px;margin:12px 0;overflow:hidden}
+.upnext .un-bar i{display:block;height:100%;background:var(--red);width:100%}
+.upnext .un-actions{display:flex;gap:10px}
+.upnext .un-actions .btn{padding:10px 18px;font-size:15px}
+.pnext{background:#fff;color:#000;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;white-space:nowrap}
 .progress{height:3px;background:#333;border-radius:2px;margin-top:6px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--red)}
 @media(min-width:760px){.card{flex-basis:168px}.grid{grid-template-columns:repeat(6,1fr)}.genres{grid-template-columns:repeat(4,1fr)}.bottomnav{display:none}body{padding-bottom:0}.top10 .card{flex-basis:210px}.rank{font-size:160px}}
@@ -176,8 +185,8 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 <div class="sheet" id="sheet"><div class="sheet-box" id="sheetBox"></div></div>
 <div class="auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="auth-box" id="authBox"></div></div>
 <div class="player" id="player">
-  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><select class="pquality" id="pQuality" aria-label="Video quality" hidden></select><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
-  <video id="video" controls playsinline></video>
+  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><select class="pquality" id="pQuality" aria-label="Video quality" hidden></select><button class="pnext" id="pNext" hidden>Next Episode ▸</button><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
+  <video id="video" controls playsinline></video><div class="upnext" id="upNext" hidden role="dialog" aria-label="Up next"></div>
 </div>
 
 <nav class="bottomnav">
@@ -414,7 +423,7 @@ async function loadEpisodes(c){
     $("#seasonSelect").onchange=e=>renderSeason(Number(e.target.value));
     $$("[data-episode]").forEach(el=>el.onclick=()=>{
       const ep=group.episodes.find(x=>x.id===el.dataset.episode);
-      if(ep)playEpisode(c,ep);
+      if(ep)playEpisode(c,ep,seasons);
     });
   };
   renderSeason(seasons[0].season);
@@ -436,6 +445,7 @@ function flushServerProgress(){
     {method:"PUT",body:JSON.stringify({positionSeconds:v.currentTime}),keepalive:true}).catch(()=>{});
 }
 async function play(id){
+  clearUpNext();episodeQueue=null;$("#pNext").hidden=true;
   const c=byId(id),v=$("#video");
   if(!c)return;
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
@@ -501,7 +511,7 @@ async function play(id){
 // Catalogue film/episode playback: the server issues a short-lived signed
 // grant only for a paid entitlement with verified rights and a connected
 // delivery provider. Every denial is shown as-is; no stream is ever guessed.
-async function playCatalogGrant(c,label,path){
+async function playCatalogGrant(c,label,path,historyKey,onEnded){
   const v=$("#video");
   $("#pTitle").textContent=label;$("#pSignIn").hidden=true;resetQuality();
   $("#player").classList.add("on");closeSheet();
@@ -542,17 +552,69 @@ async function playCatalogGrant(c,label,path){
   $("#pSrc").textContent=c.cast+" · PLUS";
   v.onpause=null;
   v.src=url;
-  const saved=history[c.id]?.t||0;
+  const key=historyKey||c.id;
+  const saved=history[key]?.t||0;
   v.onloadedmetadata=()=>{if(saved>5&&isFinite(v.duration))v.currentTime=saved};
-  v.ontimeupdate=()=>{if(v.duration&&isFinite(v.duration)){history[c.id]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}};
-  v.onended=()=>{delete history[c.id];store.set("ss_hist",history);renderHome()};
+  v.ontimeupdate=()=>{if(v.duration&&isFinite(v.duration)){history[key]={t:v.currentTime,p:Math.min(100,Math.round(v.currentTime/v.duration*100))};store.set("ss_hist",history)}};
+  v.onended=()=>{delete history[key];store.set("ss_hist",history);renderHome();if(onEnded)onEnded()};
   v.play().catch(()=>{});
 }
-function playEpisode(c,ep){
-  playCatalogGrant(c,
-    c.t+" · "+(ep.season===0?"Special":"S"+ep.season)+" E"+ep.number+" · "+ep.name,
-    "/episodes/"+encodeURIComponent(ep.id)+"/playback");
+// Next-episode autoplay: the queue is the series' grouped seasons, so
+// Up Next crosses season boundaries. Playback of the next episode goes
+// through the same entitlement-checked grant — autoplay never bypasses
+// the PLUS/rights check, and a denial is shown in the player as usual.
+let episodeQueue=null,upNextTimer=null;
+function clearUpNext(){
+  if(upNextTimer){clearInterval(upNextTimer);upNextTimer=null}
+  $("#upNext").hidden=true;$("#upNext").replaceChildren();
 }
+function playEpisode(c,ep,seasons){
+  clearUpNext();
+  episodeQueue={card:c,seasons:seasons||episodeQueue?.seasons||[],current:ep};
+  const next=CinemaApi.nextEpisode(episodeQueue.seasons,ep.id);
+  $("#pNext").hidden=!next;
+  playCatalogGrant(c,
+    c.t+" · "+CinemaApi.episodeLabel(ep)+" · "+ep.name,
+    "/episodes/"+encodeURIComponent(ep.id)+"/playback",
+    "ep:"+ep.id,
+    ()=>showUpNext());
+}
+function showUpNext(){
+  if(!episodeQueue||!$("#player").classList.contains("on"))return;
+  const {card,seasons,current}=episodeQueue;
+  const next=CinemaApi.nextEpisode(seasons,current.id);
+  const box=$("#upNext");
+  if(!next){
+    box.innerHTML=`<div class="un-kicker">YOU'RE ALL CAUGHT UP</div>
+      <h3>${esc(card.t)}</h3><p>That was the last episode available. New episodes will appear here when they are published.</p>
+      <div class="un-actions" style="margin-top:12px"><button class="btn play" id="unClose">Done</button></div>`;
+    box.hidden=false;
+    $("#unClose").onclick=()=>$("#pClose").click();
+    return;
+  }
+  let left=10;
+  box.innerHTML=`<div class="un-kicker">UP NEXT · <span id="unCount">${left}</span>s</div>
+    <h3>${esc(CinemaApi.episodeLabel(next))} · ${esc(next.name)}</h3>
+    ${next.synopsis?`<p>${esc(next.synopsis)}</p>`:""}
+    <div class="un-bar"><i id="unBar"></i></div>
+    <div class="un-actions"><button class="btn play" id="unPlay">▶ Play now</button>
+    <button class="btn info" id="unCancel">Cancel</button></div>`;
+  box.hidden=false;
+  const bar=$("#unBar");bar.style.transition="width 10s linear";
+  requestAnimationFrame(()=>bar.style.width="0%");
+  $("#unPlay").onclick=()=>playEpisode(card,next,seasons);
+  $("#unCancel").onclick=clearUpNext;
+  upNextTimer=setInterval(()=>{
+    left-=1;
+    const el=$("#unCount");if(el)el.textContent=left;
+    if(left<=0){clearUpNext();playEpisode(card,next,seasons)}
+  },1000);
+}
+$("#pNext").onclick=()=>{
+  if(!episodeQueue)return;
+  const next=CinemaApi.nextEpisode(episodeQueue.seasons,episodeQueue.current.id);
+  if(next)playEpisode(episodeQueue.card,next,episodeQueue.seasons);
+};
 function bindCards(){
   $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(el.dataset.open)});
   $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(el.dataset.play)});
@@ -563,7 +625,7 @@ $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{flushServerProgress();currentServerId=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;$("#pNext").hidden=true;flushServerProgress();currentServerId=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
 $("#pQuality").onchange=e=>{
   const v=$("#video"),url=CinemaApi.playlistUrlFor(apiRoot(),currentSession,e.target.value);
