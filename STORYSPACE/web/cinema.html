@@ -426,7 +426,9 @@ function openSheet(id){
      </div>
      ${c.server?'<div class="engage" id="engage"><h2>Comments</h2><div class="cnote">Loading likes and comments…</div></div>':""}
      <h2 style="font-size:18px;margin:16px 0 12px">More Like This</h2>
-     <div class="grid">${CAT.filter(x=>x.id!==c.id&&(x.g===c.g||x.type===c.type)).slice(0,6).map(x=>card(x)).join("")}</div>
+     <div class="grid" id="relatedGrid">${c.server
+       ?'<div class="cnote">Finding related creator uploads…</div>'
+       :CAT.filter(x=>x.id!==c.id&&(x.g===c.g||x.type===c.type)).slice(0,6).map(x=>card(x)).join("")}</div>
    </div>`;
   $("#sheet").setAttribute("aria-label",c.t);$("#sheet").classList.add("on");document.body.style.overflow="hidden";$("#sheetClose")?.focus();
   $("#sheetClose").onclick=closeSheet;
@@ -453,7 +455,26 @@ function openSheet(id){
     $("#sheetEpisodesBtn").onclick=()=>$("#episodes")?.scrollIntoView({behavior:"smooth"});
     loadEpisodes(c);
   }
-  if(c.server)loadEngagement(c);
+  if(c.server){loadEngagement(c);loadRelated(c)}
+}
+// Related creator uploads for the detail sheet, ranked server-side
+// (same channel/category/tags) with the explanation reason on each
+// card. Demo titles never pad this rail: empty/offline says so.
+let sheetRelatedSeq=0;
+async function loadRelated(c){
+  const seq=++sheetRelatedSeq;
+  const host=()=>$("#relatedGrid");
+  const note=text=>{if(token===sheetRelatedToken&&host())host().innerHTML='<div class="cnote">'+esc(text)+'</div>'};
+  if(!apiRoot()){note("Connect the StorySpace API to see related creator uploads.");return}
+  let list;
+  try{list=await apiFetch("/discover/videos/"+encodeURIComponent(c.serverId)+"/related?limit=12")}
+  catch{note("Related uploads could not be loaded right now — check your connection and reopen this title.");return}
+  if(seq!==sheetRelatedSeq||!host())return;
+  const items=CinemaApi.mapRelatedVideos(list,c.serverId);
+  if(!items.length){note("No related creator uploads yet.");return}
+  CAT=CinemaApi.mergeCatalogue(CAT,items);
+  host().innerHTML=items.map(x=>card(x)).join("");
+  bindCards();
 }
 // Likes/dislikes + comments for creator uploads, from the public
 // engagement summary/comment list; reacting and commenting need sign-in.

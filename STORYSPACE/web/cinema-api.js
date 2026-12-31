@@ -622,6 +622,29 @@
     return { personalized: dto?.personalized === true, shelves };
   }
 
+  /**
+   * Related list (GET /api/discover/videos/{id}/related) -> More Like
+   * This cards. Same honesty rules as recommendation shelves: server
+   * order and explanation reasons preserved, the seed video itself,
+   * duplicates and malformed rows dropped, no invented ratings.
+   */
+  function mapRelatedVideos(list, seedServerId) {
+    const seen = new Set();
+    if (seedServerId) seen.add(SERVER_PREFIX + String(seedServerId));
+    const items = [];
+    for (const item of Array.isArray(list) ? list : []) {
+      const card = mapPublicVideo(item?.video);
+      if (!card || seen.has(card.id)) continue;
+      seen.add(card.id);
+      const reasons = (Array.isArray(item.reasons) ? item.reasons : [])
+        .map((r) => String(r || "").trim().slice(0, 80)).filter(Boolean)
+        .slice(0, 3);
+      items.push({ ...card, why: reasons[0] || "", reasons });
+      if (items.length >= 12) break;
+    }
+    return items;
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -632,6 +655,6 @@
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
     mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,
-    validateCommentBody, mapRecommendationShelves,
+    validateCommentBody, mapRecommendationShelves, mapRelatedVideos,
   });
 });

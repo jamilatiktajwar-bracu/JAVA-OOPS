@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v342/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v343/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -366,6 +366,26 @@ assert.equal(CinemaApi.mapRecommendationShelves(
 for (const marker of ["/recommendations?limit=12", "mapRecommendationShelves",
     "recommendationRows", "recommendationShelves=[]"]) {
   assert.ok(cinema.includes(marker), "cinema recommendations missing " + marker);
+}
+
+// Related: server order/reasons kept, seed + duplicates + malformed
+// dropped, no invented rating, wiring present.
+const uuid2 = "223e4567-e89b-12d3-a456-426614174001";
+const related = CinemaApi.mapRelatedVideos([
+  { video: recVideo(uuid, "Seed itself"), reasons: ["Same channel"] },
+  { video: recVideo(uuid2, "Beta"), reasons: ["Same category: Music", ""] },
+  { video: recVideo(uuid2, "Beta dup"), reasons: [] },
+  { video: null, reasons: [] },
+], uuid);
+assert.equal(related.length, 1, "seed, duplicate and malformed related rows drop");
+assert.equal(related[0].id, "srv:" + uuid2);
+assert.equal(related[0].why, "Same category: Music");
+assert.equal(related[0].s, null, "no invented rating on related cards");
+assert.deepEqual(CinemaApi.mapRelatedVideos(null, uuid), []);
+assert.deepEqual(CinemaApi.mapRelatedVideos("junk", uuid), []);
+for (const marker of ["/related?limit=12", "mapRelatedVideos", "loadRelated",
+    'id="relatedGrid"', "No related creator uploads yet"]) {
+  assert.ok(cinema.includes(marker), "cinema related missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
