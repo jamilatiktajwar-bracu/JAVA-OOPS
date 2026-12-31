@@ -1,0 +1,30 @@
+/* Creator analytics dashboard (roadmap #16 follow-up): measured views,
+   watch time and per-video ranking in a profile-menu dialog. */
+.creator-analytics-dash-backdrop{position:fixed;z-index:1300;inset:0;background:#030817d9;backdrop-filter:blur(12px);display:grid;place-items:center;padding:18px;overflow:auto}
+.creator-analytics-dash-backdrop[hidden]{display:none!important}
+.creator-analytics-dash-panel{position:relative;background:linear-gradient(145deg,#14233b,#0c1426);border:1px solid #ffffff20;border-radius:18px;padding:34px;width:min(760px,100%);max-height:calc(100dvh - 35px);overflow:auto;box-shadow:0 35px 100px #000a}
+.creator-analytics-dash-panel h2{font-family:var(--display);font-size:32px;margin:10px 0}
+.creator-analytics-dash-panel h3{margin:24px 0 10px;font-size:16px;color:#e7f8ff}
+.creator-analytics-dash-intro{color:#94a8c1;font-size:13px;line-height:1.6}
+.creator-analytics-dash-windows{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.creator-analytics-dash-windows button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #ffffff26;background:#091224;color:#cbd9ea;font-size:13px;cursor:pointer}
+.creator-analytics-dash-windows button[aria-pressed="true"]{background:linear-gradient(90deg,#37c8d9,#8af4e5);color:#04222b;border-color:transparent;font-weight:700}
+.creator-analytics-dash-channel{color:#b8d9df;font-size:13px;margin:14px 0 0;overflow-wrap:anywhere}
+.creator-analytics-dash-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
+.creator-analytics-dash-kpi{background:#091224;border:1px solid #ffffff17;border-radius:12px;padding:14px}
+.creator-analytics-dash-kpi small{display:block;color:#8ea2bb;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.creator-analytics-dash-kpi strong{display:block;color:#e7f8ff;font-size:24px;margin-top:6px}
+.creator-analytics-dash-chart{display:flex;align-items:flex-end;gap:2px;height:120px;background:#091224;border:1px solid #ffffff17;border-radius:12px;padding:12px;box-sizing:border-box}
+.creator-analytics-dash-bar{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#8af4e5,#37c8d9)}
+.creator-analytics-dash-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #ffffff10}
+.creator-analytics-dash-row strong{display:block;font-size:13px;color:#e7f8ff;overflow-wrap:anywhere}
+.creator-analytics-dash-row small{display:block;color:#8ea2bb;font-size:11px;margin-top:3px}
+.creator-analytics-dash-stats{flex:none;text-align:right;max-width:46%}
+.creator-analytics-dash-muted{color:#94a8c1;font-size:12px;line-height:1.6}
+.creator-analytics-dash-status{color:var(--cyan,#8af4e5);font-size:12px;line-height:1.6;min-height:18px;margin-top:18px}
+@media(max-width:600px){
+  .creator-analytics-dash-backdrop{padding:10px}
+  .creator-analytics-dash-panel{padding:24px 18px}
+  .creator-analytics-dash-row{flex-direction:column;gap:4px}
+  .creator-analytics-dash-stats{text-align:left;max-width:none}
+}
