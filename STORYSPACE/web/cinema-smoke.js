@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v336/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v337/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -290,5 +290,16 @@ assert.equal(CinemaApi.shareUrl("https://story.example", { id: "cat:" + uuid }),
 assert.equal(CinemaApi.shareUrl("javascript:alert(1)", { serverId: uuid }), "");
 assert.equal(CinemaApi.shareUrl("https://story.example/path", { serverId: uuid }), "");
 assert.ok(cinema.includes("shareUrl(location.origin,c)"), "cinema share button must use the share-card URL");
+
+// Account recovery: forgot-password request + verification resend,
+// honest when email is not connected yet (backend answers 503).
+for (const marker of ["/auth/password-reset/request", "/auth/verify-email/request",
+    "Forgot password?", "Resend verification email", "resetRequestMessage",
+    "verifyRequestMessage", 'src="account-action.js"']) {
+  assert.ok(cinema.includes(marker), "cinema account recovery missing " + marker);
+}
+assert.ok(sw.includes("./verify-email.html") && sw.includes("./reset-password.html"),
+  "account-action pages must be in the offline shell");
+assert.ok(sw.includes("ignoreSearch"), "offline account-action links must match their precached page");
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

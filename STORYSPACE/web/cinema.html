@@ -33,6 +33,10 @@ nav.main button{opacity:.85}nav.main button.active{opacity:1;font-weight:700}
 .auth-status{min-height:20px;color:#f5c518;font-size:14px;line-height:1.45;margin-top:14px}
 .auth-note{color:#8c8c8c;font-size:12.5px;line-height:1.55;margin-top:16px}
 .auth-note a{text-decoration:underline}
+.forgot{display:block;margin:14px auto 0;color:var(--muted);font-size:13.5px;text-decoration:underline}
+.verify-banner{border:1px solid #6b5a12;background:rgba(245,197,24,.08);border-radius:6px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#f2e3a1;margin-bottom:14px}
+.verify-banner button{display:block;margin-top:10px;background:#fff;color:#000;font-weight:800;border-radius:4px;padding:8px 16px;font-size:13.5px}
+.verify-banner button:disabled{opacity:.55;cursor:wait}
 .account-line{display:flex;gap:14px;align-items:center;margin:6px 0 18px}
 .account-line .avatar{width:48px;height:48px;font-size:20px}
 .account-line b{display:block;font-size:17px}.account-line span{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
@@ -206,6 +210,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 
 <script src="api-runtime.js"></script>
 <script src="cinema-api.js"></script>
+<script src="account-action.js"></script>
 <script>
 const U=id=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=80`;
 let CAT=[
@@ -784,10 +789,31 @@ function renderAuth(){
      <div class="account-line"><div class="avatar">${esc(String(acc.displayName||acc.email||"S").slice(0,1).toUpperCase())}</div>
        <div><b>${esc(acc.displayName||"StorySpace viewer")}</b><span>${esc(acc.email||"")}${acc.role?" · "+esc(acc.role):""}</span></div></div>
      <p class="sub">My List and Watch History sync with this account, and creator uploads play with your plan's access.</p>
+     ${acc.emailVerified===false?`<div class="verify-banner">Your email is not verified yet. Verify it to secure password recovery.
+       <button id="verifyResendBtn" type="button">Resend verification email</button>
+       <div class="auth-status" id="verifyStatus" role="status"></div></div>`:""}
      <button class="btn signout" id="signOutBtn">Sign out</button>
      <p class="auth-note">Preferences, creator studio and billing live in <a href="index.html">the full StorySpace app</a> — same account.</p>`;
     $("#authClose").onclick=closeAuth;
     $("#signOutBtn").onclick=signOut;
+    const resend=$("#verifyResendBtn");if(resend)resend.onclick=resendVerification;
+    return;
+  }
+  if(authMode==="reset"){
+    $("#authBox").innerHTML=`
+     <button class="close" id="authClose">✕</button>
+     <h2 id="authTitle">Reset password</h2>
+     <p class="sub">Enter your account email and we will send a single-use reset link, valid for 60 minutes.</p>
+     <form id="resetForm" novalidate>
+       <label for="resetEmail">Email</label>
+       <input id="resetEmail" type="email" autocomplete="email" maxlength="190" required>
+       <button class="btn auth-submit" id="resetSubmit" type="submit">Email me a reset link</button>
+       <div class="auth-status" id="authStatus" role="status"></div>
+     </form>
+     <button class="forgot" id="backToLogin" type="button">Back to sign in</button>`;
+    $("#authClose").onclick=closeAuth;
+    $("#backToLogin").onclick=()=>{authMode="login";renderAuth();$("#authBox input")?.focus()};
+    $("#resetForm").onsubmit=submitResetRequest;
     return;
   }
   const register=authMode==="register";
@@ -808,10 +834,14 @@ function renderAuth(){
      <button class="btn auth-submit" id="authSubmit" type="submit">${register?"Create account":"Sign in"}</button>
      <div class="auth-status" id="authStatus" role="status"></div>
    </form>
+   ${register?"":'<button class="forgot" id="forgotBtn" type="button">Forgot password?</button>'}
    <p class="auth-note">Demo titles play without an account. Creator uploads need sign-in, and PLUS titles need an active plan.</p>`;
   $("#authClose").onclick=closeAuth;
   $$("[data-auth-mode]").forEach(b=>b.onclick=()=>{authMode=b.dataset.authMode;renderAuth();$("#authBox input")?.focus()});
   $("#authForm").onsubmit=submitAuth;
+  const forgot=$("#forgotBtn");
+  if(forgot)forgot.onclick=()=>{const email=$("#authEmail")?.value;authMode="reset";renderAuth();
+    const reset=$("#resetEmail");if(reset&&email)reset.value=email;reset?.focus()};
 }
 async function submitAuth(e){
   e.preventDefault();
@@ -843,6 +873,33 @@ async function submitAuth(e){
       :err.status===429?"Too many attempts. Wait a few minutes and try again."
       :(err.message||"Sign-in failed.")+" Check your connection and try again.";
     submit.disabled=false;
+  }
+}
+async function submitResetRequest(e){
+  e.preventDefault();
+  const email=$("#resetEmail").value.trim(),status=$("#authStatus"),submit=$("#resetSubmit");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){status.textContent="Enter a valid email address.";return}
+  if(!apiRoot()){status.textContent=StoryspaceAccountAction.resetRequestMessage(503);return}
+  submit.disabled=true;status.textContent="Sending…";
+  try{
+    await apiFetch("/auth/password-reset/request",{method:"POST",body:JSON.stringify({email})});
+    status.textContent=StoryspaceAccountAction.resetRequestMessage(202);
+  }catch(err){
+    status.textContent=StoryspaceAccountAction.resetRequestMessage(err.status||0);
+    if(err.status!==429)submit.disabled=false;
+  }
+}
+async function resendVerification(){
+  const btn=$("#verifyResendBtn"),status=$("#verifyStatus");
+  if(!apiRoot()){status.textContent=StoryspaceAccountAction.verifyRequestMessage(503);return}
+  btn.disabled=true;status.textContent="Sending…";
+  try{
+    await apiFetch("/auth/verify-email/request",{method:"POST",body:"{}"});
+    status.textContent=StoryspaceAccountAction.verifyRequestMessage(200);
+  }catch(err){
+    if(err.status===401){status.textContent="Session expired — sign in again to resend.";return}
+    status.textContent=StoryspaceAccountAction.verifyRequestMessage(err.status||0);
+    if(err.status!==429)btn.disabled=false;
   }
 }
 async function signOut(){

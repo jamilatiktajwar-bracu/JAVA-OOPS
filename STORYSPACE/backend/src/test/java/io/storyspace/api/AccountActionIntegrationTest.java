@@ -94,6 +94,9 @@ class AccountActionIntegrationTest {
     void registrationSendsVerificationAndTokenIsSingleUse() throws Exception {
         String email = uniqueEmail("verify");
         register(email);
+        // The emailed link lands on the static verify-email.html page.
+        assertThat(mail.verificationLinks)
+                .anyMatch(l -> l.startsWith(email + " ") && l.contains("/verify-email.html?token="));
         String token = mail.latestToken(mail.verificationLinks, email);
 
         mvc.perform(post("/api/auth/verify-email/confirm")
@@ -138,6 +141,9 @@ class AccountActionIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\"}"))
                 .andExpect(status().isAccepted());
+        // The emailed link lands on the static reset-password.html page.
+        assertThat(mail.resetLinks)
+                .anyMatch(l -> l.startsWith(email + " ") && l.contains("/reset-password.html?token="));
         String token = mail.latestToken(mail.resetLinks, email);
 
         // A reset token cannot verify email (purpose is enforced).

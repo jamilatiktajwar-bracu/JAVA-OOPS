@@ -85,7 +85,7 @@ public class AccountActionService {
         if (!mail.isAvailable() || account.isEmailVerified()) return;
         String raw = issue(account, Purpose.VERIFY_EMAIL, verifyTtl);
         mail.sendEmailVerification(account.getEmail(), account.getDisplayName(),
-                link("/verify-email?token=" + raw));
+                link("/verify-email.html?token=" + raw));
     }
 
     /** Signed-in re-request; already-verified accounts are a no-op. */
@@ -96,7 +96,7 @@ public class AccountActionService {
         requireMail();
         String raw = issue(account, Purpose.VERIFY_EMAIL, verifyTtl);
         mail.sendEmailVerification(account.getEmail(), account.getDisplayName(),
-                link("/verify-email?token=" + raw));
+                link("/verify-email.html?token=" + raw));
     }
 
     @Transactional
@@ -120,7 +120,7 @@ public class AccountActionService {
         accounts.findByEmailIgnoreCase(normalized).ifPresent(account -> {
             String raw = issue(account, Purpose.PASSWORD_RESET, resetTtl);
             mail.sendPasswordReset(account.getEmail(), account.getDisplayName(),
-                    link("/reset-password?token=" + raw));
+                    link("/reset-password.html?token=" + raw));
         });
     }
 
@@ -168,6 +168,8 @@ public class AccountActionService {
         return actionTokens.save(token);
     }
 
+    // Links land on the static verify-email.html / reset-password.html
+    // pages, so they work on plain static hosting with no rewrites.
     private String link(String path) {
         return linkBaseUrl.isEmpty() ? path : linkBaseUrl + path;
     }

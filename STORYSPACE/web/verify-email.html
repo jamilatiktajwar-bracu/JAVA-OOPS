@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="storyspace-api-root" content="">
+<title>Verify your email — StorySpace</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0a0a0c;--red:#e50914;--text:#fff;--muted:#b3b3b3;--line:#26262c}
+body{background:radial-gradient(90% 70% at 50% 0%,#1c0a0c 0%,var(--bg) 60%);color:var(--text);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100svh;
+ display:grid;place-items:center;padding:22px}
+.card{width:min(430px,100%);background:rgba(10,10,12,.94);border:1px solid var(--line);border-radius:10px;padding:34px 30px 28px}
+.logo{font-size:26px;font-weight:900;letter-spacing:-.5px;color:var(--red);margin-bottom:22px}
+.logo span{color:#fff}
+h1{font-size:28px;font-weight:900;margin-bottom:8px}
+.sub{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:8px}
+label{display:block;font-size:13px;font-weight:700;color:#d2d2d2;margin:14px 0 6px}
+input{width:100%;background:#1a1a20;border:1px solid #444;color:#fff;border-radius:5px;padding:13px 14px;font-size:16px;outline:none}
+input:focus{border-color:#fff}
+.submit{width:100%;background:var(--red);color:#fff;font-weight:800;font-size:16px;border:0;border-radius:5px;
+ padding:13px 26px;margin-top:22px;cursor:pointer}
+.submit:disabled{opacity:.55;cursor:wait}
+.status{min-height:20px;color:#f5c518;font-size:14px;line-height:1.5;margin-top:14px}
+.done{display:block;text-align:center;margin-top:18px;background:#fff;color:#000;font-weight:800;
+ border-radius:5px;padding:12px 26px;text-decoration:none}
+.note{color:#8c8c8c;font-size:12.5px;line-height:1.55;margin-top:16px}
+.note a{color:inherit;text-decoration:underline}
+</style></head>
+<body><main class="card">
+<div class="logo">STORY<span>SPACE</span></div>
+<h1>Verify your email</h1>
+<p class="sub">One tap confirms this email belongs to your StorySpace account. The link works once and expires 48 hours after it was sent.</p>
+<form id="actionForm" novalidate>
+
+<button class="submit" id="actionSubmit" type="submit">Verify my email</button>
+<div class="status" id="actionStatus" role="status" aria-live="polite"></div>
+</form>
+<a class="done" id="actionDone" href="cinema.html" hidden>Continue to StorySpace Cinema</a>
+<p class="note">Didn't ask for this? Ignore the email — nothing changes until the link is confirmed. Need a fresh link? Sign in and resend it from your account in <a href="cinema.html">Cinema</a>.</p>
+</main>
+<script src="api-runtime.js"></script>
+<script src="account-action.js"></script>
+<script>StoryspaceAccountAction.init("verify");</script>
+</body></html>
