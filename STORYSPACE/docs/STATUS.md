@@ -9,7 +9,8 @@ file in the same commit (enforced for routes by `web/docs-truth-smoke.js`).
 - Accounts: register/login, rotating refresh tokens with reuse revocation,
   logout/logout-all, change password, login/register rate limits, email
   verification + password reset token flows (single-use, hashed, expiring).
-- Creator pipeline: video assets, multipart upload with magic-byte verification,
+- Creator pipeline: video assets, multipart + resumable chunked upload (parts in any
+  order, resume ledger, whole-file SHA-256 verified at assembly) with magic-byte verification,
   FFmpeg HLS transcoding (360/720/1080, never upscale) behind a leased DB queue.
 - Playback: entitlement-checked sessions (READY + rights window + PLUS tier),
   signed stream tokens, adaptive master playlist + quality selector, resume,
@@ -44,7 +45,6 @@ rights windows recorded per title.
 
 ## Known limits
 
-- Uploads are single-request multipart (no resumable chunked upload yet).
 - HLS playback needs native HLS support in the browser; an MSE player for
   Chrome/Firefox is still on the roadmap.
 - Search ranking is in-app; a Postgres full-text index comes when the catalogue

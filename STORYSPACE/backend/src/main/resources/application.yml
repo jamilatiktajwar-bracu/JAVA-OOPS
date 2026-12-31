@@ -72,6 +72,10 @@ app:
       checkout-base-url: ${PAYMENT_SANDBOX_CHECKOUT_BASE_URL:}
   uploads:
     max-video-bytes: ${UPLOAD_MAX_VIDEO_BYTES:2147483648}
+    # Resumable chunked upload sessions: part size bounds + session lifetime.
+    min-chunk-bytes: ${UPLOAD_MIN_CHUNK_BYTES:262144}
+    max-chunk-bytes: ${UPLOAD_MAX_CHUNK_BYTES:16777216}
+    session-ttl-hours: ${UPLOAD_SESSION_TTL_HOURS:24}
   playback:
     # Fail-closed: no stream secret (>=32 chars) = no playback sessions.
     stream-secret: ${STREAM_TOKEN_SECRET:}

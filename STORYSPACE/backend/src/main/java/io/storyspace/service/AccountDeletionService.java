@@ -48,6 +48,8 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM playback_progress WHERE account_id = ?",id);
         jdbc.update("DELETE FROM playback_progress WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM transcode_jobs WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
+        jdbc.update("DELETE FROM upload_parts WHERE session_id IN (SELECT id FROM upload_sessions WHERE owner_id = ?)",id);
+        jdbc.update("DELETE FROM upload_sessions WHERE owner_id = ?",id);
         jdbc.update("DELETE FROM video_renditions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM video_assets WHERE owner_id = ?",id);
         // Creator channel + subscriptions (own channel's subscribers and own subscriptions).

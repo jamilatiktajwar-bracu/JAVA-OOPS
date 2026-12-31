@@ -3,16 +3,20 @@ package io.storyspace.api;
 import io.storyspace.service.CurrentAccount;
 import io.storyspace.transcode.TranscodeDtos.TranscodeJobDto;
 import io.storyspace.transcode.TranscodeService;
+import io.storyspace.video.ChunkedUploadService;
 import io.storyspace.video.VideoAssetService;
 import io.storyspace.video.VideoDtos.AssignChannelRequest;
+import io.storyspace.video.VideoDtos.CreateUploadSessionRequest;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.UpdateAccessRequest;
 import io.storyspace.video.VideoDtos.UpdateMetadataRequest;
+import io.storyspace.video.VideoDtos.UploadSessionDto;
 import io.storyspace.video.VideoDtos.VideoDto;
 import io.storyspace.video.VideoUploadService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,13 +41,16 @@ public class VideoController {
 
     private final VideoAssetService service;
     private final VideoUploadService uploads;
+    private final ChunkedUploadService chunkedUploads;
     private final TranscodeService transcode;
     private final CurrentAccount current;
 
     public VideoController(VideoAssetService service, VideoUploadService uploads,
+                           ChunkedUploadService chunkedUploads,
                            TranscodeService transcode, CurrentAccount current) {
         this.service = service;
         this.uploads = uploads;
+        this.chunkedUploads = chunkedUploads;
         this.transcode = transcode;
         this.current = current;
     }
@@ -105,5 +112,40 @@ public class VideoController {
     @PostMapping(value = "/{id}/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public VideoDto upload(@PathVariable UUID id, @RequestParam("file") MultipartFile file) {
         return uploads.uploadOriginal(current.require(), id, file);
+    }
+
+    /** Open a resumable chunked upload session; owner-only. */
+    @PostMapping("/{id}/upload-sessions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UploadSessionDto createUploadSession(@PathVariable UUID id,
+                                                @Valid @RequestBody CreateUploadSessionRequest request) {
+        return chunkedUploads.create(current.require(), id, request);
+    }
+
+    /** Resume check: session status + part numbers already received. */
+    @GetMapping("/{id}/upload-sessions/{sessionId}")
+    public UploadSessionDto uploadSession(@PathVariable UUID id, @PathVariable UUID sessionId) {
+        return chunkedUploads.status(current.require(), id, sessionId);
+    }
+
+    /** Store one chunk (exact size; re-putting a part replaces it). */
+    @PutMapping(value = "/{id}/upload-sessions/{sessionId}/parts/{partNumber}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UploadSessionDto uploadPart(@PathVariable UUID id, @PathVariable UUID sessionId,
+                                       @PathVariable int partNumber,
+                                       @RequestParam("file") MultipartFile file) {
+        return chunkedUploads.putPart(current.require(), id, sessionId, partNumber, file);
+    }
+
+    /** Assemble all parts into the original; idempotent once completed. */
+    @PostMapping("/{id}/upload-sessions/{sessionId}/complete")
+    public VideoDto completeUpload(@PathVariable UUID id, @PathVariable UUID sessionId) {
+        return chunkedUploads.complete(current.require(), id, sessionId);
+    }
+
+    /** Abort an upload session and delete its parts; idempotent. */
+    @DeleteMapping("/{id}/upload-sessions/{sessionId}")
+    public UploadSessionDto abortUpload(@PathVariable UUID id, @PathVariable UUID sessionId) {
+        return chunkedUploads.abort(current.require(), id, sessionId);
     }
 }

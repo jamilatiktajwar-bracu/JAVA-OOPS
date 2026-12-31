@@ -102,6 +102,12 @@ public class VideoUploadService {
         return videoService.getVisible(owner, asset.getId());
     }
 
+    /** Stored extension for an accepted content type, or null if rejected. */
+    static String extensionFor(String contentType) {
+        return contentType == null ? null
+                : ACCEPTED.get(contentType.trim().toLowerCase());
+    }
+
     /** Container sniffing: ISO-BMFF {@code ftyp} box or EBML header. */
     static boolean magicMatches(String contentType, byte[] head) {
         if (head.length < 8) return false;

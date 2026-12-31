@@ -41,6 +41,36 @@ public final class VideoDtos {
             VideoVisibility visibility) {
     }
 
+    /**
+     * Open a resumable chunked upload: declare the container type, exact
+     * total size and chunk size; {@code sha256} (whole file) is optional but
+     * verified at completion when given.
+     */
+    public record CreateUploadSessionRequest(
+            @NotBlank @Size(max = 120) String contentType,
+            @jakarta.validation.constraints.Positive long totalBytes,
+            @jakarta.validation.constraints.Positive long chunkBytes,
+            @Size(max = 64) String sha256) {
+    }
+
+    /**
+     * Upload-session view for resume: which part numbers the server already
+     * holds, so the client sends only the missing ones. Storage keys are
+     * never exposed.
+     */
+    public record UploadSessionDto(UUID id, UUID videoId, String status, String contentType,
+                                   long totalBytes, long chunkBytes, int totalParts,
+                                   List<Integer> receivedParts, long receivedBytes,
+                                   Instant expiresAt, Instant createdAt, Instant completedAt) {
+        static UploadSessionDto from(UploadSession s, List<UploadPart> parts) {
+            return new UploadSessionDto(s.getId(), s.getVideo().getId(), s.getStatus().name(),
+                    s.getContentType(), s.getTotalBytes(), s.getChunkBytes(), s.getTotalParts(),
+                    parts.stream().map(UploadPart::getPartNumber).toList(),
+                    parts.stream().mapToLong(UploadPart::getSizeBytes).sum(),
+                    s.getExpiresAt(), s.getCreatedAt(), s.getCompletedAt());
+        }
+    }
+
     /** Assign/unassign a video to the owner's channel; null channelId unassigns. */
     public record AssignChannelRequest(UUID channelId) {
     }

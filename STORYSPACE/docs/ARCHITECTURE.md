@@ -5,7 +5,7 @@ static web/PWA client from the same origin. PostgreSQL in production, H2 locally
 Flyway migrations (V1–V27 at the time of writing) own the schema.
 
 ```
-Creator upload ─► POST /api/videos/{id}/upload (magic-byte verified, SHA-256)
+Creator upload ─► POST /api/videos/{id}/upload or resumable upload-sessions (magic-byte verified, SHA-256)
                        │ original file
                        ▼
                  ObjectStorage ── local disk, or S3/R2/MinIO (SigV4, JDK-only) when configured
