@@ -650,6 +650,29 @@
   }
 
   /**
+   * Creator-video Up Next: first related card (server order kept) that
+   * has not already played in this autoplay chain, so two videos that
+   * recommend each other never loop forever. Played ids may be bare
+   * server uuids or srv: card ids; non-server/malformed rows never win.
+   */
+  function pickUpNext(items, playedIds) {
+    const played = new Set();
+    for (const id of playedIds || []) {
+      const raw = String(id || "").trim();
+      if (!raw) continue;
+      played.add(raw);
+      played.add(SERVER_PREFIX + raw.replace(/^srv:/, ""));
+    }
+    for (const item of Array.isArray(items) ? items : []) {
+      if (!item || item.server !== true || !item.serverId) continue;
+      if (item.id !== SERVER_PREFIX + String(item.serverId)) continue;
+      if (played.has(item.id) || played.has(String(item.serverId))) continue;
+      return item;
+    }
+    return null;
+  }
+
+  /**
    * PublicChannelDto (GET /api/channels/{handle}) -> channel page header.
    * The handle must look like a server-normalized handle or the page is
    * refused; subscriber count is the server's measured number, clamped;
@@ -731,6 +754,6 @@
     playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
     mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,
     validateCommentBody, mapRecommendationShelves, mapRelatedVideos,
-    mapChannelPage, subscriberLabel, mapChannelVideos,
+    mapChannelPage, subscriberLabel, mapChannelVideos, pickUpNext,
   });
 });

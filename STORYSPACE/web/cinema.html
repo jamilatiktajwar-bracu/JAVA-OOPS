@@ -164,7 +164,8 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .player.on{display:flex}
 .player video{flex:1;width:100%;min-height:0;background:#000}
 .player .pbar{display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff}
-.player .pbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .pbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){.player.has-next #pSrc{display:none}}
 .player .pquality{background:#1c1c1e;color:#fff;border:1px solid #444;border-radius:999px;padding:7px 10px;font-size:13px;max-width:44vw}
 .upnext{position:absolute;right:4vw;bottom:96px;z-index:5;width:min(360px,92vw);background:rgba(18,18,22,.94);border:1px solid #333;border-radius:10px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.65)}
 .upnext .un-kicker{font-size:11px;font-weight:900;letter-spacing:2.5px;color:#46d369}
@@ -783,10 +784,13 @@ function reportQoe(eventType,fields){
     reportQoe("ERROR",{errorCode:"MEDIA_ERROR_"+(v.error?.code||0)});
   });
 })();
-async function play(id){
-  clearUpNext();episodeQueue=null;$("#pNext").hidden=true;currentEpisodeId=null;qoeCtx=null;
+async function play(id,viaAutoplay){
+  clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorNextFailed=false;$("#pNext").hidden=true;$("#player").classList.remove("has-next");currentEpisodeId=null;qoeCtx=null;
   const c=byId(id),v=$("#video");
   if(!c)return;
+  // A manual tap starts a fresh autoplay chain; autoplay appends to it
+  // so related videos that recommend each other cannot loop forever.
+  if(c.server){if(viaAutoplay)creatorChain.add(c.serverId);else creatorChain=new Set([c.serverId])}
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
   $("#player").classList.add("on");closeSheet();
   currentServerId=null;
@@ -826,8 +830,11 @@ async function play(id){
       if(Date.now()-lastBeatAt>=10000){lastBeatAt=Date.now();flushServerProgress()}
     };
     v.onpause=flushServerProgress;
-    v.onended=()=>{flushServerProgress();delete history[id];store.set("ss_hist",history);renderHome()};
+    v.onended=()=>{flushServerProgress();delete history[id];store.set("ss_hist",history);renderHome();showCreatorUpNext(c)};
     v.play().catch(()=>{});
+    // Prefetch Up Next only after entitlement was granted, so the card
+    // is ready at the end and the Next button can appear during playback.
+    creatorNextPromise=loadCreatorNext(c);
     return;
   }
   if(c.catalog){
@@ -919,6 +926,7 @@ async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
 // through the same entitlement-checked grant — autoplay never bypasses
 // the PLUS/rights check, and a denial is shown in the player as usual.
 let episodeQueue=null,upNextTimer=null;
+let creatorChain=new Set(),creatorNext=null,creatorNextPromise=null,creatorNextFailed=false;
 function clearUpNext(){
   if(upNextTimer){clearInterval(upNextTimer);upNextTimer=null}
   $("#upNext").hidden=true;$("#upNext").replaceChildren();
@@ -927,7 +935,7 @@ function playEpisode(c,ep,seasons){
   clearUpNext();
   episodeQueue={card:c,seasons:seasons||episodeQueue?.seasons||[],current:ep};
   const next=CinemaApi.nextEpisode(episodeQueue.seasons,ep.id);
-  $("#pNext").hidden=!next;
+  $("#pNext").textContent="Next Episode \u25b8";$("#pNext").hidden=!next;$("#player").classList.toggle("has-next",Boolean(next));
   playCatalogGrant(c,
     c.t+" · "+CinemaApi.episodeLabel(ep)+" · "+ep.name,
     "/episodes/"+encodeURIComponent(ep.id)+"/playback",
@@ -954,6 +962,53 @@ async function resumeEpisode(entry){
   const ep=seasons.flatMap(s=>s.episodes).find(x=>x.id===entry.episodeId);
   if(ep)playEpisode(card,ep,seasons);
   else openSheet(card.id);
+}
+// Creator-video Up Next (roadmap #14 follow-up): the next title comes
+// from the server-ranked related list, never demo padding, and playing
+// it goes through the same entitlement-checked session as a manual tap.
+async function loadCreatorNext(c){
+  try{
+    const list=await apiFetch("/discover/videos/"+encodeURIComponent(c.serverId)+"/related?limit=12");
+    const next=CinemaApi.pickUpNext(CinemaApi.mapRelatedVideos(list,c.serverId),creatorChain);
+    if(currentServerId!==c.serverId||!$("#player").classList.contains("on"))return null;
+    creatorNext=next;
+    if(next){
+      CAT=CinemaApi.mergeCatalogue(CAT,[next]);
+      const btn=$("#pNext");btn.textContent="Up Next \u25b8";btn.hidden=false;$("#player").classList.add("has-next");
+    }
+    return next;
+  }catch{if(currentServerId===c.serverId)creatorNextFailed=true;return null}
+}
+async function showCreatorUpNext(c){
+  if(!$("#player").classList.contains("on"))return;
+  if(creatorNextPromise)await creatorNextPromise;
+  if(!$("#player").classList.contains("on")||currentServerId!==c.serverId)return;
+  const box=$("#upNext"),next=creatorNext;
+  if(!next){
+    box.innerHTML=`<div class="un-kicker">YOU'RE ALL CAUGHT UP</div>
+      <h3>${esc(c.t)}</h3><p>${creatorNextFailed?"Could not load what to watch next — check your connection and pick from your home shelves.":"No more related creator uploads right now. New uploads will appear on your home shelves."}</p>
+      <div class="un-actions" style="margin-top:12px"><button class="btn play" id="unClose">Done</button></div>`;
+    box.hidden=false;
+    $("#unClose").onclick=()=>$("#pClose").click();
+    return;
+  }
+  let left=10;
+  box.innerHTML=`<div class="un-kicker">UP NEXT \u00b7 <span id="unCount">${left}</span>s</div>
+    <h3>${esc(next.t)}</h3>
+    <p>${esc(next.why||next.cast||"")}</p>
+    <div class="un-bar"><i id="unBar"></i></div>
+    <div class="un-actions"><button class="btn play" id="unPlay">\u25b6 Play now</button>
+    <button class="btn info" id="unCancel">Cancel</button></div>`;
+  box.hidden=false;
+  const bar=$("#unBar");bar.style.transition="width 10s linear";
+  requestAnimationFrame(()=>bar.style.width="0%");
+  $("#unPlay").onclick=()=>play(next.id,true);
+  $("#unCancel").onclick=clearUpNext;
+  upNextTimer=setInterval(()=>{
+    left-=1;
+    const el=$("#unCount");if(el)el.textContent=left;
+    if(left<=0){clearUpNext();play(next.id,true)}
+  },1000);
 }
 function showUpNext(){
   if(!episodeQueue||!$("#player").classList.contains("on"))return;
@@ -987,9 +1042,12 @@ function showUpNext(){
   },1000);
 }
 $("#pNext").onclick=()=>{
-  if(!episodeQueue)return;
-  const next=CinemaApi.nextEpisode(episodeQueue.seasons,episodeQueue.current.id);
-  if(next)playEpisode(episodeQueue.card,next,episodeQueue.seasons);
+  if(episodeQueue){
+    const next=CinemaApi.nextEpisode(episodeQueue.seasons,episodeQueue.current.id);
+    if(next)playEpisode(episodeQueue.card,next,episodeQueue.seasons);
+    return;
+  }
+  if(creatorNext)play(creatorNext.id,true);
 };
 function bindCards(){
   $$("[data-episode-shelf]").forEach(el=>el.onclick=()=>{
@@ -1005,7 +1063,7 @@ $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorChain=new Set();$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
 $("#pQuality").onchange=e=>{
   const v=$("#video"),url=CinemaApi.playlistUrlFor(apiRoot(),currentSession,e.target.value);

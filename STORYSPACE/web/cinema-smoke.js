@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v345/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v346/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -422,6 +422,25 @@ for (const marker of ["/channels/", "/subscribe", "openChannel",
     "mapChannelPage", "mapChannelVideos", 'id="channelBtn"',
     'id="subscribeBtn"', "This is your channel"]) {
   assert.ok(cinema.includes(marker), "cinema channel page missing " + marker);
+}
+
+// Creator Up Next: first unplayed related card wins, chain prevents
+// loops, non-server rows never autoplay, wiring present.
+const upNextItems = [
+  { id: "srv:" + uuid, serverId: uuid, server: true, t: "Played" },
+  { id: "demo-1", server: false, t: "Demo" },
+  { id: "srv:" + uuid2, serverId: uuid2, server: true, t: "Next" },
+];
+assert.equal(CinemaApi.pickUpNext(upNextItems, [uuid]).t, "Next",
+  "already-played related video is skipped");
+assert.equal(CinemaApi.pickUpNext(upNextItems, ["srv:" + uuid, uuid2]), null,
+  "exhausted chain invents no next video");
+assert.equal(CinemaApi.pickUpNext(null, []), null);
+assert.equal(CinemaApi.pickUpNext([{ id: "srv:x", serverId: "y", server: true }], []), null,
+  "mismatched card id never autoplays");
+for (const marker of ["showCreatorUpNext", "loadCreatorNext", "pickUpNext",
+    "viaAutoplay", "creatorChain", "No more related creator uploads"]) {
+  assert.ok(cinema.includes(marker), "cinema creator up-next missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
