@@ -79,6 +79,10 @@ app:
   transcode:
     # Fail-closed: jobs queue but no worker runs until FFmpeg is configured.
     enabled: ${TRANSCODE_ENABLED:false}
+    # Blank = poll whenever transcoding is enabled (single-process shape).
+    # false = API-only node that queues but never encodes; run dedicated
+    # workers with SPRING_PROFILES_ACTIVE=worker (application-worker.yml).
+    worker-enabled: ${TRANSCODE_WORKER_ENABLED:}
     ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
     ffprobe-path: ${FFPROBE_PATH:ffprobe}
     max-attempts: ${TRANSCODE_MAX_ATTEMPTS:3}

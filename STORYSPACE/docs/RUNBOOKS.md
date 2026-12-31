@@ -14,6 +14,27 @@ node ../web/docs-truth-smoke.js        # docs vs code route check
 node ../web/perf-a11y-budget-smoke.js  # payload + contrast budgets
 ```
 
+## Transcoding worker process
+
+Encoding runs in a separate process from the API so uploads never compete
+with playback traffic. The worker is the same jar with the `worker`
+profile: no HTTP server, it only polls the DB transcode queue.
+
+```bash
+# Dedicated worker (needs FFmpeg on PATH, same DATABASE_URL + storage as web)
+SPRING_PROFILES_ACTIVE=worker STORAGE_PROVIDER=s3 sh ./mvnw spring-boot:run
+# or the image with FFmpeg baked in (build from the repository root)
+docker build -f STORYSPACE/backend/Dockerfile.worker -t storyspace-worker .
+```
+
+The worker refuses to start without FFmpeg or configured object storage
+(`STORAGE_PROVIDER=local|s3`), naming what is missing. Scale by running
+more worker processes — job claiming is optimistic-lock guarded and leases
+reclaim dead workers. Conversely, an API-only node sets
+`TRANSCODE_WORKER_ENABLED=false` so it queues jobs but never encodes;
+leaving it blank keeps the single-process shape (web process encodes when
+`TRANSCODE_ENABLED=true`).
+
 First admin: set `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` before
 startup. Never commit credentials; deployed environments must set a 32+
 character `TOKEN_SECRET`, `STREAM_TOKEN_SECRET`, an exact-origin

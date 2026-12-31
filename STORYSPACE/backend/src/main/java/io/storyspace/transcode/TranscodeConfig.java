@@ -5,6 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -26,6 +28,14 @@ import java.util.concurrent.TimeUnit;
  *       app fails loudly instead of queueing jobs that can never finish.
  *       A scheduler then polls the DB queue.</li>
  * </ul>
+ * Deployment shapes (roadmap #18 follow-up): the default web process may
+ * also encode, an API-only node sets {@code TRANSCODE_WORKER_ENABLED=false}
+ * so it queues but never encodes, and a dedicated worker process runs with
+ * the {@code worker} profile ({@code application-worker.yml}: no HTTP
+ * server, transcoding on) sharing the same database and object storage.
+ * The worker profile refuses to start without storage configured, so a
+ * misconfigured worker fails loudly instead of claiming jobs it cannot
+ * finish.
  */
 @Configuration
 @EnableScheduling
@@ -79,7 +89,60 @@ public class TranscodeConfig {
         }
     }
 
-    /** Polls the DB queue; only active when transcoding is enabled. */
+    /**
+     * Whether this process polls the queue. Blank follows
+     * {@code app.transcode.enabled} (the historical single-process shape);
+     * an explicit {@code false} makes an API-only node, and an explicit
+     * {@code true} without transcoding enabled is a startup error rather
+     * than a worker that silently never encodes.
+     */
+    static boolean resolveWorkerEnabled(String configured, boolean transcodeEnabled) {
+        if (configured == null || configured.isBlank()) {
+            return transcodeEnabled;
+        }
+        String value = configured.trim();
+        if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
+            throw new IllegalStateException(
+                    "app.transcode.worker-enabled must be true or false, got '" + value + "'.");
+        }
+        boolean workerEnabled = Boolean.parseBoolean(value);
+        if (workerEnabled && !transcodeEnabled) {
+            throw new IllegalStateException(
+                    "app.transcode.worker-enabled=true requires app.transcode.enabled=true; "
+                            + "a worker without FFmpeg would claim jobs it cannot encode.");
+        }
+        return workerEnabled;
+    }
+
+    /**
+     * A dedicated worker process exists only to encode: it must have
+     * transcoding, queue polling and real object storage, or it would
+     * claim jobs and fail every one. Fail at startup naming what is
+     * missing instead.
+     */
+    static void validateWorkerProfile(boolean workerProfileActive, boolean transcodeEnabled,
+                                      boolean workerEnabled, String storageProvider) {
+        if (!workerProfileActive) {
+            return;
+        }
+        if (!transcodeEnabled) {
+            throw new IllegalStateException(
+                    "Worker profile requires app.transcode.enabled=true (TRANSCODE_ENABLED).");
+        }
+        if (!workerEnabled) {
+            throw new IllegalStateException(
+                    "Worker profile requires app.transcode.worker-enabled=true "
+                            + "(TRANSCODE_WORKER_ENABLED); a worker that never polls is useless.");
+        }
+        if (storageProvider == null || storageProvider.isBlank()
+                || storageProvider.trim().equalsIgnoreCase("none")) {
+            throw new IllegalStateException(
+                    "Worker profile requires object storage (STORAGE_PROVIDER=local or s3); "
+                            + "the fail-closed default cannot read originals or write renditions.");
+        }
+    }
+
+    /** Polls the DB queue; only active when this process is a worker. */
     static final class TranscodeScheduler {
         private final TranscodeWorker worker;
         private final boolean enabled;
@@ -89,6 +152,10 @@ public class TranscodeConfig {
             this.worker = worker;
             this.enabled = enabled;
             this.workerId = hostName() + "-" + UUID.randomUUID().toString().substring(0, 8);
+        }
+
+        boolean isEnabled() {
+            return enabled;
         }
 
         @Scheduled(fixedDelayString = "${app.transcode.poll-ms:5000}")
@@ -110,8 +177,20 @@ public class TranscodeConfig {
     }
 
     @Bean
-    TranscodeScheduler transcodeScheduler(TranscodeWorker worker,
-                                          @Value("${app.transcode.enabled:false}") boolean enabled) {
-        return new TranscodeScheduler(worker, enabled);
+    TranscodeScheduler transcodeScheduler(
+            TranscodeWorker worker,
+            Environment environment,
+            @Value("${app.transcode.enabled:false}") boolean enabled,
+            @Value("${app.transcode.worker-enabled:}") String workerEnabled,
+            @Value("${app.storage.provider:none}") String storageProvider) {
+        boolean polling = resolveWorkerEnabled(workerEnabled, enabled);
+        boolean workerProfile = environment.acceptsProfiles(Profiles.of("worker"));
+        validateWorkerProfile(workerProfile, enabled, polling, storageProvider);
+        if (workerProfile) {
+            log.info("StorySpace worker process: no HTTP server, polling the transcode queue");
+        } else if (enabled && !polling) {
+            log.info("API-only node: transcode jobs queue here, a worker process encodes them");
+        }
+        return new TranscodeScheduler(worker, polling);
     }
 }

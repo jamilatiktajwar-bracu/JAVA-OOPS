@@ -1,0 +1,15 @@
+# Dedicated transcoding worker process (roadmap #18 follow-up).
+# Run the same jar with SPRING_PROFILES_ACTIVE=worker alongside the web
+# process, sharing DATABASE_URL and object storage. No HTTP server starts;
+# the process only polls the DB transcode queue and encodes with FFmpeg.
+# Startup fails loudly if FFmpeg is missing or storage is unconfigured
+# (see TranscodeConfig.validateWorkerProfile) instead of claiming jobs it
+# cannot finish. Scale by running more worker processes: claiming is
+# optimistic-lock guarded and leases reclaim dead workers.
+spring:
+  main:
+    web-application-type: none
+app:
+  transcode:
+    enabled: ${TRANSCODE_ENABLED:true}
+    worker-enabled: ${TRANSCODE_WORKER_ENABLED:true}

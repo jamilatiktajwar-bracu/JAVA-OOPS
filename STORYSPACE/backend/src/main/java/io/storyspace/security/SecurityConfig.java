@@ -4,7 +4,11 @@ import org.springframework.context.annotation.Bean;import org.springframework.co
 @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 public class SecurityConfig {
  @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
- @Bean SecurityFilterChain security(HttpSecurity http,TokenAuthFilter tokenFilter)throws Exception{
+ // Web-only: the dedicated transcode worker profile runs with no HTTP
+ // server (application-worker.yml), where no HttpSecurity bean exists.
+ // PasswordEncoder/method security above stay available in both shapes.
+ @Bean @org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
+ SecurityFilterChain security(HttpSecurity http,TokenAuthFilter tokenFilter)throws Exception{
   return http.csrf(c->c.disable()).cors(c->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml","/favicon.ico","/*.css","/*.js","/*.svg","/*.png","/*.jpg","/*.jpeg","/*.webp","/*.gif","/*.ico","/*.woff","/*.woff2","/*.ttf","/*.json","/*.webmanifest","/assets/**").permitAll()
     .requestMatchers("/api/auth/**","/api/catalog/**","/api/subscriptions/plans","/api/health","/error").permitAll()
