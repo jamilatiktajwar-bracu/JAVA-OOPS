@@ -1,0 +1,37 @@
+/* Creator chunked-upload dialog (roadmap #7 follow-up). Reuses the admin
+   panel shell; only upload-specific pieces live here. */
+.creator-upload-backdrop{position:fixed;z-index:1300;inset:0;background:#030817d9;backdrop-filter:blur(12px);display:grid;place-items:center;padding:18px;overflow:auto}
+.creator-upload-backdrop[hidden]{display:none!important}
+.creator-upload-panel{position:relative;background:linear-gradient(145deg,#14233b,#0c1426);border:1px solid #ffffff20;border-radius:18px;padding:34px;width:min(700px,100%);max-height:calc(100dvh - 35px);overflow:auto;box-shadow:0 35px 100px #000a}
+.creator-upload-panel h2{font-family:var(--display);font-size:32px;margin:10px 0}
+.creator-upload-intro{color:#94a8c1;font-size:13px;line-height:1.6}
+.creator-upload-panel form label{display:block;font-size:11px;color:#cbd9ea;margin:12px 0}
+.creator-upload-panel input:not([type=checkbox]),.creator-upload-panel textarea,.creator-upload-panel select{display:block;width:100%;background:#091224;border:1px solid #ffffff20;color:#fff;border-radius:8px;padding:10px;margin-top:6px;box-sizing:border-box}
+.creator-upload-panel textarea{min-height:70px;resize:vertical}
+.creator-upload-inline{display:flex;gap:10px}
+.creator-upload-inline>label{flex:1}
+.creator-upload-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.creator-upload-actions button{min-height:44px}
+.creator-upload-hint{border:1px solid #8af4e530;border-radius:9px;padding:10px 13px;color:#b8d9df;background:#0a1926;font-size:12px;line-height:1.6;margin:14px 0}
+.creator-upload-progress{margin-top:16px}
+.creator-upload-progress-track{height:10px;border-radius:999px;background:#ffffff14;overflow:hidden}
+.creator-upload-progress-track span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#37c8d9,#8af4e5);transition:width .25s ease}
+.creator-upload-progress p{color:#b8d9df;font-size:12px;margin:8px 0 0}
+.creator-upload-status{color:var(--cyan,#8af4e5);font-size:12px;line-height:1.6;min-height:18px}
+.creator-upload-library{margin-top:26px;border-top:1px solid #ffffff17;padding-top:18px}
+.creator-upload-library-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.creator-upload-library-heading h3{margin:0;font-size:17px}
+.creator-upload-muted{color:#94a8c1;font-size:12px;line-height:1.6}
+.creator-upload-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff10}
+.creator-upload-row strong{display:block;font-size:13px;color:#e7f8ff;overflow-wrap:anywhere}
+.creator-upload-row small{display:block;color:#8ea2bb;font-size:11px;margin-top:3px}
+.creator-upload-row button{flex:none;min-height:44px}
+@media(max-width:600px){
+  .creator-upload-backdrop{padding:10px}
+  .creator-upload-panel{padding:24px 18px}
+  .creator-upload-inline{display:block}
+  .creator-upload-row{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  .creator-upload-progress-track span{transition:none}
+}
