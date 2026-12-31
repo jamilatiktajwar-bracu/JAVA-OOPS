@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v340/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v341/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -301,5 +301,41 @@ for (const marker of ["/auth/password-reset/request", "/auth/verify-email/reques
 assert.ok(sw.includes("./verify-email.html") && sw.includes("./reset-password.html"),
   "account-action pages must be in the offline shell");
 assert.ok(sw.includes("ignoreSearch"), "offline account-action links must match their precached page");
+
+// Engagement: measured counts only, toggle reactions, visible comments,
+// own-comment detection, relative time, server comment-length rule.
+assert.deepEqual(CinemaApi.mapEngagementSummary(
+  { likeCount: 12.9, dislikeCount: -3, commentCount: "4", myReaction: "LIKE" }),
+  { likeCount: 12, dislikeCount: 0, commentCount: 4, myReaction: "LIKE" });
+assert.equal(CinemaApi.mapEngagementSummary(
+  { likeCount: 0, dislikeCount: 0, commentCount: 0, myReaction: "MEH" }).myReaction, null);
+assert.equal(CinemaApi.mapEngagementSummary(null), null);
+assert.deepEqual(CinemaApi.reactionAction(null, "LIKE"), { method: "PUT", reaction: "LIKE" });
+assert.deepEqual(CinemaApi.reactionAction("LIKE", "LIKE"), { method: "DELETE", reaction: null });
+assert.deepEqual(CinemaApi.reactionAction("LIKE", "DISLIKE"), { method: "PUT", reaction: "DISLIKE" });
+assert.equal(CinemaApi.reactionAction(null, "STAR"), null);
+const commentDto = { id: uuid, authorId: "me", authorName: "Jamil", body: "  Nice!  ",
+  status: "VISIBLE", createdAt: "2026-12-31T10:00:00Z" };
+assert.deepEqual(CinemaApi.mapComment(commentDto, "me"),
+  { id: uuid, authorName: "Jamil", body: "Nice!", createdAt: "2026-12-31T10:00:00Z", mine: true });
+assert.equal(CinemaApi.mapComment({ ...commentDto, status: "HIDDEN" }, "me"), null,
+  "hidden comments never render");
+assert.equal(CinemaApi.mapComment({ ...commentDto, id: "x" }, "me"), null);
+assert.equal(CinemaApi.mapComment({ ...commentDto, body: "   " }, "me"), null);
+assert.equal(CinemaApi.mapComment(commentDto, "someone-else").mine, false);
+const t0 = Date.parse("2026-12-31T10:00:00Z");
+assert.equal(CinemaApi.commentTimeLabel("2026-12-31T10:00:00Z", t0 + 30000), "just now");
+assert.equal(CinemaApi.commentTimeLabel("2026-12-31T10:00:00Z", t0 + 5 * 60000), "5m ago");
+assert.equal(CinemaApi.commentTimeLabel("2026-12-31T10:00:00Z", t0 + 3 * 3600000), "3h ago");
+assert.equal(CinemaApi.commentTimeLabel("2026-12-31T10:00:00Z", t0 + 2 * 86400000), "2d ago");
+assert.equal(CinemaApi.commentTimeLabel("junk", t0), "");
+assert.equal(CinemaApi.validateCommentBody("  hello  "), "hello");
+assert.equal(CinemaApi.validateCommentBody("   "), null);
+assert.equal(CinemaApi.validateCommentBody("x".repeat(1001)), null);
+assert.ok(!cinema.includes("<redacted>"), "no placeholder text in cinema");
+for (const marker of ["/engagement", "/reaction", "/comments", "loadEngagement",
+    "mapEngagementSummary", "data-del-comment", "data-report-comment"]) {
+  assert.ok(cinema.includes(marker), "cinema engagement missing " + marker);
+}
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

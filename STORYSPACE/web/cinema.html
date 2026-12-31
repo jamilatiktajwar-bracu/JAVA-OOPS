@@ -130,6 +130,27 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .ep .info b{display:flex;gap:10px;font-size:15px}
 .ep .info b span{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px;white-space:nowrap}
 .ep .info p{color:#b3b3b3;font-size:13.5px;line-height:1.5;margin:7px 0 0}
+.engage{border-top:1px solid var(--line);margin-top:8px;padding-top:16px}
+.engage h2{font-size:18px;margin:0 0 12px}
+.react-row{display:flex;gap:10px;flex-wrap:wrap}
+.react-row button{min-height:44px;padding:9px 18px;border:1px solid #444;border-radius:999px;font-size:14px;font-weight:700;color:#e5e5e5;background:#1c1c1e}
+.react-row button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.react-row button:disabled{opacity:.55}
+.comment{display:flex;gap:11px;padding:13px 0;border-top:1px solid var(--line)}
+.comment .cava{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:linear-gradient(160deg,#7a1010,#2a1245);display:grid;place-items:center;font-weight:900;font-size:14px}
+.comment .cbody{flex:1;min-width:0}
+.comment .cmeta{font-size:12.5px;color:var(--muted)}
+.comment .cmeta b{color:#e5e5e5;font-size:13.5px}
+.comment p{margin:4px 0 6px;font-size:14.5px;overflow-wrap:anywhere}
+.comment .cact{display:flex;gap:16px}
+.comment .cact button{min-height:44px;font-size:12.5px;font-weight:700;color:#a3a3a3;padding:6px 2px}
+.comment .cact button:disabled{color:#666}
+.cform{display:flex;gap:10px;margin:14px 0 4px}
+.cform textarea{flex:1;min-width:0;background:#000;color:#fff;border:1px solid #444;border-radius:10px;padding:11px 13px;font:inherit;font-size:14.5px;resize:vertical}
+.cform button{align-self:flex-end;min-height:44px;padding:10px 20px;border-radius:999px;background:#fff;color:#000;font-weight:800;font-size:14px}
+.cform button:disabled{opacity:.55}
+.cnote{color:var(--muted);font-size:14px;line-height:1.55;padding:10px 0}
+.cmore{min-height:44px;padding:9px 18px;border:1px solid #444;border-radius:999px;font-weight:700;font-size:13.5px;margin-top:8px}
 .player{position:fixed;inset:0;z-index:90;background:#000;display:none;flex-direction:column}
 .player.on{display:flex}
 .player video{flex:1;width:100%;min-height:0;background:#000}
@@ -392,6 +413,7 @@ function openSheet(id){
        <button id="shareBtn"><span class="ic">↗</span>Share</button>
        <button id="rateBtn"><span class="ic">★</span>Rate</button>
      </div>
+     ${c.server?'<div class="engage" id="engage"><h2>Comments</h2><div class="cnote">Loading likes and comments…</div></div>':""}
      <h2 style="font-size:18px;margin:16px 0 12px">More Like This</h2>
      <div class="grid">${CAT.filter(x=>x.id!==c.id&&(x.g===c.g||x.type===c.type)).slice(0,6).map(x=>card(x)).join("")}</div>
    </div>`;
@@ -420,6 +442,112 @@ function openSheet(id){
     $("#sheetEpisodesBtn").onclick=()=>$("#episodes")?.scrollIntoView({behavior:"smooth"});
     loadEpisodes(c);
   }
+  if(c.server)loadEngagement(c);
+}
+// Likes/dislikes + comments for creator uploads, from the public
+// engagement summary/comment list; reacting and commenting need sign-in.
+// Counts are the server's measured numbers — never invented locally.
+let sheetEngageToken=0;
+async function loadEngagement(c){
+  const token=++sheetEngageToken;
+  const host=()=>$("#engage");
+  const base="/videos/"+encodeURIComponent(c.serverId);
+  if(!apiRoot()){
+    if(host())host().innerHTML='<h2>Comments</h2><div class="cnote">Connect the StorySpace API to see likes and comments for creator uploads.</div>';
+    return;
+  }
+  let summary,page;
+  try{
+    [summary,page]=await Promise.all([
+      apiFetch(base+"/engagement"),
+      apiFetch(base+"/comments?page=0&size=20"),
+    ]);
+  }catch{
+    if(token===sheetEngageToken&&host())host().innerHTML='<h2>Comments</h2><div class="cnote">Likes and comments could not be loaded right now — check your connection and reopen this title.</div>';
+    return;
+  }
+  if(token!==sheetEngageToken||!host())return;
+  let state=CinemaApi.mapEngagementSummary(summary)||{likeCount:0,dislikeCount:0,commentCount:0,myReaction:null};
+  let comments=(page.items||[]).map(d=>CinemaApi.mapComment(d,account()?.id)).filter(Boolean);
+  let pageNo=page.page||0;const totalPages=page.totalPages||1;
+  const render=note=>{
+    if(token!==sheetEngageToken||!host())return;
+    const signed=Boolean(authToken());
+    host().innerHTML=`
+     <h2>Comments · ${state.commentCount}</h2>
+     <div class="react-row">
+       <button type="button" id="likeBtn" aria-pressed="${state.myReaction==="LIKE"}" aria-label="Like this video">👍 ${state.likeCount}</button>
+       <button type="button" id="dislikeBtn" aria-pressed="${state.myReaction==="DISLIKE"}" aria-label="Dislike this video">👎 ${state.dislikeCount}</button>
+     </div>
+     ${signed?`<div class="cform"><textarea id="commentText" rows="2" maxlength="1000" aria-label="Add a comment" placeholder="Add a comment…"></textarea>
+       <button type="button" id="commentPost">Post</button></div>`
+       :'<div class="cnote">Sign in to like and comment. <button type="button" class="cmore" id="engageSignIn">Sign In</button></div>'}
+     ${note?`<div class="cnote" role="status">${esc(note)}</div>`:""}
+     <div id="commentList">${comments.length?comments.map(cm=>`
+       <div class="comment"><div class="cava" aria-hidden="true">${esc(cm.authorName.slice(0,1).toUpperCase())}</div>
+        <div class="cbody"><div class="cmeta"><b>${esc(cm.authorName)}</b> · ${esc(CinemaApi.commentTimeLabel(cm.createdAt))}</div>
+        <p>${esc(cm.body)}</p>
+        ${signed?`<div class="cact">${cm.mine
+          ?`<button type="button" data-del-comment="${cm.id}">Delete</button>`
+          :`<button type="button" data-report-comment="${cm.id}">Report</button>`}</div>`:""}
+        </div></div>`).join(""):'<div class="cnote">No comments yet — be the first.</div>'}</div>
+     ${pageNo+1<totalPages?'<button type="button" class="cmore" id="commentsMore">Load more comments</button>':""}`;
+    const react=async tapped=>{
+      if(!authToken()){openAuth("login");return}
+      const action=CinemaApi.reactionAction(state.myReaction,tapped);
+      if(!action)return;
+      $("#likeBtn").disabled=$("#dislikeBtn").disabled=true;
+      try{
+        const updated=await apiFetch(base+"/reaction",{method:action.method,
+          ...(action.reaction?{body:JSON.stringify({reaction:action.reaction})}:{})});
+        state=CinemaApi.mapEngagementSummary(updated)||state;render();
+      }catch(e){render(e.status===401?"Your session expired — sign in again to react.":"Could not save your reaction — try again.")}
+    };
+    $("#likeBtn").onclick=()=>react("LIKE");
+    $("#dislikeBtn").onclick=()=>react("DISLIKE");
+    const signIn=$("#engageSignIn");if(signIn)signIn.onclick=()=>openAuth("login");
+    const post=$("#commentPost");
+    if(post)post.onclick=async()=>{
+      const body=CinemaApi.validateCommentBody($("#commentText").value);
+      if(!body){render("Write a comment first (up to 1000 characters).");return}
+      post.disabled=true;
+      try{
+        const created=CinemaApi.mapComment(await apiFetch(base+"/comments",
+          {method:"POST",body:JSON.stringify({body})}),account()?.id);
+        if(created)comments=[created,...comments];
+        state={...state,commentCount:state.commentCount+1};render("Comment posted.");
+      }catch(e){render(e.status===401?"Your session expired — sign in again to comment.":"Could not post your comment — try again.")}
+    };
+    $$("[data-del-comment]").forEach(btn=>btn.onclick=async()=>{
+      btn.disabled=true;
+      try{
+        await apiFetch(base+"/comments/"+encodeURIComponent(btn.dataset.delComment),{method:"DELETE"});
+        comments=comments.filter(cm=>cm.id!==btn.dataset.delComment);
+        state={...state,commentCount:Math.max(0,state.commentCount-1)};render("Comment deleted.");
+      }catch{render("Could not delete that comment — try again.")}
+    });
+    $$("[data-report-comment]").forEach(btn=>btn.onclick=async()=>{
+      btn.disabled=true;
+      try{
+        await apiFetch(base+"/comments/"+encodeURIComponent(btn.dataset.reportComment)+"/report",
+          {method:"POST",body:JSON.stringify({reason:"Reported from Cinema"})});
+        btn.textContent="Reported ✓";
+      }catch{btn.disabled=false;render("Could not report that comment — try again.")}
+    });
+    const more=$("#commentsMore");
+    if(more)more.onclick=async()=>{
+      more.disabled=true;
+      try{
+        const next=await apiFetch(base+"/comments?page="+(pageNo+1)+"&size=20");
+        pageNo=next.page??pageNo+1;
+        const seen=new Set(comments.map(cm=>cm.id));
+        comments=[...comments,...(next.items||[]).map(d=>CinemaApi.mapComment(d,account()?.id))
+          .filter(cm=>cm&&!seen.has(cm.id))];
+        render();
+      }catch{render("Could not load more comments — try again.")}
+    };
+  };
+  render();
 }
 // Seasons/episodes for a catalogue series, from the public episode list
 // (published episodes of a published title only). Playback itself stays

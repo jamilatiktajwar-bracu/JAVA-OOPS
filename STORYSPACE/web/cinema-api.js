@@ -519,6 +519,71 @@
     return base + "/share/videos/" + uuid;
   }
 
+  /**
+   * Engagement (likes/dislikes/comments on READY+PUBLIC creator videos).
+   * Counts are the server's measured numbers only, clamped to sane
+   * non-negative integers; myReaction is LIKE/DISLIKE or null.
+   */
+  function mapEngagementSummary(dto) {
+    if (!dto || typeof dto !== "object") return null;
+    const count = (v) => {
+      const n = Math.floor(Number(v));
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    };
+    const mine = String(dto.myReaction || "").toUpperCase();
+    return {
+      likeCount: count(dto.likeCount),
+      dislikeCount: count(dto.dislikeCount),
+      commentCount: count(dto.commentCount),
+      myReaction: mine === "LIKE" || mine === "DISLIKE" ? mine : null,
+    };
+  }
+
+  /** Tapping the active reaction clears it; tapping the other switches. */
+  function reactionAction(current, tapped) {
+    const tap = String(tapped || "").toUpperCase();
+    if (tap !== "LIKE" && tap !== "DISLIKE") return null;
+    return String(current || "").toUpperCase() === tap
+      ? { method: "DELETE", reaction: null }
+      : { method: "PUT", reaction: tap };
+  }
+
+  /** CommentDto -> cinema comment. Hidden/malformed rows never render. */
+  function mapComment(dto, myAccountId) {
+    if (!dto || !/^[0-9a-f-]{36}$/i.test(String(dto.id || ""))) return null;
+    if (String(dto.status || "VISIBLE").toUpperCase() !== "VISIBLE") return null;
+    const body = String(dto.body || "").trim();
+    if (!body) return null;
+    return {
+      id: String(dto.id),
+      authorName: String(dto.authorName || "").trim() || "StorySpace viewer",
+      body: body.slice(0, 1000),
+      createdAt: String(dto.createdAt || ""),
+      mine: Boolean(myAccountId) && String(dto.authorId || "") === String(myAccountId),
+    };
+  }
+
+  /** Relative comment age ("just now", "5m", "3h", "2d", then a date). */
+  function commentTimeLabel(instant, nowMs) {
+    const then = Date.parse(instant || "");
+    if (!Number.isFinite(then)) return "";
+    const diff = Math.max(0, (Number(nowMs) || Date.now()) - then);
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + "m ago";
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + "h ago";
+    const days = Math.floor(hours / 24);
+    if (days < 30) return days + "d ago";
+    return new Date(then).toISOString().slice(0, 10);
+  }
+
+  /** Server rule mirrored: 1-1000 chars after trimming, else null. */
+  function validateCommentBody(text) {
+    const body = String(text || "").trim();
+    return body && body.length <= 1000 ? body : null;
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -528,5 +593,7 @@
     mapWatchLaterItem, mapContinueWatching,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
+    mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,
+    validateCommentBody,
   });
 });
