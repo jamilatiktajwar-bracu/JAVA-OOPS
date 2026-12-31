@@ -1555,7 +1555,7 @@ async function refreshAdminPaymentReconciliation(){
   status.textContent="Payment reconciliation could not be loaded.";
  }finally{if(button)button.disabled=false;}
 }
-async function openAdmin(){if(!personalized.account||personalized.account.role!=="ADMIN"){showToast("Creator console is restricted to administrator accounts");return}$("adminBackdrop").hidden=false;document.body.style.overflow="hidden";try{const m=await api("/admin/metrics");$("adminStats").innerHTML=Object.entries(m).map(([k,v])=>`<div class="admin-stat"><small>${escapeHTML(k.toUpperCase())}</small><b>${escapeHTML(v)}</b></div>`).join("")}catch(e){$("adminStats").textContent=e.message}await refreshAdminCms();await refreshAdminPaymentReconciliation();window.StoryspaceCreatorDashboard?.refresh()}
+async function openAdmin(){if(!personalized.account||personalized.account.role!=="ADMIN"){showToast("Creator console is restricted to administrator accounts");return}$("adminBackdrop").hidden=false;document.body.style.overflow="hidden";try{const m=await api("/admin/metrics");$("adminStats").innerHTML=Object.entries(m).map(([k,v])=>`<div class="admin-stat"><small>${escapeHTML(k.toUpperCase())}</small><b>${escapeHTML(v)}</b></div>`).join("")}catch(e){$("adminStats").textContent=e.message}await refreshAdminCms();await refreshAdminPaymentReconciliation();window.StoryspaceCreatorDashboard?.refresh();window.StoryspaceAdminObservability?.refresh()}
 function closeAdmin(){$("adminBackdrop").hidden=true;document.body.style.overflow=""}
 let playerLoadId=0,activePlayerTitle=null,lastProgressPersistAt=0,lastProgressSyncAt=0,lastRemoteProgress=0;
 function refreshContinueRow(){

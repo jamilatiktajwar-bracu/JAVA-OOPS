@@ -440,6 +440,17 @@
   <div class="admin-payment-list" id="adminPaymentList"><p class="admin-cms-empty">No reconciliation data loaded.</p></div>
   <p class="admin-payment-safety">Never grant PLUS access from this screen. Confirmed payments are settled only by a signature-verified provider webhook.</p>
 </section>
+<section class="admin-cms-section admin-observability" id="adminObservability" aria-labelledby="adminObservabilityTitle">
+  <header class="admin-cms-heading"><div><span class="section-kicker">OBSERVABILITY</span><h3 id="adminObservabilityTitle">Playback health &amp; request metrics</h3><p>Measured QoE from signed-in playback plus per-route request metrics for this server process. Read-only; nothing here changes entitlements or content.</p></div><div class="admin-obs-controls"><label>QoE window <select id="adminObsDays"><option value="1">24 hours</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label><button class="secondary-button" type="button" id="adminObsRefresh">Refresh</button></div></header>
+  <p class="admin-cms-status" id="adminObsStatus" role="status" aria-live="polite">Observability loads when the administrator console opens.</p>
+  <div id="adminObsVerdict" aria-live="polite"></div>
+  <div class="admin-payment-summary admin-obs-summary" id="adminQoeSummary" aria-live="polite"></div>
+  <h4 class="admin-obs-subtitle">Top playback error codes</h4>
+  <div id="adminQoeErrors"><p class="admin-cms-empty">No QoE data loaded.</p></div>
+  <h4 class="admin-obs-subtitle">Request metrics (this process)</h4>
+  <div class="admin-payment-summary admin-obs-summary" id="adminRequestSummary" aria-live="polite"></div>
+  <div id="adminRequestRoutes"><p class="admin-cms-empty">No request data loaded.</p></div>
+</section>
 <section class="admin-cms-section" id="adminMediaCms" aria-labelledby="adminMediaCmsTitle">
   <header class="admin-cms-heading"><div><span class="section-kicker">MEDIA RIGHTS &amp; INGEST</span><h3 id="adminMediaCmsTitle">Title media assets</h3><p>Register private object-storage keys, rights holder, agreement and territory window. This does not upload or stream media.</p></div></header>
   <form id="adminMediaAssetForm" class="admin-media-form">
@@ -677,6 +688,7 @@
   <script src="creator-console-tools.js" defer></script>
   <script src="community.js" defer></script>
   <script src="creator-dashboard.js" defer></script>
+  <script src="admin-observability.js" defer></script>
   <script src="creator-workbench-tools.js" defer></script>
   <script src="creator-studio.js" defer></script>
   <script src="creator-analytics-tools.js" defer></script>
