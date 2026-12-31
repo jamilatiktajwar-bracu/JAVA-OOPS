@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v341/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v342/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -336,6 +336,36 @@ assert.ok(!cinema.includes("<redacted>"), "no placeholder text in cinema");
 for (const marker of ["/engagement", "/reaction", "/comments", "loadEngagement",
     "mapEngagementSummary", "data-del-comment", "data-report-comment"]) {
   assert.ok(cinema.includes(marker), "cinema engagement missing " + marker);
+}
+
+
+// Recommendations: personalized shelves keep server order/reasons, cold
+// start stays honest, duplicates/empty/malformed shelves drop.
+const recVideo = (id, title) => ({ id, title, category: "MUSIC",
+  durationSeconds: 300, accessTier: "FREE", channelDisplayName: "Chan",
+  channelHandle: "chan", tags: [], createdAt: "2026-12-31T00:00:00Z" });
+const rec = CinemaApi.mapRecommendationShelves({ personalized: true, shelves: [
+  { key: "for-you", title: "For you", items: [
+    { video: recVideo(uuid, "Alpha"), score: 9, reasons: ["Because you watch Music", "  "] },
+    { video: recVideo(uuid, "Alpha dup"), score: 8, reasons: [] },
+    { video: null, score: 1, reasons: [] } ] },
+  { key: "empty", title: "Empty", items: [] },
+  { key: "junk", title: "  ", items: [{ video: recVideo(uuid, "X") }] },
+] });
+assert.equal(rec.personalized, true);
+assert.equal(rec.shelves.length, 1);
+assert.equal(rec.shelves[0].items.length, 1, "duplicate video in a shelf drops");
+assert.equal(rec.shelves[0].items[0].id, "srv:" + uuid);
+assert.equal(rec.shelves[0].items[0].why, "Because you watch Music");
+assert.equal(rec.shelves[0].items[0].s, null, "no invented rating on recommendations");
+assert.deepEqual(CinemaApi.mapRecommendationShelves(null),
+  { personalized: false, shelves: [] });
+assert.equal(CinemaApi.mapRecommendationShelves(
+  { personalized: "yes", shelves: [] }).personalized, false,
+  "cold start is never dressed up as personalized");
+for (const marker of ["/recommendations?limit=12", "mapRecommendationShelves",
+    "recommendationRows", "recommendationShelves=[]"]) {
+  assert.ok(cinema.includes(marker), "cinema recommendations missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

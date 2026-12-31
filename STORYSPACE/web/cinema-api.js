@@ -584,6 +584,44 @@
     return body && body.length <= 1000 ? body : null;
   }
 
+
+  /**
+   * RecommendationsDto (GET /api/recommendations) -> home shelves. Each
+   * item maps through mapPublicVideo (no invented ratings) and carries
+   * the server's explanation reasons, trimmed and capped, as `why` so
+   * the UI can say why a title was picked. Empty/malformed shelves and
+   * duplicate videos inside one shelf are dropped; shelf order and the
+   * honest `personalized` flag (false = cold-start trending/new) are
+   * preserved exactly as the server sent them.
+   */
+  function mapRecommendationShelves(dto) {
+    const shelves = [];
+    for (const shelf of Array.isArray(dto?.shelves) ? dto.shelves : []) {
+      const title = String(shelf?.title || "").trim().slice(0, 60);
+      if (!title) continue;
+      const seen = new Set();
+      const items = [];
+      for (const item of Array.isArray(shelf.items) ? shelf.items : []) {
+        const card = mapPublicVideo(item?.video);
+        if (!card || seen.has(card.id)) continue;
+        seen.add(card.id);
+        const reasons = (Array.isArray(item.reasons) ? item.reasons : [])
+          .map((r) => String(r || "").trim().slice(0, 80)).filter(Boolean)
+          .slice(0, 3);
+        items.push({ ...card, why: reasons[0] || "", reasons });
+        if (items.length >= 20) break;
+      }
+      if (items.length) {
+        shelves.push({
+          key: String(shelf.key || title).trim().slice(0, 40),
+          title, items,
+        });
+      }
+      if (shelves.length >= 4) break;
+    }
+    return { personalized: dto?.personalized === true, shelves };
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -594,6 +632,6 @@
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
     mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,
-    validateCommentBody,
+    validateCommentBody, mapRecommendationShelves,
   });
 });

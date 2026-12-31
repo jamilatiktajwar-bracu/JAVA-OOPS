@@ -79,6 +79,7 @@ section.row h2 small{color:var(--red);font-size:12px;font-weight:700;margin-left
 .card .cap{padding:7px 2px 0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .sub{font-size:12px;color:var(--muted);display:flex;gap:7px;padding-top:2px}
 .card .sub .s{color:#46d369;font-weight:700}
+.card .why{font-size:11px;color:var(--muted);padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top10 .card{flex-basis:158px;display:flex;align-items:flex-end}
 .rank{font-size:118px;font-weight:900;line-height:.72;color:#0a0a0c;-webkit-text-stroke:3px #595959;letter-spacing:-8px;margin-right:-12px;z-index:0}
 .top10 .poster{flex:1;z-index:1}
@@ -270,6 +271,9 @@ let myList=store.get("ss_list",[]).map(String),history=store.get("ss_hist",{});
 // Account-synced unfinished episodes (GET /api/episodes/continue-watching);
 // empty until sign-in sync fills it, cleared again on sign-out.
 let episodeShelf=[];
+// Personalized home shelves (GET /api/recommendations); signed-in only,
+// cleared on sign-out so one account's picks never show for another.
+let recommendationShelves=[];
 const byId=id=>CAT.find(c=>String(c.id)===String(id));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function card(c,rank){
@@ -281,6 +285,7 @@ function card(c,rank){
     <div class="pt">${esc(c.t.split("·")[0].trim())}</div></div>
   <div class="cap">${esc(c.t)}</div>
   <div class="sub">${c.s==null?'<span class="s">NEW</span>':`<span class="s">★ ${c.s.toFixed(1)}</span>`}<span>${c.y||""}</span><span>${c.g}</span></div>
+  ${c.why?`<div class="why">${esc(c.why)}</div>`:""}
   ${prog?`<div class="progress"><i style="width:${prog}%"></i></div>`:""}</button>`;
 }
 function row(title,items,cls=""){
@@ -306,11 +311,17 @@ function episodeShelfRow(){
   if(!episodeShelf.length)return"";
   return `<section class="row"><h2>Continue Watching · Episodes<small>SYNCED</small></h2><div class="rail">${episodeShelf.map(episodeCard).join("")}</div></section>`;
 }
+function recommendationRows(){
+  return recommendationShelves.map(shelf=>
+    `<section class="row"><h2>${esc(shelf.title)}<small>${shelf.personalized?"FOR YOU":"DISCOVER"}</small></h2><div class="rail">${shelf.items.map(c=>card(c)).join("")}</div></section>`
+  ).join("");
+}
 function renderHome(){
   const cont=Object.keys(history).map(byId).filter(Boolean);
   $("#rows").innerHTML=
     episodeShelfRow()+
     (cont.length?row("Continue Watching",cont):"")+
+    recommendationRows()+
     row("StorySpace Originals & Series",CAT.filter(c=>c.catalog))+
     row("New on StorySpace · Creator Uploads",CAT.filter(c=>c.server))+
     row("Trending Now",[...CAT].sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,12))+
@@ -900,7 +911,7 @@ addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{pa
 function account(){try{return JSON.parse(localStorage.getItem("storyspace.account"))}catch{return null}}
 function clearSession(){
   try{localStorage.removeItem("storyspace.token");localStorage.removeItem("storyspace.account");localStorage.removeItem("storyspace.refreshToken")}catch{}
-  episodeShelf=[];
+  episodeShelf=[];recommendationShelves=[];
   renderAccountBtn();
 }
 function renderAccountBtn(){
@@ -1111,6 +1122,16 @@ async function syncFromServer(){
         }
         store.set("ss_hist",history);
       }catch{/* keep previous shelf */}
+      // Recommendation shelves are best-effort too: failure keeps the
+      // previous shelves and never breaks My List/history sync.
+      try{
+        const mapped=CinemaApi.mapRecommendationShelves(
+          await apiFetch("/recommendations?limit=12"));
+        recommendationShelves=mapped.shelves.map(shelf=>
+          ({...shelf,personalized:mapped.personalized}));
+        for(const shelf of recommendationShelves)
+          CAT=CinemaApi.mergeCatalogue(CAT,shelf.items);
+      }catch{/* keep previous shelves */}
       setSyncNote("Synced with your StorySpace account.");
     }catch(e){
       if(e.status===401){clearSession();setSyncNote("Your session expired. Sign in to sync My List and history.")}
