@@ -5,7 +5,7 @@ An independent original streaming/discovery product concept. The working brand i
 ## Launch locally
 ```bash
 cd STORYSPACE/backend
-mvn spring-boot:run
+sh ./mvnw spring-boot:run
 ```
 Then open `STORYSPACE/web/index.html` in your browser. Backend health: `http://localhost:8080/api/health`.
 
@@ -24,13 +24,19 @@ Then open `STORYSPACE/web/index.html` in your browser. Backend health: `http://l
 - Offline shell caching is versioned and bounded, leaves unrelated origin caches untouched, and never caches API responses.
 
 ## Backend
-Java 17 / Spring Boot / H2. Auth, catalog, search, personalized feed, library/progress/rating, demo memberships, role-restricted admin catalog and metrics, and preview/access-control placeholders. See `backend/README.md`.
+Java 17 / Spring Boot, H2 locally and PostgreSQL in production. Accounts with rotating refresh tokens and email verification/password reset, catalogue + episodes, creator channels, video upload with an FFmpeg HLS transcoding pipeline, entitlement-checked signed playback, discovery/recommendations, engagement and creator analytics, sandbox payments, and admin observability. External providers (object storage/CDN, live payments, email, hosting) stay fail-closed until the owner's accounts are connected. See `backend/README.md`.
+
+## Docs
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system shape, packages, fail-closed provider rule
+- [docs/API.md](docs/API.md) — every route, generated from the controllers and checked by `web/docs-truth-smoke.js`
+- [docs/STATUS.md](docs/STATUS.md) — honest status: what works, what is switched off, what needs owner accounts
+- [docs/RUNBOOKS.md](docs/RUNBOOKS.md) — run/test, backup/restore, takedown, incident basics
 
 ## Admin bootstrap
 Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before starting. Use a non-default 32+ character `TOKEN_SECRET` for any deployed environment. Restrict allowed CORS origins.
 
 ## Legal/release status
-No trademark clearance or patentability/freedom-to-operate determination has been made. Sample titles are fictional, imagery is remote, and the preview clip is a CC0 sample. A licensed catalog, streaming pipeline, payment integration, production security/privacy, and legal documents remain future work. Read [LEGAL-AND-RELEASE.md](LEGAL-AND-RELEASE.md).
+No trademark clearance or patentability/freedom-to-operate determination has been made. Sample titles are fictional and demo streams are legal test streams / public-domain or open-license titles only. The streaming pipeline exists (upload → transcode → signed HLS playback) and payments run in sandbox mode; a licensed catalog, live payment/storage/email providers, hosting, and legal documents still need the owner's accounts and review — see [docs/STATUS.md](docs/STATUS.md) and [LEGAL-AND-RELEASE.md](LEGAL-AND-RELEASE.md).
 
 
 ## Multi-platform starter (November 2026)
