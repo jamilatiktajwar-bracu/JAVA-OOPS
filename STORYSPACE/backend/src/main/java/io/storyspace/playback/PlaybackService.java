@@ -7,6 +7,7 @@ import io.storyspace.playback.PlaybackDtos.ContinueWatchingDto;
 import io.storyspace.playback.PlaybackDtos.PlaybackSessionDto;
 import io.storyspace.playback.PlaybackDtos.ProgressDto;
 import io.storyspace.playback.PlaybackDtos.RenditionOption;
+import io.storyspace.playback.PlaybackDtos.WatchHistoryDto;
 import io.storyspace.service.SubscriptionService;
 import io.storyspace.storage.ObjectStorage;
 import io.storyspace.video.AccessTier;
@@ -187,6 +188,36 @@ public class PlaybackService {
 
     /** Continue-watching shelf: unfinished, started, still-playable videos. */
     @Transactional(readOnly = true)
+    /**
+     * The viewer's own watch history, newest first, finished videos
+     * included. Only videos still playable (or the viewer's own) are
+     * listed, so a title taken private by its creator stops showing its
+     * title here; removing an entry never touches anyone else's history.
+     */
+    public List<WatchHistoryDto> watchHistory(Account viewer, int limit) {
+        int capped = Math.max(1, Math.min(100, limit));
+        return progress.findByAccount_IdOrderByUpdatedAtDesc(viewer.getId())
+                .stream()
+                .filter(p -> p.getPositionSeconds() > 0)
+                .filter(p -> p.getVideoAsset().isPlayable()
+                        || p.getVideoAsset().getOwner().getId().equals(viewer.getId()))
+                .limit(capped)
+                .map(WatchHistoryDto::from)
+                .toList();
+    }
+
+    /** Idempotent: removing an absent entry is still a success. */
+    @Transactional
+    public void removeHistoryEntry(Account viewer, UUID videoId) {
+        progress.deleteByAccount_IdAndVideoAsset_Id(viewer.getId(), videoId);
+    }
+
+    /** Clears only the viewer's own history rows. */
+    @Transactional
+    public void clearHistory(Account viewer) {
+        progress.deleteByAccount_Id(viewer.getId());
+    }
+
     public List<ContinueWatchingDto> continueWatching(Account viewer) {
         return progress.findByAccount_IdAndCompletedFalseOrderByUpdatedAtDesc(viewer.getId())
                 .stream()

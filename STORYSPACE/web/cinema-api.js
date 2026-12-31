@@ -333,6 +333,39 @@
   }
 
   /**
+   * WatchHistoryDto (GET /api/playback/history) -> {card, progress,
+   * completed, watchedAt}. Finished videos stay in history marked
+   * completed; they must never re-enter the local continue-watching
+   * store, so callers keep them in a separate synced list.
+   */
+  function mapWatchHistory(item) {
+    const base = mapContinueWatching(item);
+    if (!base) return null;
+    const watchedAt = Date.parse(item.updatedAt || "");
+    return {
+      card: base.card,
+      progress: base.progress,
+      completed: item.completed === true,
+      watchedAt: Number.isFinite(watchedAt) ? watchedAt : 0,
+    };
+  }
+
+  /** History list: newest first, duplicates/malformed dropped, capped. */
+  function mapWatchHistoryList(items) {
+    if (!Array.isArray(items)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of items) {
+      const entry = mapWatchHistory(item);
+      if (!entry || seen.has(entry.card.id)) continue;
+      seen.add(entry.card.id);
+      out.push(entry);
+      if (out.length >= 50) break;
+    }
+    return out.sort((a, b) => b.watchedAt - a.watchedAt);
+  }
+
+  /**
    * Merge server cards into the catalogue: fresher server metadata replaces
    * a stub with the same id in place, new titles append, demo titles and
    * their order are never dropped.
@@ -749,7 +782,7 @@
     hueFor, mapPublicVideo, mapCatalogTitle, groupEpisodes, seasonsLabel,
     episodeLabel, nextEpisode, episodeResume,
     mapEpisodeContinueWatching, mapEpisodeShelf,
-    mapWatchLaterItem, mapContinueWatching,
+    mapWatchLaterItem, mapContinueWatching, mapWatchHistory, mapWatchHistoryList,
     mergeCatalogue, mergeIdLists, resolveStreamUrl, qualityOptions,
     playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
     mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,

@@ -187,6 +187,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 @media(min-width:760px){.epcard{flex-basis:262px}}
 @media(min-width:760px){.card{flex-basis:168px}.grid{grid-template-columns:repeat(6,1fr)}.genres{grid-template-columns:repeat(4,1fr)}.bottomnav{display:none}body{padding-bottom:0}.top10 .card{flex-basis:210px}.rank{font-size:160px}}
 @media(max-width:759px){nav.main{display:none}.hero{min-height:82svh}.dots{display:none}}
+.hw{display:flex;flex-direction:column;gap:6px}.hm{display:flex;justify-content:space-between;align-items:center;color:#a3a3a3;font-size:12px}.hr{background:none;border:1px solid #333;color:#d4d4d4;border-radius:999px;padding:6px 12px;cursor:pointer}
 </style></head><body>
 <a class="skip" href="#view-home">Skip to content</a>
 <header id="hdr">
@@ -227,7 +228,8 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 <div id="view-mylist" class="view"><div class="page">
   <h1>My List</h1><p class="lede" id="listLede">Saved on this device.</p>
   <div class="grid" id="listGrid"></div><div class="empty" id="listEmpty">Nothing saved yet. Open a title and tap + My List.</div>
-  <h1 style="margin-top:34px">Watch History</h1><p class="lede">Pick up where you left off.</p>
+  <h1 style="margin-top:34px">Watch History</h1><p class="lede" id="histLede">Pick up where you left off.</p>
+  <p><button class="btn info" id="histClear" hidden>Clear</button></p>
   <div class="grid" id="histGrid"></div><div class="empty" id="histEmpty">Nothing watched yet.</div>
 </div></div>
 
@@ -283,6 +285,7 @@ let episodeShelf=[];
 // Personalized home shelves (GET /api/recommendations); signed-in only,
 // cleared on sign-out so one account's picks never show for another.
 let recommendationShelves=[];
+let srvHist=[];
 const byId=id=>CAT.find(c=>String(c.id)===String(id));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function card(c,rank){
@@ -381,11 +384,21 @@ function renderCatalogue(){
   $("#catGrid").innerHTML=items.map(c=>card(c)).join("")||'<div class="empty">No titles match.</div>';
   bindCards();
 }
+function histCard(e){const c=byId(e.card.id)||e.card;
+  return `<div class="hw">${card(c)}<div class="hm"><span>${e.completed?"Watched":e.progress.p+"% watched"}</span><button type="button" class="hr" data-hr="${esc(e.card.serverId)}" aria-label="Remove ${esc(c.t)} from history">Remove</button></div></div>`}
+async function histDel(path,apply){
+  const before=srvHist;apply();renderList();
+  try{await apiFetch(path,{method:"DELETE"})}
+  catch{srvHist=before;renderList();setSyncNote("History change failed.")}}
 function renderList(){
   const l=myList.map(byId).filter(Boolean);
   $("#listGrid").innerHTML=l.map(c=>card(c)).join("");$("#listEmpty").style.display=l.length?"none":"block";
-  const h=Object.keys(history).map(byId).filter(Boolean);
-  $("#histGrid").innerHTML=h.map(c=>card(c)).join("");$("#histEmpty").style.display=h.length?"none":"block";
+  const syncedIds=new Set(srvHist.map(e=>e.card.id));
+  const h=Object.keys(history).filter(id=>!syncedIds.has(id)).map(byId).filter(Boolean);
+  $("#histGrid").innerHTML=h.map(c=>card(c)).join("")+srvHist.map(histCard).join("");
+  $("#histEmpty").style.display=(h.length||srvHist.length)?"none":"block";
+  $("#histLede").textContent=srvHist.length?"Synced with your account.":"Resume anytime.";
+  $("#histClear").hidden=!srvHist.length;
   bindCards();
 }
 function nav(v){
@@ -1056,11 +1069,13 @@ function bindCards(){
   });
   $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(el.dataset.open)});
   $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(el.dataset.play)});
+  $$("[data-hr]").forEach(el=>el.onclick=()=>histDel("/playback/history/"+encodeURIComponent(el.dataset.hr),()=>{srvHist=srvHist.filter(e=>e.card.serverId!==el.dataset.hr);delete history["srv:"+el.dataset.hr];store.set("ss_hist",history)}));
   $$("[data-genre]").forEach(el=>el.onclick=()=>{catType="movie";catGenre=el.dataset.genre;nav("movies");catGenre=el.dataset.genre;renderCatalogue()});
 }
 $$("[data-nav]").forEach(b=>b.onclick=()=>nav(b.dataset.nav));
 $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
+$("#histClear").onclick=()=>histDel("/playback/history",()=>{for(const e of srvHist)delete history[e.card.id];store.set("ss_hist",history);srvHist=[]});
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
 $("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorChain=new Set();$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
@@ -1086,7 +1101,7 @@ addEventListener("scroll",()=>$("#hdr").classList.toggle("solid",scrollY>40),{pa
 function account(){try{return JSON.parse(localStorage.getItem("storyspace.account"))}catch{return null}}
 function clearSession(){
   try{localStorage.removeItem("storyspace.token");localStorage.removeItem("storyspace.account");localStorage.removeItem("storyspace.refreshToken")}catch{}
-  episodeShelf=[];recommendationShelves=[];
+  episodeShelf=[];recommendationShelves=[];srvHist=[];
   renderAccountBtn();
 }
 function renderAccountBtn(){
@@ -1297,6 +1312,16 @@ async function syncFromServer(){
         }
         store.set("ss_hist",history);
       }catch{/* keep previous shelf */}
+      try{
+        srvHist=CinemaApi.mapWatchHistoryList(
+          await apiFetch("/playback/history?limit=50"));
+        for(const entry of srvHist){
+          CAT=CinemaApi.mergeCatalogue(CAT,[entry.card]);
+          if(!entry.completed&&entry.progress.t>5)
+            history[entry.card.id]=entry.progress;
+        }
+        store.set("ss_hist",history);
+      }catch{/* keep previous synced history */}
       // Recommendation shelves are best-effort too: failure keeps the
       // previous shelves and never breaks My List/history sync.
       try{

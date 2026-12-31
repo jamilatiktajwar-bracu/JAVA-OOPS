@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v346/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v347/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -107,6 +107,24 @@ assert.deepEqual(CinemaApi.mergeIdLists([101, "srv:" + uuid], ["srv:" + uuid, "s
 const cw = CinemaApi.mapContinueWatching({ videoId: uuid, title: "Creator Film", durationSeconds: 1000, positionSeconds: 250, percentWatched: 25 });
 assert.deepEqual(cw.progress, { t: 250, p: 25 });
 assert.equal(cw.card.id, "srv:" + uuid);
+
+// Watch history: finished videos stay listed as completed, list is
+// newest-first with duplicates/malformed dropped.
+const hist = CinemaApi.mapWatchHistoryList([
+  { videoId: uuid, title: "Finished Film", durationSeconds: 600, positionSeconds: 595, percentWatched: 99, completed: true, updatedAt: "2026-12-31T10:00:00Z" },
+  { videoId: "22222222-2222-4222-8222-222222222222", title: "Partial Film", durationSeconds: 600, positionSeconds: 120, percentWatched: 20, completed: false, updatedAt: "2026-12-31T12:00:00Z" },
+  { videoId: uuid, title: "Finished Film", durationSeconds: 600, positionSeconds: 595, percentWatched: 99, completed: true, updatedAt: "2026-12-31T10:00:00Z" },
+  { videoId: "", title: "" },
+  null,
+]);
+assert.equal(hist.length, 2, "history duplicates/malformed must drop");
+assert.equal(hist[0].card.t, "Partial Film", "history must be newest first");
+assert.equal(hist[0].completed, false);
+assert.equal(hist[1].completed, true, "finished videos stay in history");
+assert.deepEqual(CinemaApi.mapWatchHistoryList("nope"), []);
+for (const marker of ["/playback/history?limit=50", 'method:"DELETE"', "data-hr", 'id="histClear"', "srvHist=[]"]) {
+  assert.ok(cinema.includes(marker), "cinema watch history needs " + marker);
+}
 
 assert.equal(
   CinemaApi.resolveStreamUrl("http://localhost:8080/api", "/api/playback/" + uuid + "/master.m3u8?token=x"),

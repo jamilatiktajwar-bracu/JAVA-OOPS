@@ -40,6 +40,24 @@ public final class PlaybackDtos {
         }
     }
 
+    /**
+     * One watch-history entry: like continue-watching but finished videos
+     * stay listed (marked {@code completed}) until the viewer removes them.
+     */
+    public record WatchHistoryDto(UUID videoId, String title, Double durationSeconds,
+                                  double positionSeconds, double percentWatched,
+                                  boolean completed, Instant updatedAt) {
+        static WatchHistoryDto from(PlaybackProgress p) {
+            double duration = p.getDurationSeconds() == null ? 0 : p.getDurationSeconds();
+            double percent = duration > 0
+                    ? Math.min(100.0, p.getPositionSeconds() * 100.0 / duration) : 0;
+            return new WatchHistoryDto(p.getVideoAsset().getId(),
+                    p.getVideoAsset().getTitle(), p.getDurationSeconds(),
+                    p.getPositionSeconds(), percent, p.isCompleted(),
+                    p.getUpdatedAt());
+        }
+    }
+
     public record ContinueWatchingDto(UUID videoId, String title, Double durationSeconds,
                                       double positionSeconds, double percentWatched,
                                       Instant updatedAt) {

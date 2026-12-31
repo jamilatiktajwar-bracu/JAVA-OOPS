@@ -4,6 +4,7 @@ import io.storyspace.playback.PlaybackDtos.ContinueWatchingDto;
 import io.storyspace.playback.PlaybackDtos.PlaybackSessionDto;
 import io.storyspace.playback.PlaybackDtos.ProgressDto;
 import io.storyspace.playback.PlaybackDtos.ProgressRequest;
+import io.storyspace.playback.PlaybackDtos.WatchHistoryDto;
 import io.storyspace.playback.PlaybackService;
 import io.storyspace.service.CurrentAccount;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -93,6 +95,25 @@ public class PlaybackController {
     @GetMapping("/{videoId}/progress")
     public ProgressDto progress(@PathVariable UUID videoId) {
         return playback.getProgress(current.require(), videoId);
+    }
+
+    /** Own watch history incl. finished videos, newest first (limit 1-100). */
+    @GetMapping("/history")
+    public List<WatchHistoryDto> history(
+            @RequestParam(defaultValue = "50") int limit) {
+        return playback.watchHistory(current.require(), limit);
+    }
+
+    @DeleteMapping("/history/{videoId}")
+    public ResponseEntity<Void> removeHistoryEntry(@PathVariable UUID videoId) {
+        playback.removeHistoryEntry(current.require(), videoId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/history")
+    public ResponseEntity<Void> clearHistory() {
+        playback.clearHistory(current.require());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/continue-watching")

@@ -33,6 +33,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -312,5 +313,77 @@ class PlaybackIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accessTier\":\"PLUS\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void watchHistoryIncludesFinishedAndSupportsRemoveAndClear() throws Exception {
+        User owner = register("histowner");
+        User viewer = register("histviewer");
+        User stranger = register("histstranger");
+        VideoAsset finished = readyVideo(owner.account(), AccessTier.FREE, null, null);
+        VideoAsset partial = readyVideo(owner.account(), AccessTier.FREE, null, null);
+
+        mvc.perform(put("/api/playback/" + finished.getId() + "/progress")
+                        .header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"positionSeconds\":595}"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/playback/" + partial.getId() + "/progress")
+                        .header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"positionSeconds\":120}"))
+                .andExpect(status().isOk());
+
+        // Newest first, finished videos stay listed and marked completed.
+        mvc.perform(get("/api/playback/history")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].videoId").value(partial.getId().toString()))
+                .andExpect(jsonPath("$[0].completed").value(false))
+                .andExpect(jsonPath("$[1].videoId").value(finished.getId().toString()))
+                .andExpect(jsonPath("$[1].completed").value(true));
+        mvc.perform(get("/api/playback/history?limit=1")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        // History is private: a stranger sees none of it, anonymous is 403.
+        mvc.perform(get("/api/playback/history")
+                        .header("Authorization", stranger.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/playback/history"))
+                .andExpect(status().isForbidden());
+
+        // A stranger removing the entry cannot touch the viewer's history;
+        // the viewer's own remove is idempotent.
+        mvc.perform(delete("/api/playback/history/" + partial.getId())
+                        .header("Authorization", stranger.bearer()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/playback/history/" + partial.getId())
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/playback/history/" + partial.getId())
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/playback/history")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].videoId").value(finished.getId().toString()));
+
+        // Clear wipes only the viewer's rows; resume resets with the row.
+        mvc.perform(delete("/api/playback/history")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/playback/history")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/playback/" + finished.getId() + "/progress")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.positionSeconds").value(0.0));
     }
 }
