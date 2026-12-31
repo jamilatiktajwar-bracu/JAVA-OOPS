@@ -29,7 +29,7 @@ file in the same commit (enforced for routes by `web/docs-truth-smoke.js`).
 
 | Capability | Switch | Needs |
 |---|---|---|
-| Object storage + CDN | `STORAGE_PROVIDER` | S3/R2 bucket + CDN (roadmap #18) |
+| Object storage + CDN | `STORAGE_PROVIDER=s3` + `STORAGE_S3_*` | Owner's S3/R2 bucket + credentials; provider is implemented and tested, CDN in front of it comes with hosting (roadmap #18) |
 | Live payments | `PAYMENT_PROVIDER` | SSLCommerz/Stripe account |
 | Email sending | `MAIL_PROVIDER` | Email provider account (verify/reset links return 503 until then) |
 | Hosting | Render blueprint in repo | Owner approval + `TOKEN_SECRET`, `STREAM_TOKEN_SECRET`, `PUBLIC_BASE_URL`, database |

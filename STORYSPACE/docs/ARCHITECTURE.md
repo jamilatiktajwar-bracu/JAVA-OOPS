@@ -8,7 +8,7 @@ Flyway migrations (V1–V27 at the time of writing) own the schema.
 Creator upload ─► POST /api/videos/{id}/upload (magic-byte verified, SHA-256)
                        │ original file
                        ▼
-                 ObjectStorage ── local disk today; S3/R2 provider is roadmap #18
+                 ObjectStorage ── local disk, or S3/R2/MinIO (SigV4, JDK-only) when configured
                        │
                        ▼
                  Transcode queue (DB-backed, leased claims, backoff retry)
@@ -47,10 +47,13 @@ Viewer ─► Catalog / Discover / Recommendations ─► POST /api/playback/{id
 Every external integration sits behind a provider interface that is **disabled by
 default** and refuses to fake success: unknown provider names fail startup, and a
 disabled provider answers an honest `503`. Today that covers object storage
-(`STORAGE_PROVIDER=none`; `local` for dev), transcoding (`TRANSCODE_ENABLED=false`),
+(`STORAGE_PROVIDER=none`; `local` for dev; `s3` for an S3-compatible bucket —
+AWS S3, Cloudflare R2 or MinIO via JDK-only SigV4, presigned GET URLs ready
+for a CDN origin, incomplete `STORAGE_S3_*` config fails startup),
+transcoding (`TRANSCODE_ENABLED=false`),
 payments (`PAYMENT_PROVIDER=none`; `sandbox` for signed test checkout only), mail
 (`MAIL_PROVIDER=none`), and stream signing (`STREAM_TOKEN_SECRET` unset → no
-playback sessions). Real S3/R2 + CDN, a live payment provider, an email provider
+playback sessions). A real bucket + CDN, a live payment provider, an email provider
 and hosting each need the owner's own account before they can be switched on;
 see [STATUS.md](STATUS.md) for exactly what is and is not live.
 
