@@ -98,6 +98,8 @@
       desc: String(dto.description || "").trim() ||
         "Uploaded by a StorySpace creator.",
       cast: channelLabel(dto),
+      channelHandle: String(dto.channelHandle || "").trim().toLowerCase(),
+      channelName: String(dto.channelDisplayName || "").trim(),
       tags: Array.isArray(dto.tags) ? dto.tags.map(String) : [],
     };
   }
@@ -297,6 +299,8 @@
       desc: String(item.description || "").trim() ||
         "Saved from your StorySpace account.",
       cast: channelLabel(item),
+      channelHandle: String(item.channelHandle || "").trim().toLowerCase(),
+      channelName: String(item.channelDisplayName || "").trim(),
       tags: [],
     };
   }
@@ -645,6 +649,77 @@
     return items;
   }
 
+  /**
+   * PublicChannelDto (GET /api/channels/{handle}) -> channel page header.
+   * The handle must look like a server-normalized handle or the page is
+   * refused; subscriber count is the server's measured number, clamped;
+   * subscribed/ownChannel are true only when the server said so for the
+   * presented token (anonymous readers get both false).
+   */
+  function mapChannelPage(dto) {
+    const handle = String(dto?.handle || "").trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(handle)) return null;
+    const count = Math.floor(Number(dto.subscriberCount));
+    return {
+      handle,
+      displayName: String(dto.displayName || "").trim().slice(0, 80) ||
+        "@" + handle,
+      bio: String(dto.bio || "").trim().slice(0, 1000),
+      subscriberCount: Number.isFinite(count) && count > 0 ? count : 0,
+      subscribed: dto.subscribed === true,
+      ownChannel: dto.ownChannel === true,
+      joinedYear: yearOf(dto.createdAt),
+    };
+  }
+
+  /** "1 subscriber" / "2 subscribers" — measured count, never rounded up. */
+  function subscriberLabel(count) {
+    const n = Math.floor(Number(count));
+    const safe = Number.isFinite(n) && n > 0 ? n : 0;
+    return safe + (safe === 1 ? " subscriber" : " subscribers");
+  }
+
+  /**
+   * ChannelVideoDto list (GET /api/channels/{handle}/videos, READY +
+   * PUBLIC only server-side) -> cinema cards carrying the channel so the
+   * detail sheet can link back. Server order (newest first) is kept,
+   * duplicates/malformed rows drop, no invented ratings.
+   */
+  function mapChannelVideos(list, channel) {
+    const handle = String(channel?.handle || "").trim().toLowerCase();
+    const name = String(channel?.displayName || "").trim();
+    const seen = new Set();
+    const items = [];
+    for (const dto of Array.isArray(list) ? list : []) {
+      if (!dto || !dto.id || !String(dto.title || "").trim()) continue;
+      const id = SERVER_PREFIX + dto.id;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      items.push({
+        id,
+        serverId: String(dto.id),
+        server: true,
+        t: String(dto.title).trim(),
+        type: "movie",
+        y: yearOf(dto.createdAt),
+        g: "Creator Upload",
+        s: null,
+        d: formatDuration(dto.durationSeconds),
+        q: String(dto.accessTier || "").toUpperCase() === "PLUS" ? "PLUS" : "FREE",
+        img: "",
+        src: "",
+        desc: String(dto.description || "").trim() ||
+          "Uploaded by a StorySpace creator.",
+        cast: channelLabel({ channelDisplayName: name, channelHandle: handle }),
+        channelHandle: handle,
+        channelName: name,
+        tags: [],
+      });
+      if (items.length >= 60) break;
+    }
+    return items;
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -656,5 +731,6 @@
     playlistUrlFor, denialMessage, grantDenialMessage, qoePayload, shareUrl,
     mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,
     validateCommentBody, mapRecommendationShelves, mapRelatedVideos,
+    mapChannelPage, subscriberLabel, mapChannelVideos,
   });
 });

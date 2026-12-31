@@ -152,6 +152,14 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .cform button:disabled{opacity:.55}
 .cnote{color:var(--muted);font-size:14px;line-height:1.55;padding:10px 0}
 .cmore{min-height:44px;padding:9px 18px;border:1px solid #444;border-radius:999px;font-weight:700;font-size:13.5px;margin-top:8px}
+.chan-link{min-height:44px;padding:8px 16px;border:1px solid #444;border-radius:999px;font-weight:700;font-size:13.5px;color:#e5e5e5;background:#1c1c1e;margin:4px 0 2px}
+.chan-head{display:flex;gap:16px;align-items:center;padding:26px 5vw 4px}
+.chan-ava{flex:0 0 72px;width:72px;height:72px;border-radius:50%;background:linear-gradient(160deg,#7a1010,#2a1245);display:grid;place-items:center;font-weight:900;font-size:30px}
+.chan-head h2{font-size:26px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.chan-head .handle{color:var(--muted);font-size:14px;margin-top:3px;overflow-wrap:anywhere}
+.subbtn{min-height:44px;padding:10px 24px;border-radius:999px;background:#fff;color:#000;font-weight:800;font-size:14.5px;margin-top:14px}
+.subbtn[aria-pressed="true"]{background:#2c2c30;color:#e5e5e5}
+.subbtn:disabled{opacity:.6}
 .player{position:fixed;inset:0;z-index:90;background:#000;display:none;flex-direction:column}
 .player.on{display:flex}
 .player video{flex:1;width:100%;min-height:0;background:#000}
@@ -417,6 +425,7 @@ function openSheet(id){
        :`<button class="btn bigplay" data-play="${c.id}">▶ Play</button>`}
      <p>${esc(c.desc)}</p>
      <div class="rowline">Cast: <b>${esc(c.cast)}</b></div>
+     ${c.server&&c.channelHandle?`<button type="button" class="chan-link" id="channelBtn">View channel · @${esc(c.channelHandle)}</button>`:""}
      <div class="rowline">Genre: <b>${esc((c.tags&&c.tags.length?c.tags:[c.g]).join(", "))}</b> · Type: <b>${c.type==="tv"?"TV Show":"Movie"}</b></div>
      ${c.catalog&&c.series?'<div id="episodes"><div class="ep-head"><h2>Episodes</h2></div><div class="ep-note">Loading episodes…</div></div>':""}
      <div class="actions">
@@ -456,6 +465,93 @@ function openSheet(id){
     loadEpisodes(c);
   }
   if(c.server){loadEngagement(c);loadRelated(c)}
+  const chanBtn=$("#channelBtn");
+  if(chanBtn)chanBtn.onclick=()=>openChannel(c.channelHandle,c.id);
+}
+// Creator channel page inside the sheet: public header + READY/PUBLIC
+// videos from the channel API, subscribe state from the server for the
+// presented token (own channel / subscribed / neither), idempotent
+// subscribe toggle. Counts are the server's measured numbers only.
+let sheetChannelSeq=0;
+async function openChannel(handle,backId){
+  const seq=++sheetChannelSeq;
+  const box=$("#sheetBox");
+  $("#sheet").setAttribute("aria-label","Channel @"+handle);
+  $("#sheet").classList.add("on");document.body.style.overflow="hidden";
+  box.innerHTML=`<div class="sheet-body" style="padding-top:26px">
+    <button class="close" id="sheetClose" aria-label="Close channel">✕</button>
+    ${backId?'<button type="button" class="chan-link" id="channelBack">← Back to title</button>':""}
+    <div class="cnote">Loading channel…</div></div>`;
+  $("#sheetClose").onclick=closeSheet;
+  const back=$("#channelBack");if(back)back.onclick=()=>openSheet(backId);
+  $("#sheetClose")?.focus();
+  if(!apiRoot()){
+    if(seq===sheetChannelSeq)box.querySelector(".cnote").textContent=
+      "Connect the StorySpace API to view creator channels.";
+    return;
+  }
+  let page,videos;
+  try{
+    [page,videos]=await Promise.all([
+      apiFetch("/channels/"+encodeURIComponent(handle)),
+      apiFetch("/channels/"+encodeURIComponent(handle)+"/videos"),
+    ]);
+  }catch(e){
+    if(seq!==sheetChannelSeq)return;
+    box.querySelector(".cnote").textContent=e.status===404
+      ?"This channel could not be found."
+      :"This channel could not be loaded right now — check your connection and try again.";
+    return;
+  }
+  if(seq!==sheetChannelSeq)return;
+  const channel=CinemaApi.mapChannelPage(page);
+  if(!channel){box.querySelector(".cnote").textContent="This channel could not be found.";return}
+  const items=CinemaApi.mapChannelVideos(videos,channel);
+  if(items.length)CAT=CinemaApi.mergeCatalogue(CAT,items);
+  let state={...channel};
+  const render=note=>{
+    if(seq!==sheetChannelSeq)return;
+    const signed=Boolean(authToken());
+    box.innerHTML=`
+     <button class="close" id="sheetClose" aria-label="Close channel">✕</button>
+     <div class="chan-head">
+       <div class="chan-ava" aria-hidden="true">${esc(state.displayName.slice(0,1).toUpperCase())}</div>
+       <div><h2>${esc(state.displayName)}</h2>
+       <div class="handle">@${esc(state.handle)} · <span id="subCount">${esc(CinemaApi.subscriberLabel(state.subscriberCount))}</span>${state.joinedYear?" · Joined "+state.joinedYear:""}</div></div>
+     </div>
+     <div class="sheet-body">
+       ${backId?'<button type="button" class="chan-link" id="channelBack">← Back to title</button>':""}
+       ${state.bio?`<p>${esc(state.bio)}</p>`:""}
+       ${state.ownChannel
+         ?'<div class="cnote">This is your channel. Uploads and analytics live in the full StorySpace app.</div>'
+         :`<button type="button" class="subbtn" id="subscribeBtn" aria-pressed="${state.subscribed}">${state.subscribed?"Subscribed ✓":"Subscribe"}</button>`}
+       ${note?`<div class="cnote" role="status">${esc(note)}</div>`:""}
+       <h2 style="font-size:18px;margin:20px 0 12px">Videos</h2>
+       ${items.length?`<div class="grid">${items.map(x=>card(x)).join("")}</div>`
+         :'<div class="cnote">No public videos on this channel yet.</div>'}
+     </div>`;
+    $("#sheetClose").onclick=closeSheet;
+    const backBtn=$("#channelBack");if(backBtn)backBtn.onclick=()=>openSheet(backId);
+    const sub=$("#subscribeBtn");
+    if(sub)sub.onclick=async()=>{
+      if(!signed){openAuth("login");return}
+      sub.disabled=true;
+      try{
+        const updated=await apiFetch(
+          "/channels/"+encodeURIComponent(state.handle)+"/subscribe",
+          {method:state.subscribed?"DELETE":"POST"});
+        state={...state,subscribed:updated?.subscribed===true,
+          subscriberCount:Math.max(0,Math.floor(Number(updated?.subscriberCount))||0)};
+        render(state.subscribed?"Subscribed — new uploads from this channel will notify you."
+          :"Unsubscribed from this channel.");
+      }catch(e){
+        render(e.status===401?"Your session expired — sign in again to subscribe."
+          :"Could not update your subscription — try again.");
+      }
+    };
+    bindCards();
+  };
+  render();
 }
 // Related creator uploads for the detail sheet, ranked server-side
 // (same channel/category/tags) with the explanation reason on each
@@ -464,7 +560,7 @@ let sheetRelatedSeq=0;
 async function loadRelated(c){
   const seq=++sheetRelatedSeq;
   const host=()=>$("#relatedGrid");
-  const note=text=>{if(token===sheetRelatedToken&&host())host().innerHTML='<div class="cnote">'+esc(text)+'</div>'};
+  const note=text=>{if(seq===sheetRelatedSeq&&host())host().innerHTML='<div class="cnote">'+esc(text)+'</div>'};
   if(!apiRoot()){note("Connect the StorySpace API to see related creator uploads.");return}
   let list;
   try{list=await apiFetch("/discover/videos/"+encodeURIComponent(c.serverId)+"/related?limit=12")}

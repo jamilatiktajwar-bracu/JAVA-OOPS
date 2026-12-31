@@ -87,12 +87,20 @@ public class ChannelService {
         }
     }
 
-    /** Public channel header by handle; unknown handles are a plain 404. */
+    /**
+     * Public channel header by handle; unknown handles are a plain 404.
+     * A signed-in viewer (optional, may be null) also gets their own
+     * subscribed/ownChannel state; anonymous readers get both false.
+     */
     @Transactional(readOnly = true)
-    public PublicChannelDto publicChannel(String handle) {
+    public PublicChannelDto publicChannel(String handle, Account viewer) {
         Channel channel = requireByHandle(handle);
+        boolean own = viewer != null
+                && channel.getOwner().getId().equals(viewer.getId());
+        boolean subscribed = viewer != null && !own && subscriptions
+                .existsByChannel_IdAndSubscriber_Id(channel.getId(), viewer.getId());
         return PublicChannelDto.from(channel,
-                subscriptions.countByChannel_Id(channel.getId()));
+                subscriptions.countByChannel_Id(channel.getId()), subscribed, own);
     }
 
     /** Public channel videos: READY + PUBLIC only — private/processing never list. */

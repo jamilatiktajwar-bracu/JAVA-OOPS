@@ -57,7 +57,8 @@ public class ChannelController {
 
     @GetMapping("/{handle}")
     public PublicChannelDto publicChannel(@PathVariable String handle) {
-        return service.publicChannel(handle);
+        // Permit-all, but a presented token personalizes subscribed state.
+        return service.publicChannel(handle, current.optional());
     }
 
     @GetMapping("/{handle}/videos")

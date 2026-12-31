@@ -40,15 +40,20 @@ public final class ChannelDtos {
     /**
      * Public channel page header. Storage keys are never exposed; hasAvatar
      * tells the client whether an avatar exists to fetch through media
-     * delivery once that lands.
+     * delivery once that lands. subscribed/ownChannel describe the viewer
+     * when a valid token was presented and are both false for anonymous
+     * readers, so the channel page can render the right subscribe state
+     * without a second call.
      */
     public record PublicChannelDto(UUID id, String handle, String displayName, String bio,
                                    boolean hasAvatar, long subscriberCount,
-                                   Instant createdAt) {
-        static PublicChannelDto from(Channel c, long subscriberCount) {
+                                   Instant createdAt, boolean subscribed,
+                                   boolean ownChannel) {
+        static PublicChannelDto from(Channel c, long subscriberCount,
+                                     boolean subscribed, boolean ownChannel) {
             return new PublicChannelDto(c.getId(), c.getHandle(), c.getDisplayName(),
                     c.getBio(), c.getAvatarObjectKey() != null, subscriberCount,
-                    c.getCreatedAt());
+                    c.getCreatedAt(), subscribed, ownChannel);
         }
     }
 

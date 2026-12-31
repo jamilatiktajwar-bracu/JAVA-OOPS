@@ -211,7 +211,20 @@ class ChannelIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subscriberCount").value(2));
         mvc.perform(get("/api/channels/" + handle))
-                .andExpect(jsonPath("$.subscriberCount").value(2));
+                .andExpect(jsonPath("$.subscriberCount").value(2))
+                // Anonymous readers get no viewer state.
+                .andExpect(jsonPath("$.subscribed").value(false))
+                .andExpect(jsonPath("$.ownChannel").value(false));
+        // A presented token personalizes the public page: the subscriber
+        // sees subscribed, the owner sees ownChannel, a stranger neither.
+        mvc.perform(get("/api/channels/" + handle)
+                        .header("Authorization", fan.bearer()))
+                .andExpect(jsonPath("$.subscribed").value(true))
+                .andExpect(jsonPath("$.ownChannel").value(false));
+        mvc.perform(get("/api/channels/" + handle)
+                        .header("Authorization", creator.bearer()))
+                .andExpect(jsonPath("$.subscribed").value(false))
+                .andExpect(jsonPath("$.ownChannel").value(true));
 
         mvc.perform(delete("/api/channels/" + handle + "/subscribe")
                         .header("Authorization", fan.bearer()))
@@ -223,6 +236,10 @@ class ChannelIntegrationTest {
                         .header("Authorization", fan.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subscriberCount").value(1));
+        // After unsubscribing the public page no longer claims subscribed.
+        mvc.perform(get("/api/channels/" + handle)
+                        .header("Authorization", fan.bearer()))
+                .andExpect(jsonPath("$.subscribed").value(false));
     }
 
     @Test

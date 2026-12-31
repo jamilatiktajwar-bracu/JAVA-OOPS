@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v344/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v345/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -386,6 +386,42 @@ assert.deepEqual(CinemaApi.mapRelatedVideos("junk", uuid), []);
 for (const marker of ["/related?limit=12", "mapRelatedVideos", "loadRelated",
     'id="relatedGrid"', "No related creator uploads yet"]) {
   assert.ok(cinema.includes(marker), "cinema related missing " + marker);
+}
+
+// Channel page: header mapping keeps measured counts + server viewer
+// state only, malformed handles refused, videos dedupe with no ratings.
+const channel = CinemaApi.mapChannelPage({ handle: "Dhaka-Films",
+  displayName: "Dhaka Films", bio: "Metro stories", subscriberCount: 12,
+  subscribed: true, ownChannel: false, createdAt: "2026-12-26T00:00:00Z" });
+assert.equal(channel.handle, "dhaka-films");
+assert.equal(channel.subscribed, true);
+assert.equal(channel.ownChannel, false);
+assert.equal(channel.joinedYear, 2026);
+assert.equal(CinemaApi.mapChannelPage({ handle: "bad handle!" }), null);
+assert.equal(CinemaApi.mapChannelPage(null), null);
+assert.equal(CinemaApi.mapChannelPage({ handle: "ok-handle",
+  subscriberCount: -5, subscribed: "yes" }).subscriberCount, 0);
+assert.equal(CinemaApi.mapChannelPage({ handle: "ok-handle",
+  subscribed: "yes" }).subscribed, false,
+  "subscribed is true only when the server said so");
+assert.equal(CinemaApi.subscriberLabel(1), "1 subscriber");
+assert.equal(CinemaApi.subscriberLabel(0), "0 subscribers");
+const channelVideos = CinemaApi.mapChannelVideos([
+  { id: uuid, title: "Alpha", durationSeconds: 300, accessTier: "PLUS",
+    createdAt: "2026-12-31T00:00:00Z" },
+  { id: uuid, title: "Alpha dup" },
+  { id: uuid2, title: "  " },
+  null,
+], channel);
+assert.equal(channelVideos.length, 1, "duplicate/malformed channel videos drop");
+assert.equal(channelVideos[0].channelHandle, "dhaka-films");
+assert.equal(channelVideos[0].s, null, "no invented rating on channel videos");
+assert.equal(channelVideos[0].q, "PLUS");
+assert.deepEqual(CinemaApi.mapChannelVideos("junk", channel), []);
+for (const marker of ["/channels/", "/subscribe", "openChannel",
+    "mapChannelPage", "mapChannelVideos", 'id="channelBtn"',
+    'id="subscribeBtn"', "This is your channel"]) {
+  assert.ok(cinema.includes(marker), "cinema channel page missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
