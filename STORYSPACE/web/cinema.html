@@ -1,22 +1,28 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="StorySpace Cinema — watch open-license films, series and legal public test streams in HD.">
+<meta name="theme-color" content="#0a0a0c">
 <title>StorySpace — Watch Movies & TV Shows</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--bg:#0a0a0c;--panel:#141418;--red:#e50914;--text:#fff;--muted:#b3b3b3;--line:#26262c}
 html,body{overflow-x:hidden;max-width:100vw}body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:74px}
 a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.skip{position:fixed;left:12px;top:-60px;z-index:200;background:#fff;color:#000;font-weight:800;padding:10px 16px;border-radius:4px;transition:top .2s}.skip:focus{top:12px}
+:focus-visible{outline:3px solid #ffd60a;outline-offset:2px;border-radius:4px}
+.card,.genre{text-align:left}.card{display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 header{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:26px;padding:14px 4vw;background:linear-gradient(180deg,rgba(0,0,0,.85),transparent);transition:background .3s}
 header.solid{background:#0a0a0c}
 .logo{font-size:26px;font-weight:900;letter-spacing:-.5px;color:var(--red);white-space:nowrap}
 .logo span{color:#fff}
 nav.main{display:flex;gap:20px;font-size:14px;color:#e5e5e5}
-nav.main button{opacity:.85}nav.main button.active{opacity:1;font-weight:700}
+nav.main button{opacity:.85;min-height:44px;padding:0 2px}nav.main button.active{opacity:1;font-weight:700}
 .hright{margin-left:auto;display:flex;align-items:center;gap:16px}
-.iconbtn{font-size:20px;line-height:1}
+.iconbtn{font-size:20px;line-height:1;min-width:44px;min-height:44px;display:inline-grid;place-items:center}
 .avatar{width:32px;height:32px;border-radius:4px;background:linear-gradient(135deg,#e50914,#7a0c12);display:grid;place-items:center;font-weight:800}
-.signin-pill{background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:8px 16px;border-radius:4px;white-space:nowrap}
+.signin-pill{background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:8px 16px;min-height:44px;border-radius:4px;white-space:nowrap}
 .auth{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.72);display:none;place-items:center;padding:18px}
 .auth.on{display:grid}
 .auth-box{position:relative;width:min(430px,100%);max-height:94svh;overflow:auto;background:rgba(10,10,12,.94);border:1px solid var(--line);border-radius:10px;padding:34px 30px 28px}
@@ -31,7 +37,7 @@ nav.main button{opacity:.85}nav.main button.active{opacity:1;font-weight:700}
 .auth-submit{width:100%;justify-content:center;background:var(--red);color:#fff;margin-top:22px}
 .auth-submit:disabled{opacity:.55;cursor:wait}
 .auth-status{min-height:20px;color:#f5c518;font-size:14px;line-height:1.45;margin-top:14px}
-.auth-note{color:#8c8c8c;font-size:12.5px;line-height:1.55;margin-top:16px}
+.auth-note{color:#a8a8a8;font-size:12.5px;line-height:1.55;margin-top:16px}
 .auth-note a{text-decoration:underline}
 .forgot{display:block;margin:14px auto 0;color:var(--muted);font-size:13.5px;text-decoration:underline}
 .verify-banner{border:1px solid #6b5a12;background:rgba(245,197,24,.08);border-radius:6px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#f2e3a1;margin-bottom:14px}
@@ -90,10 +96,10 @@ section.row h2 small{color:var(--red);font-size:12px;font-weight:700;margin-left
 .searchbar input{flex:1;background:#000;border:1px solid #444;color:#fff;border-radius:4px;padding:13px 14px;font-size:16px;outline:none}
 .searchbar input:focus{border-color:#fff}
 .empty{color:var(--muted);padding:40px 0;text-align:center;font-size:15px}
-footer{padding:44px 4vw 10px;color:#737373;font-size:13px;line-height:2}
+footer{padding:44px 4vw 10px;color:#9c9c9c;font-size:13px;line-height:2}
 footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .bottomnav{position:fixed;inset:auto 0 0;z-index:50;background:rgba(10,10,12,.97);border-top:1px solid var(--line);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
-.bottomnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#a3a3a3}
+.bottomnav button{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#a3a3a3}
 .bottomnav button .ic{font-size:20px;line-height:1}
 .bottomnav button.active{color:#fff}
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:none}
@@ -103,10 +109,10 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 .sheet-hero{position:relative;aspect-ratio:16/9;background-size:cover;background-position:center;display:flex;align-items:flex-end}
 .sheet-hero .shade{position:absolute;inset:0;background:linear-gradient(0deg,#181818,transparent 60%)}
 .sheet-hero h2{position:relative;padding:18px 5vw;font-size:34px;font-weight:900;line-height:1.05}
-.close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:#181818;font-size:17px;z-index:3}
+.close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;background:#181818;font-size:17px;z-index:3}
 .sheet-body{padding:6px 5vw 34px}
 .sheet-body p{color:#e5e5e5;line-height:1.55;font-size:15px;margin:12px 0}
-.sheet-body .rowline{color:#777;font-size:13px;margin:8px 0}.sheet-body .rowline b{color:#d2d2d2;font-weight:500}
+.sheet-body .rowline{color:#a3a3a3;font-size:13px;margin:8px 0}.sheet-body .rowline b{color:#d2d2d2;font-weight:500}
 .bigplay{width:100%;justify-content:center;background:#fff;color:#000;margin:14px 0 10px}
 .actions{display:flex;gap:26px;padding:12px 2px}
 .actions button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:#d2d2d2}
@@ -151,6 +157,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
 @media(min-width:760px){.card{flex-basis:168px}.grid{grid-template-columns:repeat(6,1fr)}.genres{grid-template-columns:repeat(4,1fr)}.bottomnav{display:none}body{padding-bottom:0}.top10 .card{flex-basis:210px}.rank{font-size:160px}}
 @media(max-width:759px){nav.main{display:none}.hero{min-height:82svh}.dots{display:none}}
 </style></head><body>
+<a class="skip" href="#view-home">Skip to content</a>
 <header id="hdr">
   <div class="logo">STORY<span>SPACE</span></div>
   <nav class="main">
@@ -163,7 +170,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   </div>
 </header>
 
-<main id="view-home" class="view on">
+<main id="view-home" class="view on" tabindex="-1">
   <div class="hero" id="hero"></div>
   <div id="rows"></div>
   <footer><div class="flogo">STORYSPACE</div>
@@ -171,32 +178,32 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   Movies · TV Shows · Anime · My List · Watch History<br><a href="index.html" style="text-decoration:underline">Open the full StorySpace app</a></footer>
 </main>
 
-<main id="view-catalogue" class="view"><div class="page">
+<div id="view-catalogue" class="view"><div class="page">
   <h1 id="catTitle">Movies</h1><p class="lede" id="catLede"></p>
   <div class="filters">
-    <select id="fGenre"></select><select id="fYear"></select>
-    <select id="fSort"><option value="pop">Popularity</option><option value="score">Top rated</option><option value="year">Newest</option><option value="az">A–Z</option></select>
+    <select id="fGenre" aria-label="Genre"></select><select id="fYear" aria-label="Year"></select>
+    <select id="fSort" aria-label="Sort by"><option value="pop">Popularity</option><option value="score">Top rated</option><option value="year">Newest</option><option value="az">A–Z</option></select>
   </div>
   <div class="grid" id="catGrid"></div>
-</div></main>
+</div></div>
 
-<main id="view-search" class="view"><div class="page">
+<div id="view-search" class="view"><div class="page">
   <h1>Search</h1><p class="lede">Movies, shows, genres and test streams.</p>
-  <div class="searchbar"><input id="q" type="search" placeholder="Search titles…" autocomplete="off"></div>
+  <div class="searchbar"><input id="q" type="search" aria-label="Search titles" placeholder="Search titles…" autocomplete="off"></div>
   <div class="grid" id="searchGrid"></div><div class="empty" id="searchEmpty">Start typing, or browse Trending below.</div>
-</div></main>
+</div></div>
 
-<main id="view-mylist" class="view"><div class="page">
+<div id="view-mylist" class="view"><div class="page">
   <h1>My List</h1><p class="lede" id="listLede">Saved on this device.</p>
   <div class="grid" id="listGrid"></div><div class="empty" id="listEmpty">Nothing saved yet. Open a title and tap + My List.</div>
   <h1 style="margin-top:34px">Watch History</h1><p class="lede">Pick up where you left off.</p>
   <div class="grid" id="histGrid"></div><div class="empty" id="histEmpty">Nothing watched yet.</div>
-</div></main>
+</div></div>
 
-<div class="sheet" id="sheet"><div class="sheet-box" id="sheetBox"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Title details"><div class="sheet-box" id="sheetBox"></div></div>
 <div class="auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="auth-box" id="authBox"></div></div>
 <div class="player" id="player">
-  <div class="pbar"><button class="iconbtn" id="pClose">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><select class="pquality" id="pQuality" aria-label="Video quality" hidden></select><button class="pnext" id="pNext" hidden>Next Episode ▸</button><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
+  <div class="pbar"><button class="iconbtn" id="pClose" aria-label="Close player">←</button><b id="pTitle"></b><span id="pSrc" style="color:#999;font-size:12px"></span><select class="pquality" id="pQuality" aria-label="Video quality" hidden></select><button class="pnext" id="pNext" hidden>Next Episode ▸</button><button class="signin-pill" id="pSignIn" hidden>Sign In</button></div>
   <video id="video" controls playsinline></video><div class="upnext" id="upNext" hidden role="dialog" aria-label="Up next"></div>
 </div>
 
@@ -246,14 +253,14 @@ const byId=id=>CAT.find(c=>String(c.id)===String(id));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function card(c,rank){
   const prog=history[c.id]?.p||0;
-  return `<div class="card" data-open="${c.id}">${rank?`<div class="rank">${rank}</div>`:""}
+  return `<button type="button" class="card" data-open="${c.id}" aria-label="Open ${esc(c.t)}">${rank?`<div class="rank">${rank}</div>`:""}
   <div class="poster" style="background-image:linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 55% 26%),#141418)">
     ${c.img?`<img src="${c.img}" alt="" loading="lazy" onerror="this.remove()">`:""}
     <span class="q">${c.q}</span>${c.live?'<span class="live">LIVE</span>':""}
     <div class="pt">${esc(c.t.split("·")[0].trim())}</div></div>
   <div class="cap">${esc(c.t)}</div>
   <div class="sub">${c.s==null?'<span class="s">NEW</span>':`<span class="s">★ ${c.s.toFixed(1)}</span>`}<span>${c.y||""}</span><span>${c.g}</span></div>
-  ${prog?`<div class="progress"><i style="width:${prog}%"></i></div>`:""}</div>`;
+  ${prog?`<div class="progress"><i style="width:${prog}%"></i></div>`:""}</button>`;
 }
 function row(title,items,cls=""){
   if(!items.length)return"";
@@ -288,7 +295,7 @@ function renderHome(){
     row("Trending Now",[...CAT].sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,12))+
     row("Top 10 on StorySpace",[...CAT].sort((a,b)=>(b.y||0)-(a.y||0)||(b.s||0)-(a.s||0)).slice(0,10),"top10")+
     row("Popular Movies",CAT.filter(c=>c.type==="movie"))+
-    `<section class="row"><h2>Popular Genres</h2><div class="genres">${GENRES.map(([g,col])=>`<div class="genre" data-genre="${g}" style="background:linear-gradient(135deg,${col},#141418)">${g}</div>`).join("")}</div></section>`+
+    `<section class="row"><h2>Popular Genres</h2><div class="genres">${GENRES.map(([g,col])=>`<button type="button" class="genre" data-genre="${g}" style="background:linear-gradient(135deg,${col},#141418)">${g}</button>`).join("")}</div></section>`+
     row("Trending TV Shows",CAT.filter(c=>c.type==="tv"))+
     row("Recently Added in 4K & HD",[...CAT].filter(c=>c.q==="4K"||c.q==="HD").reverse())+
     row("Animation & Family",CAT.filter(c=>["Animation","Fantasy"].includes(c.g)))+
@@ -368,7 +375,7 @@ function openSheet(id){
   const c=byId(id),inList=myList.includes(String(id));
   $("#sheetBox").innerHTML=`
    <div class="sheet-hero" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 60% 22%),#181818)">
-     <div class="shade"></div><button class="close" id="sheetClose">✕</button><h2>${esc(c.t)}</h2></div>
+     <div class="shade"></div><button class="close" id="sheetClose" aria-label="Close details">✕</button><h2>${esc(c.t)}</h2></div>
    <div class="sheet-body">
      <div class="meta"><span class="score">${c.s==null?(c.q==="PLUS"?"PLUS title":"Free to watch"):Math.round(c.s*10)+"% Match"}</span><span>${c.y||""}</span>
        <span class="badge">${c.g}</span><span>${c.d}</span><span class="badge hd">${c.q}</span>
@@ -388,7 +395,7 @@ function openSheet(id){
      <h2 style="font-size:18px;margin:16px 0 12px">More Like This</h2>
      <div class="grid">${CAT.filter(x=>x.id!==c.id&&(x.g===c.g||x.type===c.type)).slice(0,6).map(x=>card(x)).join("")}</div>
    </div>`;
-  $("#sheet").classList.add("on");document.body.style.overflow="hidden";
+  $("#sheet").setAttribute("aria-label",c.t);$("#sheet").classList.add("on");document.body.style.overflow="hidden";$("#sheetClose")?.focus();
   $("#sheetClose").onclick=closeSheet;
   $("#toggleList").onclick=async()=>{
     const key=String(id);
@@ -784,7 +791,7 @@ function renderAuth(){
   const acc=authToken()?account():null;
   if(acc){
     $("#authBox").innerHTML=`
-     <button class="close" id="authClose">✕</button>
+     <button class="close" id="authClose" aria-label="Close account">✕</button>
      <h2>Your account</h2>
      <div class="account-line"><div class="avatar">${esc(String(acc.displayName||acc.email||"S").slice(0,1).toUpperCase())}</div>
        <div><b>${esc(acc.displayName||"StorySpace viewer")}</b><span>${esc(acc.email||"")}${acc.role?" · "+esc(acc.role):""}</span></div></div>
@@ -801,7 +808,7 @@ function renderAuth(){
   }
   if(authMode==="reset"){
     $("#authBox").innerHTML=`
-     <button class="close" id="authClose">✕</button>
+     <button class="close" id="authClose" aria-label="Close account">✕</button>
      <h2 id="authTitle">Reset password</h2>
      <p class="sub">Enter your account email and we will send a single-use reset link, valid for 60 minutes.</p>
      <form id="resetForm" novalidate>
@@ -818,7 +825,7 @@ function renderAuth(){
   }
   const register=authMode==="register";
   $("#authBox").innerHTML=`
-   <button class="close" id="authClose">✕</button>
+   <button class="close" id="authClose" aria-label="Close account">✕</button>
    <h2 id="authTitle">${register?"Create account":"Sign in"}</h2>
    <p class="sub">${register?"One account for Cinema and the full StorySpace app — synced My List, history and creator uploads.":"Welcome back. Your My List, history and creator uploads sync automatically."}</p>
    <div class="auth-tabs">
