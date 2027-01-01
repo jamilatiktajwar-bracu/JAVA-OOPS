@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v353/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v354/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -533,6 +533,38 @@ for (const marker of ["openPlaylistPicker", "openPlaylist", "/playlists/mine",
   assert.ok(playlistsModule.includes(marker),
     "cinema-playlists module missing " + marker);
 }
+
+// Notifications inbox: mapping keeps only well-formed rows and the
+// server unread count, bell wiring + lazy module + SW cache present.
+const nt = require("./cinema-notifications.js");
+const inbox = nt.mapInbox({ unreadCount: 2, items: [
+  { id: "n1", type: "VIDEO_LIKE", title: "New like on your video",
+    message: "A liked \"X\".", resourceType: "VIDEO", resourceId: uuid,
+    read: false, createdAt: "2027-01-01T00:00:00Z" },
+  { id: "n2", type: "NEW_UPLOAD", title: "  ", read: false },
+  null,
+  { id: "n3", type: "VIDEO_COMMENT", title: "New comment", read: true },
+]});
+assert.deepEqual(inbox.rows.map(r => r.id), ["n1", "n3"],
+  "malformed notification rows drop, server order kept");
+assert.equal(inbox.unread, 2, "server unread count kept");
+assert.equal(inbox.rows[0].resourceId, uuid);
+assert.deepEqual(nt.mapInbox(null), { rows: [], unread: 0 });
+assert.equal(nt.mapInbox({ unreadCount: -5, items: [] }).unread, 0);
+assert.equal(nt.relativeTime(new Date(Date.now() - 5 * 60000).toISOString()), "5m ago");
+assert.equal(nt.relativeTime("junk"), "");
+for (const marker of ['id="bellBtn"', 'id="bellBadge"', "ensureNotifications",
+    "refreshBell", "cinema-notifications.js"]) {
+  assert.ok(cinema.includes(marker), "cinema notifications missing " + marker);
+}
+const ntModule = read("cinema-notifications.js");
+for (const marker of ["/notifications", "/notifications/read-all",
+    "/discover/videos/", "Mark all read", "mapInbox"]) {
+  assert.ok(ntModule.includes(marker),
+    "cinema-notifications module missing " + marker);
+}
+assert.ok(sw.includes('"./cinema-notifications.js"'),
+  "SW shell must cache the lazy notifications module");
 
 // Discovery browse: category chips keep measured server counts (busiest
 // first, duplicates/invalid drop), pages keep server totals, wiring and

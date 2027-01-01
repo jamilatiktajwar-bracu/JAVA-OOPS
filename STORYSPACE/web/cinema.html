@@ -20,6 +20,7 @@ header.solid{background:#0a0a0c}
 nav.main{display:flex;gap:20px;font-size:14px;color:#e5e5e5}
 nav.main button{opacity:.85;min-height:44px;padding:0 2px}nav.main button.active{opacity:1;font-weight:700}
 .hright{margin-left:auto;display:flex;align-items:center;gap:16px}
+.bell{position:relative}.bell-badge{position:absolute;top:2px;right:0;background:var(--red);color:#fff;font-size:11px;font-weight:900;min-width:18px;height:18px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
 .iconbtn{font-size:20px;line-height:1;min-width:44px;min-height:44px;display:inline-grid;place-items:center}
 .avatar{width:32px;height:32px;border-radius:4px;background:linear-gradient(135deg,#e50914,#7a0c12);display:grid;place-items:center;font-weight:800}
 .signin-pill{background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:8px 16px;min-height:44px;border-radius:4px;white-space:nowrap}
@@ -206,6 +207,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   </nav>
   <div class="hright">
     <button class="iconbtn" data-nav="search" aria-label="Search">⌕</button>
+    <button class="iconbtn bell" id="bellBtn" aria-label="Notifications" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="bell-badge" id="bellBadge" hidden></span></button>
     <button id="accountBtn" class="signin-pill">Sign In</button>
   </div>
 </header>
@@ -495,26 +497,21 @@ function openSheet(id){
   const chanBtn=$("#channelBtn");
   if(chanBtn)chanBtn.onclick=()=>openChannel(c.channelHandle,c.id);
 }
-// Playlists load lazily (cinema-playlists.js) so the initial Cinema
-// payload stays inside its perf budget; first Save / My List visit for a
-// signed-in account fetches the module once.
-let plModule=null,plLoading=null;
-function ensurePlaylists(){
-  if(plModule)return Promise.resolve(plModule);
-  if(!plLoading)plLoading=new Promise((resolve,reject)=>{
-    const sc=document.createElement("script");
-    sc.src="cinema-playlists.js";
-    sc.onload=()=>{
-      plModule=window.StoryspaceCinemaPlaylists.create({$,esc,apiFetch,
-        authToken,apiRoot,openAuth,openSheet,closeSheet,card,bindCards,
-        setSyncNote,mergeItems:items=>{CAT=CinemaApi.mergeCatalogue(CAT,items)}});
-      resolve(plModule);
-    };
-    sc.onerror=reject;
-    document.head.appendChild(sc);
+// Lazy modules (playlists/discovery/engagement/notifications) load on
+// first use so the initial Cinema payload stays inside its perf budget.
+const lazyMods={};
+const mergeItems=items=>{CAT=CinemaApi.mergeCatalogue(CAT,items)};
+function lazyModule(src,name,ctx){
+  if(!lazyMods[src])lazyMods[src]=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");sc.src=src;
+    sc.onload=()=>resolve(window[name].create(ctx));
+    sc.onerror=reject;document.head.appendChild(sc);
   });
-  return plLoading;
+  return lazyMods[src];
 }
+function ensurePlaylists(){return lazyModule("cinema-playlists.js",
+  "StoryspaceCinemaPlaylists",{$,esc,apiFetch,authToken,apiRoot,openAuth,
+  openSheet,closeSheet,card,bindCards,setSyncNote,mergeItems})}
 async function loadPlaylists(){
   if(!authToken()||!apiRoot()){
     const lede=$("#plLede");if(lede)lede.textContent="Sign in to build playlists of creator uploads.";
@@ -524,29 +521,26 @@ async function loadPlaylists(){
   try{(await ensurePlaylists()).loadPlaylists()}
   catch{const lede=$("#plLede");if(lede)lede.textContent="Playlists could not be loaded right now — check your connection."}
 }
+function setBellBadge(count){
+  const badge=$("#bellBadge"),btn=$("#bellBtn");
+  if(!badge||!btn)return;
+  badge.hidden=!(count>0);
+  badge.textContent=count>99?"99+":String(count);
+  btn.setAttribute("aria-label",count>0?`Notifications, ${count} unread`:"Notifications");
+}
+function ensureNotifications(){return lazyModule("cinema-notifications.js",
+  "StoryspaceCinemaNotifications",{$,esc,apiFetch,authToken,openSheet,
+  setBadge:setBellBadge,mergeItems})}
+async function refreshBell(){
+  if(!authToken()||!apiRoot()){setBellBadge(0);return}
+  try{(await ensureNotifications()).refreshBadge()}catch{/* badge keeps last value */}
+}
 async function openPlaylistPicker(c){
   try{(await ensurePlaylists()).openPlaylistPicker(c)}
   catch{setSyncNote("Playlists could not be loaded right now — check your connection.")}
 }
-// Discovery category browse loads lazily (cinema-discovery.js) on first
-// Search visit, same perf-budget pattern as playlists.
-let discModule=null,discLoading=null;
-function ensureDiscovery(){
-  if(discModule)return Promise.resolve(discModule);
-  if(!discLoading)discLoading=new Promise((resolve,reject)=>{
-    const sc=document.createElement("script");
-    sc.src="cinema-discovery.js";
-    sc.onload=()=>{
-      discModule=window.StoryspaceCinemaDiscovery.create({$,esc,apiFetch,
-        apiRoot,card,bindCards,
-        mergeItems:items=>{CAT=CinemaApi.mergeCatalogue(CAT,items)}});
-      resolve(discModule);
-    };
-    sc.onerror=reject;
-    document.head.appendChild(sc);
-  });
-  return discLoading;
-}
+function ensureDiscovery(){return lazyModule("cinema-discovery.js",
+  "StoryspaceCinemaDiscovery",{$,esc,apiFetch,apiRoot,card,bindCards,mergeItems})}
 async function loadDiscovery(){
   try{(await ensureDiscovery()).loadCategories()}
   catch{const note=$("#discNote");if(note)note.textContent="Categories could not be loaded right now — check your connection."}
@@ -679,22 +673,8 @@ async function loadRelated(c){
 // Engagement (likes/comments/reply threads) loads lazily
 // (cinema-engagement.js) when a creator-upload sheet opens, same
 // perf-budget pattern as playlists/discovery.
-let engageModule=null,engageLoading=null;
-function ensureEngagement(){
-  if(engageModule)return Promise.resolve(engageModule);
-  if(!engageLoading)engageLoading=new Promise((resolve,reject)=>{
-    const sc=document.createElement("script");
-    sc.src="cinema-engagement.js";
-    sc.onload=()=>{
-      engageModule=window.StoryspaceCinemaEngagement.create({$,$$,esc,apiFetch,
-        apiRoot,authToken,account,openAuth});
-      resolve(engageModule);
-    };
-    sc.onerror=reject;
-    document.head.appendChild(sc);
-  });
-  return engageLoading;
-}
+function ensureEngagement(){return lazyModule("cinema-engagement.js",
+  "StoryspaceCinemaEngagement",{$,$$,esc,apiFetch,apiRoot,authToken,account,openAuth})}
 async function loadEngagement(c){
   try{(await ensureEngagement()).loadEngagement(c)}
   catch{const host=$("#engage");
@@ -1116,6 +1096,7 @@ function clearSession(){
 }
 function renderAccountBtn(){
   const btn=$("#accountBtn"),acc=authToken()?account():null;
+  const bell=$("#bellBtn");if(bell)bell.hidden=!acc;if(!acc)setBellBadge(0);
   if(acc){btn.className="avatar";btn.textContent=String(acc.displayName||acc.email||"S").slice(0,1).toUpperCase();btn.setAttribute("aria-label","Account · "+(acc.displayName||acc.email||""))}
   else{btn.className="signin-pill";btn.textContent="Sign In";btn.setAttribute("aria-label","Sign in")}
 }
@@ -1260,6 +1241,11 @@ async function signOut(){
   setSyncNote("Signed out. My List and history stay on this device until you sign in again.");
 }
 $("#accountBtn").onclick=()=>openAuth("login");
+$("#bellBtn").onclick=async()=>{
+  if(!authToken()){openAuth("login");return}
+  try{(await ensureNotifications()).open()}
+  catch{setSyncNote("Notifications could not be loaded right now — check your connection.")}
+};
 function apiRoot(){
   const configured=String(window.STORYSPACE_API_ROOT||document.querySelector('meta[name="storyspace-api-root"]')?.content||"").trim();
   const resolved=window.StoryspaceApiRuntime?.resolve({configured,hostname:location.hostname,protocol:location.protocol,origin:location.origin,native:window.StoryspaceNative?.native===true});
@@ -1294,6 +1280,7 @@ async function syncFromServer(){
     setSyncNote("Saved on this device — StorySpace catalogue unreachable right now.");return;
   }
   if(authToken()){
+    refreshBell();
     try{
       const [watchLater,continueWatching]=await Promise.all([
         apiFetch("/playlists/watch-later"),

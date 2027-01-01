@@ -165,6 +165,69 @@ class EngagementIntegrationTest {
     }
 
     @Test
+    void likeNotifiesCreatorOncePerTransitionAndInboxReadFlow() throws Exception {
+        User creator = register("likecreator");
+        User viewer = register("likeviewer");
+        VideoAsset video = seed(creator.account(), null, "Like me",
+                VideoVisibility.PUBLIC, true);
+        String reaction = "/api/videos/" + video.getId() + "/reaction";
+
+        // First LIKE notifies; a repeat LIKE and the owner's own LIKE do not.
+        for (User who : new User[]{viewer, viewer, creator}) {
+            mvc.perform(put(reaction).header("Authorization", who.bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"reaction\":\"LIKE\"}"))
+                    .andExpect(status().isOk());
+        }
+        MvcResult inbox = mvc.perform(get("/api/notifications")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(1))
+                .andReturn();
+        var items = mapper.readTree(inbox.getResponse().getContentAsString()).get("items");
+        org.junit.jupiter.api.Assertions.assertEquals(1, items.size());
+        org.junit.jupiter.api.Assertions.assertEquals("VIDEO_LIKE",
+                items.get(0).get("type").asText());
+        org.junit.jupiter.api.Assertions.assertEquals(video.getId().toString(),
+                items.get(0).get("resourceId").asText());
+        String notificationId = items.get(0).get("id").asText();
+
+        // A stranger cannot mark it read; the owner can, then read-all.
+        mvc.perform(post("/api/notifications/" + notificationId + "/read")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/notifications/" + notificationId + "/read")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.read").value(true));
+        mvc.perform(get("/api/notifications")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+
+        // DISLIKE stays silent; switching back to LIKE notifies again.
+        mvc.perform(put(reaction).header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reaction\":\"DISLIKE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/notifications")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        mvc.perform(put(reaction).header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reaction\":\"LIKE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/notifications")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(jsonPath("$.unreadCount").value(1));
+        mvc.perform(post("/api/notifications/read-all")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/notifications")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+    }
+
+    @Test
     void commentReportingAndModeration() throws Exception {
         User creator = register("modcreator");
         User commenter = register("modcommenter");

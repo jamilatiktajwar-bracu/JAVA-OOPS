@@ -77,6 +77,9 @@ public class EngagementService {
     public EngagementSummaryDto react(Account viewer, UUID videoId, VideoReaction.Kind kind) {
         VideoAsset video = requirePublicVideo(videoId);
         var existing = reactions.findByVideo_IdAndAccount_Id(videoId, viewer.getId());
+        boolean becameLike = kind == VideoReaction.Kind.LIKE
+                && existing.map(r -> r.getReaction() != VideoReaction.Kind.LIKE)
+                        .orElse(true);
         if (existing.isPresent()) {
             existing.get().changeTo(kind);
             reactions.save(existing.get());
@@ -85,7 +88,16 @@ public class EngagementService {
                 reactions.saveAndFlush(new VideoReaction(video, viewer, kind));
             } catch (DataIntegrityViolationException ignored) {
                 // Concurrent duplicate: the other write wins, still success.
+                becameLike = false;
             }
+        }
+        // Notify the creator once per transition into LIKE (a repeat LIKE
+        // is idempotent and stays silent; liking your own video too).
+        if (becameLike && !video.getOwner().getId().equals(viewer.getId())) {
+            notifications.create(video.getOwner(), "VIDEO_LIKE",
+                    "New like on your video",
+                    viewer.getDisplayName() + " liked \"" + video.getTitle() + "\".",
+                    "VIDEO", video.getId());
         }
         return summaryOf(viewer, video);
     }
