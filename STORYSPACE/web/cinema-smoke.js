@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v358/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v359/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -680,5 +680,50 @@ for (const marker of ['id = "pSpeed"', "ss_speed", "isContentEditable",
 }
 assert.ok(sw.includes('"./cinema-player.js"'),
   "SW shell must cache the lazy player module");
+
+// Channels you follow: mapping keeps server order, drops malformed/dupe
+// handles, clamps counts, trusts only the channel's own avatar path;
+// lazy wiring + SW cache + guest/empty/error copy present.
+const subs = require("./cinema-subscriptions.js");
+const mappedSubs = subs.mapSubscribedChannels([
+  { handle: "Dhaka-Films", displayName: "Dhaka Films", bio: "Metro",
+    subscriberCount: 12, publicVideoCount: 3,
+    latestVideo: { id: "v1", title: "Newest", createdAt: "2027-01-01T00:00:00Z" },
+    avatarUrl: "/api/channels/dhaka-films/avatar",
+    subscribedAt: "2026-12-01T00:00:00Z" },
+  { handle: "quiet-chan", displayName: "", subscriberCount: -4,
+    publicVideoCount: "junk", latestVideo: null,
+    avatarUrl: "https://evil.example/x.png" },
+  { handle: "dhaka-films", displayName: "Dupe" },
+  { handle: "bad handle!" }, null, { displayName: "No handle" },
+]);
+assert.equal(mappedSubs.length, 2, "malformed/dupe subscription rows drop");
+assert.equal(mappedSubs[0].handle, "dhaka-films");
+assert.equal(mappedSubs[0].latestVideo.title, "Newest");
+assert.equal(mappedSubs[0].avatarUrl, "/api/channels/dhaka-films/avatar");
+assert.equal(mappedSubs[1].displayName, "@quiet-chan");
+assert.equal(mappedSubs[1].subscriberCount, 0, "counts clamp at zero");
+assert.equal(mappedSubs[1].publicVideoCount, 0);
+assert.equal(mappedSubs[1].latestVideo, null);
+assert.equal(mappedSubs[1].avatarUrl, null, "external avatar URLs refused");
+assert.deepEqual(subs.mapSubscribedChannels("junk"), []);
+assert.equal(subs.videoCountLabel(1), "1 video");
+assert.equal(subs.videoCountLabel(2), "2 videos");
+assert.equal(subs.videoCountLabel(-1), "0 videos");
+for (const marker of ["ensureSubscriptions", "cinema-subscriptions.js",
+    "loadSubscriptions()", "clearSubscriptions()", 'id="subSection"',
+    "Channels You Follow"]) {
+  assert.ok(cinema.includes(marker), "cinema subscriptions wiring missing " + marker);
+}
+const subsModule = read("cinema-subscriptions.js");
+for (const marker of ["/channels/mine/subscriptions", "data-sub-open",
+    "data-sub-unsub", "Unsubscribe", "openChannel(b.dataset.subOpen)",
+    "You don't follow any channels yet", "Sign in to see the channels you follow",
+    "could not be loaded right now", "Could not unsubscribe"]) {
+  assert.ok(subsModule.includes(marker),
+    "cinema-subscriptions module missing " + marker);
+}
+assert.ok(sw.includes('"./cinema-subscriptions.js"'),
+  "SW shell must cache the lazy subscriptions module");
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

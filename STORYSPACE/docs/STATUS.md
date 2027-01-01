@@ -15,7 +15,8 @@ file in the same commit (enforced for routes by `web/docs-truth-smoke.js`).
 - Playback: entitlement-checked sessions (READY + rights window + PLUS tier),
   signed stream tokens, adaptive master playlist + quality selector, resume,
   continue watching for videos and episodes, next-episode autoplay.
-- Discovery: channels + subscriptions, category/tag search with explainable
+- Discovery: channels + subscriptions (incl. authenticated
+  "Channels you follow" list with measured counts/latest public upload), category/tag search with explainable
   ranking, recommendation shelves, likes/comments with one-level reply threads + creator-pinned comment/playlists/watch-later,
   comment moderation, creator analytics from measured view events
   (dashboard + per-video audience-retention curve in 10% steps +

@@ -3,6 +3,7 @@ package io.storyspace.channels;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.storyspace.accounts.Account;
 import io.storyspace.accounts.AccountRepository;
+import io.storyspace.video.AccessTier;
 import io.storyspace.video.VideoAsset;
 import io.storyspace.video.VideoAssetRepository;
 import io.storyspace.video.VideoVisibility;
@@ -14,6 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -324,12 +327,116 @@ class ChannelIntegrationTest {
                 .andExpect(jsonPath("$.visibility").value("PRIVATE"));
     }
 
+    @Test
+    void mySubscriptionsReturnsOnlyOwnFollowsWithPublicCounts() throws Exception {
+        User creatorA = register("follow-a");
+        User creatorB = register("follow-b");
+        User fan = register("follower");
+        User stranger = register("bystander");
+        String handleA = uniqueHandle("follow-a");
+        String handleB = uniqueHandle("follow-b");
+        UUID channelAId = UUID.fromString(mapper.readTree(
+                createChannel(creatorA, handleA).getResponse().getContentAsString())
+                .get("id").asText());
+        UUID channelBId = UUID.fromString(mapper.readTree(
+                createChannel(creatorB, handleB).getResponse().getContentAsString())
+                .get("id").asText());
+        Channel channelA = channels.findById(channelAId).orElseThrow();
+        Channel channelB = channels.findById(channelBId).orElseThrow();
+
+        // Channel A: one public ready video counts; private ready,
+        // public processing and public ready-but-out-of-rights do not.
+        VideoAsset publicReady = seedTitledVideo(creatorA.account(), channelA,
+                "A public ready", VideoVisibility.PUBLIC, true);
+        seedTitledVideo(creatorA.account(), channelA,
+                "A private ready", VideoVisibility.PRIVATE, true);
+        seedTitledVideo(creatorA.account(), channelA,
+                "A public processing", VideoVisibility.PUBLIC, false);
+        VideoAsset outOfRights = seedTitledVideo(creatorA.account(), channelA,
+                "A out of rights", VideoVisibility.PUBLIC, true);
+        outOfRights.configureAccess(AccessTier.FREE,
+                Instant.now().minus(10, ChronoUnit.DAYS),
+                Instant.now().minus(1, ChronoUnit.DAYS));
+        videos.save(outOfRights);
+        // Channel B has no videos at all: latestVideo must be null.
+        // A stranger follows B only; the fan follows both.
+        mvc.perform(post("/api/channels/" + handleA + "/subscribe")
+                .header("Authorization", fan.bearer())).andExpect(status().isOk());
+        mvc.perform(post("/api/channels/" + handleB + "/subscribe")
+                .header("Authorization", fan.bearer())).andExpect(status().isOk());
+        mvc.perform(post("/api/channels/" + handleB + "/subscribe")
+                .header("Authorization", stranger.bearer())).andExpect(status().isOk());
+
+        // Anonymous is rejected; a brand-new account gets an empty list.
+        mvc.perform(get("/api/channels/mine/subscriptions"))
+                .andExpect(status().isForbidden());
+        User newcomer = register("newcomer");
+        mvc.perform(get("/api/channels/mine/subscriptions")
+                        .header("Authorization", newcomer.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        // The fan sees exactly their two follows: A first (it has the
+        // freshest — only — public upload), B last with no latest video.
+        // Counts are measured: B has 2 subscribers (fan + stranger).
+        mvc.perform(get("/api/channels/mine/subscriptions")
+                        .header("Authorization", fan.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].handle").value(handleA))
+                .andExpect(jsonPath("$[0].subscriberCount").value(1))
+                .andExpect(jsonPath("$[0].publicVideoCount").value(1))
+                .andExpect(jsonPath("$[0].latestVideo.id")
+                        .value(publicReady.getId().toString()))
+                .andExpect(jsonPath("$[0].latestVideo.title").value("A public ready"))
+                .andExpect(jsonPath("$[0].hasAvatar").value(false))
+                .andExpect(jsonPath("$[0].avatarUrl").doesNotExist())
+                .andExpect(jsonPath("$[0].subscribedAt").exists())
+                .andExpect(jsonPath("$[1].handle").value(handleB))
+                .andExpect(jsonPath("$[1].subscriberCount").value(2))
+                .andExpect(jsonPath("$[1].publicVideoCount").value(0))
+                .andExpect(jsonPath("$[1].latestVideo").doesNotExist())
+                .andExpect(content().string(not(containsString("originals/"))));
+
+        // The stranger sees only B, never the fan's follows; the creator
+        // never sees their own channel.
+        mvc.perform(get("/api/channels/mine/subscriptions")
+                        .header("Authorization", stranger.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].handle").value(handleB));
+        mvc.perform(get("/api/channels/mine/subscriptions")
+                        .header("Authorization", creatorA.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        // Unsubscribing removes the channel from the list.
+        mvc.perform(delete("/api/channels/" + handleA + "/subscribe")
+                .header("Authorization", fan.bearer())).andExpect(status().isOk());
+        mvc.perform(get("/api/channels/mine/subscriptions")
+                        .header("Authorization", fan.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].handle").value(handleB));
+    }
+
     private void markReady(UUID videoId) {
         VideoAsset asset = videos.findById(videoId).orElseThrow();
         asset.attachOriginal("originals/" + videoId + ".mp4", "video/mp4", 1024);
         asset.markProcessing();
         asset.markReady(120);
         videos.save(asset);
+    }
+
+    private VideoAsset seedTitledVideo(Account owner, Channel channel, String title,
+                                       VideoVisibility visibility, boolean ready) {
+        VideoAsset asset = new VideoAsset(owner, title, "");
+        asset.assignChannel(channel);
+        asset.setVisibility(visibility);
+        asset.attachOriginal("originals/" + System.nanoTime() + ".mp4", "video/mp4", 1024);
+        asset.markProcessing();
+        if (ready) asset.markReady(60);
+        return videos.save(asset);
     }
 
     private VideoAsset seedVideo(Account owner, Channel channel,

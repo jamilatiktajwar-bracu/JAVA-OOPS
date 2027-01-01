@@ -4,6 +4,7 @@ import io.storyspace.channels.ChannelDtos.ChannelDto;
 import io.storyspace.channels.ChannelDtos.ChannelVideoDto;
 import io.storyspace.channels.ChannelDtos.CreateChannelRequest;
 import io.storyspace.channels.ChannelDtos.PublicChannelDto;
+import io.storyspace.channels.ChannelDtos.SubscribedChannelDto;
 import io.storyspace.channels.ChannelDtos.SubscriptionDto;
 import io.storyspace.channels.ChannelDtos.UpdateChannelRequest;
 import io.storyspace.channels.ChannelAvatarService;
@@ -61,6 +62,16 @@ public class ChannelController {
     @GetMapping("/mine")
     public ChannelDto mine() {
         return service.mine(current.require());
+    }
+
+    /**
+     * Channels the signed-in account follows, freshest public upload
+     * first. Literal segment ("mine" is a reserved handle), so it can
+     * never collide with /{handle}; anonymous callers get 401/403.
+     */
+    @GetMapping("/mine/subscriptions")
+    public List<SubscribedChannelDto> mySubscriptions() {
+        return service.mySubscriptions(current.require());
     }
 
     @PutMapping("/mine")

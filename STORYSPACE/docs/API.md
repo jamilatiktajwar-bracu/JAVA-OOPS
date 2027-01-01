@@ -6,7 +6,7 @@ Auth: `Authorization: Bearer <access token>` unless a route is listed as public 
 
 Public (no token): `GET /api/health`, `/api/auth/**` (register/login/refresh/verify/reset; the other auth routes check the token in-controller), `GET /api/catalog/**`, `GET /api/titles/{titleId}/episodes`, `GET /api/discover/**`, `GET /api/channels/{handle}`, its videos and its avatar image, `GET /api/reviews/title/{titleId}`, `GET /api/social/profiles*`, `GET /api/videos/{videoId}/engagement|comments` and comment replies, `GET /api/videos/{videoId}/captions` and its language tracks (READY+PUBLIC+in-rights only; private titles' captions need the owner token), `GET /api/playlists/{id}` (public playlists only; private ones 404), `GET /api/subscriptions/plans`, share/sitemap/robots pages, static web assets, `POST /api/payments/webhook` (the provider signature is the authentication) and the HLS manifest/segment GETs under `/api/playback/` (the short-lived signed stream token is the authentication, entitlement re-checked per request). Everything else needs a token; `/api/admin/*` additionally needs the ADMIN role.
 
-Total routes: **156**.
+Total routes: **157**.
 
 ## /api/admin
 
@@ -79,6 +79,7 @@ Total routes: **156**.
 |---|---|
 | POST | `/api/channels` |
 | GET | `/api/channels/mine` |
+| GET | `/api/channels/mine/subscriptions` |
 | PUT | `/api/channels/mine` |
 | PUT | `/api/channels/mine/avatar` |
 | DELETE | `/api/channels/mine/avatar` |

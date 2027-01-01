@@ -243,6 +243,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   <p><button class="btn info" id="histClear" hidden>Clear</button></p>
   <div class="grid" id="histGrid"></div><div class="empty" id="histEmpty">Nothing watched yet.</div>
   <div id="plSection"><h1 style="margin-top:34px">Your Playlists</h1><p class="lede" id="plLede">Sign in to build playlists of creator uploads.</p></div>
+  <div id="subSection"><h1>Channels You Follow</h1><p class="lede" id="subLede"></p></div>
 </div></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Title details"><div class="sheet-box" id="sheetBox"></div></div>
@@ -411,7 +412,7 @@ function renderList(){
   $("#histEmpty").style.display=(h.length||srvHist.length)?"none":"block";
   $("#histLede").textContent=srvHist.length?"Synced with your account.":"Resume anytime.";
   $("#histClear").hidden=!srvHist.length;
-  bindCards();loadPlaylists();
+  bindCards();loadPlaylists();loadSubscriptions();
 }
 function nav(v){
   $$(".view").forEach(x=>x.classList.remove("on"));
@@ -522,6 +523,9 @@ async function loadPlaylists(){
   try{(await ensurePlaylists()).loadPlaylists()}
   catch{const lede=$("#plLede");if(lede)lede.textContent="Playlists could not be loaded right now — check your connection."}
 }
+function ensureSubscriptions(){return lazyModule("cinema-subscriptions.js","StoryspaceCinemaSubscriptions",{$,esc,apiFetch,authToken,apiRoot,openAuth,openChannel,setSyncNote})}
+async function loadSubscriptions(){try{(await ensureSubscriptions()).loadSubscriptions()}catch{const l=$("#subLede");if(l)l.textContent="Could not load."}}
+function clearSubscriptions(){lazyMods["cinema-subscriptions.js"]?.then(m=>m.clearSubscriptions()).catch(()=>{})}
 function setBellBadge(count){
   const badge=$("#bellBadge"),btn=$("#bellBtn");
   if(!badge||!btn)return;
@@ -1091,6 +1095,7 @@ function account(){try{return JSON.parse(localStorage.getItem("storyspace.accoun
 function clearSession(){
   try{localStorage.removeItem("storyspace.token");localStorage.removeItem("storyspace.account");localStorage.removeItem("storyspace.refreshToken")}catch{}
   episodeShelf=[];recommendationShelves=[];srvHist=[];
+  clearSubscriptions();
   renderAccountBtn();
 }
 function renderAccountBtn(){

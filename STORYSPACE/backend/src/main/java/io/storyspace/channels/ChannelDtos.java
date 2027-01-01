@@ -67,4 +67,22 @@ public final class ChannelDtos {
 
     public record SubscriptionDto(String handle, boolean subscribed, long subscriberCount) {
     }
+
+    /** Latest READY + PUBLIC + in-rights video of a followed channel. */
+    public record LatestVideoDto(UUID id, String title, Instant createdAt) {
+    }
+
+    /**
+     * One channel the signed-in account follows ("My Subscriptions").
+     * Counts are measured server-side; publicVideoCount/latestVideo cover
+     * READY + PUBLIC + in-rights videos only, so private, processing and
+     * out-of-rights uploads never leak. avatarUrl is the public avatar
+     * path when one is uploaded (else null); storage keys never appear.
+     */
+    public record SubscribedChannelDto(String handle, String displayName, String bio,
+                                       boolean hasAvatar, String avatarUrl,
+                                       long subscriberCount, long publicVideoCount,
+                                       LatestVideoDto latestVideo,
+                                       Instant subscribedAt) {
+    }
 }

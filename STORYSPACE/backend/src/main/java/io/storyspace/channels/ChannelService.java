@@ -4,7 +4,9 @@ import io.storyspace.accounts.Account;
 import io.storyspace.channels.ChannelDtos.ChannelDto;
 import io.storyspace.channels.ChannelDtos.ChannelVideoDto;
 import io.storyspace.channels.ChannelDtos.CreateChannelRequest;
+import io.storyspace.channels.ChannelDtos.LatestVideoDto;
 import io.storyspace.channels.ChannelDtos.PublicChannelDto;
+import io.storyspace.channels.ChannelDtos.SubscribedChannelDto;
 import io.storyspace.channels.ChannelDtos.SubscriptionDto;
 import io.storyspace.channels.ChannelDtos.UpdateChannelRequest;
 import io.storyspace.video.VideoAssetRepository;
@@ -16,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -111,6 +115,48 @@ public class ChannelService {
                 .stream()
                 .map(v -> new ChannelVideoDto(v.getId(), v.getTitle(), v.getDescription(),
                         v.getDurationSeconds(), v.getAccessTier().name(), v.getCreatedAt()))
+                .toList();
+    }
+
+    /**
+     * Channels this account follows. Only the caller's own subscriptions
+     * are returned (own channel filtered out defensively, though
+     * subscribe-own is already rejected). Video counts and the latest
+     * video cover READY + PUBLIC + in-rights uploads only — the same
+     * visibility/rights rules as discovery — so private, processing and
+     * out-of-rights videos never surface. Sorted by freshest public
+     * upload first, then most recently subscribed; channels with no
+     * public videos sort last.
+     */
+    @Transactional(readOnly = true)
+    public List<SubscribedChannelDto> mySubscriptions(Account viewer) {
+        Instant now = Instant.now();
+        return subscriptions.findBySubscriber_Id(viewer.getId()).stream()
+                .filter(s -> !s.getChannel().getOwner().getId().equals(viewer.getId()))
+                .map(s -> {
+                    Channel channel = s.getChannel();
+                    var publicVideos = videos
+                            .findByChannel_IdAndStatusAndVisibilityOrderByCreatedAtDesc(
+                                    channel.getId(), VideoStatus.READY, VideoVisibility.PUBLIC)
+                            .stream()
+                            .filter(v -> v.withinRightsWindow(now))
+                            .toList();
+                    LatestVideoDto latest = publicVideos.isEmpty() ? null
+                            : new LatestVideoDto(publicVideos.get(0).getId(),
+                                    publicVideos.get(0).getTitle(),
+                                    publicVideos.get(0).getCreatedAt());
+                    return new SubscribedChannelDto(channel.getHandle(),
+                            channel.getDisplayName(), channel.getBio(),
+                            channel.hasServableAvatar(), channel.avatarUrl(),
+                            subscriptions.countByChannel_Id(channel.getId()),
+                            publicVideos.size(), latest, s.getCreatedAt());
+                })
+                .sorted(Comparator
+                        .comparing((SubscribedChannelDto d) -> d.latestVideo() == null
+                                ? null : d.latestVideo().createdAt(),
+                                Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(SubscribedChannelDto::subscribedAt,
+                                Comparator.reverseOrder()))
                 .toList();
     }
 
