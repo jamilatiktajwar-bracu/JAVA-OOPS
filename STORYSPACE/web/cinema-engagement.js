@@ -53,11 +53,12 @@
           const open=!isReply&&openThreads.has(cm.id);
           return `
            <div class="comment"><div class="cava" aria-hidden="true">${esc(cm.authorName.slice(0,1).toUpperCase())}</div>
-            <div class="cbody"><div class="cmeta"><b>${esc(cm.authorName)}</b> · ${esc(CinemaApi.commentTimeLabel(cm.createdAt))}</div>
+            <div class="cbody">${cm.pinned?'<div class="cmeta">📌 Pinned by creator</div>':""}<div class="cmeta"><b>${esc(cm.authorName)}</b> · ${esc(CinemaApi.commentTimeLabel(cm.createdAt))}</div>
             <p>${esc(cm.body)}</p>
             <div class="cact">
               ${signed?`<button type="button" data-reply-to="${parentId}">Reply</button>`:""}
               ${!isReply&&cm.replyCount>0?`<button type="button" data-toggle-replies="${cm.id}" aria-expanded="${open}">${open?"Hide replies":`View ${cm.replyCount} ${cm.replyCount===1?"reply":"replies"}`}</button>`:""}
+              ${signed&&!isReply&&state.canModerate?`<button type="button" data-pin-comment="${cm.id}" aria-pressed="${cm.pinned}">${cm.pinned?"Unpin":"Pin"}</button>`:""}
               ${signed?(cm.mine
                 ?`<button type="button" data-del-comment="${cm.id}" data-parent="${isReply?parentId:""}">Delete</button>`
                 :`<button type="button" data-report-comment="${cm.id}">Report</button>`):""}
@@ -106,7 +107,7 @@
           try{
             const created=CinemaApi.mapComment(await apiFetch(base+"/comments",
               {method:"POST",body:JSON.stringify({body})}),account()?.id);
-            if(created)comments=[created,...comments];
+            if(created)comments=[...comments.filter(cm=>cm.pinned),created,...comments.filter(cm=>!cm.pinned)];
             state={...state,commentCount:state.commentCount+1};render("Comment posted.");
           }catch(e){render(e.status===401?"Your session expired — sign in again to comment.":"Could not post your comment — try again.")}
         };
@@ -196,6 +197,26 @@
               }catch{/* reply is posted; thread loads on next toggle */}
             }
           }catch(e){render(e.status===401?"Your session expired — sign in again to reply.":"Could not post your reply — try again.")}
+        });
+        $$("[data-pin-comment]").forEach(btn=>btn.onclick=async()=>{
+          const id=btn.dataset.pinComment;
+          const target=comments.find(cm=>cm.id===id);
+          if(!target)return;
+          btn.disabled=true;
+          try{
+            const updated=CinemaApi.mapComment(await apiFetch(
+              base+"/comments/"+encodeURIComponent(id)+"/pin",
+              {method:"PUT",body:JSON.stringify({pinned:!target.pinned})}),
+              account()?.id);
+            if(updated){
+              // One pinned comment per video; pinned sorts first.
+              comments.forEach(cm=>{cm.pinned=cm.id===id?updated.pinned:false});
+              comments=[...comments.filter(cm=>cm.pinned),
+                ...comments.filter(cm=>!cm.pinned)];
+            }
+            render(updated&&updated.pinned?"Comment pinned.":"Comment unpinned.");
+          }catch(e){render(e.status===401?"Your session expired — sign in again."
+            :"Could not pin that comment — try again.")}
         });
         $$("[data-report-comment]").forEach(btn=>btn.onclick=async()=>{
           btn.disabled=true;

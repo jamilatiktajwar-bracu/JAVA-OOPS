@@ -18,8 +18,10 @@ public final class EngagementDtos {
     public record ReactionRequest(@NotNull VideoReaction.Kind reaction) {
     }
 
+    /** canModerate: the viewer owns the video (or is admin) — pin/hide UI. */
     public record EngagementSummaryDto(UUID videoId, long likeCount, long dislikeCount,
-                                       long commentCount, String myReaction) {
+                                       long commentCount, String myReaction,
+                                       boolean canModerate) {
     }
 
     /** parentId set = reply to that (top-level) comment on the same video. */
@@ -29,7 +31,7 @@ public final class EngagementDtos {
 
     public record CommentDto(UUID id, UUID videoId, UUID authorId, String authorName,
                              String body, String status, Instant createdAt,
-                             UUID parentId, long replyCount) {
+                             UUID parentId, long replyCount, boolean pinned) {
         static CommentDto from(VideoComment comment) {
             return from(comment, 0);
         }
@@ -39,7 +41,7 @@ public final class EngagementDtos {
                     comment.getAuthor().getId(), comment.getAuthor().getDisplayName(),
                     comment.getBody(), comment.getStatus().name(), comment.getCreatedAt(),
                     comment.getParent() == null ? null : comment.getParent().getId(),
-                    replyCount);
+                    replyCount, comment.isPinned());
         }
     }
 
@@ -48,6 +50,9 @@ public final class EngagementDtos {
     }
 
     public record HideCommentRequest(boolean hidden) {
+    }
+
+    public record PinCommentRequest(boolean pinned) {
     }
 
     public record ReportCommentRequest(

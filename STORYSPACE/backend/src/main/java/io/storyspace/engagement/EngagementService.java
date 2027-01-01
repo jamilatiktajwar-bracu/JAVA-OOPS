@@ -106,7 +106,9 @@ public class EngagementService {
                 reactions.countByVideo_IdAndReaction(video.getId(), VideoReaction.Kind.LIKE),
                 reactions.countByVideo_IdAndReaction(video.getId(), VideoReaction.Kind.DISLIKE),
                 comments.countByVideo_IdAndStatus(video.getId(), VideoComment.Status.VISIBLE),
-                mine);
+                mine,
+                viewer != null && (video.getOwner().getId().equals(viewer.getId())
+                        || "ADMIN".equals(viewer.getRole())));
     }
 
     // ---- comments --------------------------------------------------------
@@ -117,9 +119,11 @@ public class EngagementService {
         requirePublicVideo(videoId);
         int safePage = Math.max(0, page);
         int safeSize = Math.min(100, Math.max(1, size));
-        List<VideoComment> visible = comments
+        List<VideoComment> visible = new ArrayList<>(comments
                 .findByVideo_IdAndStatusAndParentIsNullOrderByCreatedAtDesc(
-                        videoId, VideoComment.Status.VISIBLE);
+                        videoId, VideoComment.Status.VISIBLE));
+        // Pinned comment first, then newest (stable for the rest).
+        visible.sort((a, b) -> Boolean.compare(b.isPinned(), a.isPinned()));
         long total = visible.size();
         int from = Math.min(visible.size(), safePage * safeSize);
         int to = Math.min(visible.size(), from + safeSize);
@@ -241,6 +245,49 @@ public class EngagementService {
                     "Only the video owner or an admin can moderate comments.");
         }
         comment.setHidden(hidden);
+        return CommentDto.from(comments.save(comment));
+    }
+
+    /**
+     * Pin/unpin a top-level comment (video owner or admin only). At most
+     * one pinned comment per video: pinning unpins the previous one.
+     * Replies and hidden comments cannot be pinned; unpin is idempotent.
+     * The author is notified when someone else pins their comment.
+     */
+    @Transactional
+    public CommentDto setCommentPinned(Account viewer, UUID videoId, UUID commentId,
+                                       boolean pinned) {
+        VideoComment comment = requireComment(videoId, commentId);
+        boolean allowed = comment.getVideo().getOwner().getId().equals(viewer.getId())
+                || "ADMIN".equals(viewer.getRole());
+        if (!allowed) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the video owner or an admin can pin comments.");
+        }
+        if (pinned && (comment.getParent() != null
+                || comment.getStatus() != VideoComment.Status.VISIBLE)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Only a visible top-level comment can be pinned.");
+        }
+        if (pinned && !comment.isPinned()) {
+            for (VideoComment other
+                    : comments.findByVideo_IdAndPinnedAtIsNotNull(videoId)) {
+                if (!other.getId().equals(commentId)) {
+                    other.setPinned(false);
+                    comments.save(other);
+                }
+            }
+            comment.setPinned(true);
+            if (!comment.getAuthor().getId().equals(viewer.getId())) {
+                notifications.create(comment.getAuthor(), "COMMENT_PINNED",
+                        "Your comment was pinned",
+                        "Your comment on \"" + comment.getVideo().getTitle()
+                                + "\" was pinned by the creator.",
+                        "VIDEO", comment.getVideo().getId());
+            }
+        } else if (!pinned && comment.isPinned()) {
+            comment.setPinned(false);
+        }
         return CommentDto.from(comments.save(comment));
     }
 

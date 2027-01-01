@@ -6,7 +6,7 @@ Auth: `Authorization: Bearer <access token>` unless a route is listed as public 
 
 Public (no token): `GET /api/health`, `/api/auth/**` (register/login/refresh/verify/reset; the other auth routes check the token in-controller), `GET /api/catalog/**`, `GET /api/titles/{titleId}/episodes`, `GET /api/discover/**`, `GET /api/channels/{handle}` and its videos, `GET /api/reviews/title/{titleId}`, `GET /api/social/profiles*`, `GET /api/videos/{videoId}/engagement|comments` and comment replies, `GET /api/playlists/{id}` (public playlists only; private ones 404), `GET /api/subscriptions/plans`, share/sitemap/robots pages, static web assets, `POST /api/payments/webhook` (the provider signature is the authentication) and the HLS manifest/segment GETs under `/api/playback/` (the short-lived signed stream token is the authentication, entitlement re-checked per request). Everything else needs a token; `/api/admin/*` additionally needs the ADMIN role.
 
-Total routes: **148**.
+Total routes: **149**.
 
 ## /api/admin
 
@@ -257,6 +257,7 @@ Total routes: **148**.
 | POST | `/api/videos/{videoId}/comments` |
 | DELETE | `/api/videos/{videoId}/comments/{commentId}` |
 | POST | `/api/videos/{videoId}/comments/{commentId}/report` |
+| PUT | `/api/videos/{videoId}/comments/{commentId}/pin` |
 | PUT | `/api/videos/{videoId}/comments/{commentId}/visibility` |
 | GET | `/api/videos/{videoId}/engagement` |
 | DELETE | `/api/videos/{videoId}/reaction` |

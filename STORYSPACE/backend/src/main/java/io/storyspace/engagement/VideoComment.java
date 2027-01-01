@@ -48,6 +48,10 @@ public class VideoComment {
     @Column(nullable = false, length = 10)
     private Status status = Status.VISIBLE;
 
+    /** Set while this top-level comment is pinned by the video owner. */
+    @Column(name = "pinned_at")
+    private Instant pinnedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -82,8 +86,16 @@ public class VideoComment {
 
     public void setHidden(boolean hidden) {
         status = hidden ? Status.HIDDEN : Status.VISIBLE;
+        if (hidden) pinnedAt = null; // a hidden comment is never pinned
         updatedAt = Instant.now();
     }
+
+    public void setPinned(boolean pinned) {
+        pinnedAt = pinned ? Instant.now() : null;
+        updatedAt = Instant.now();
+    }
+
+    public boolean isPinned() { return pinnedAt != null; }
 
     public UUID getId() { return id; }
     public VideoAsset getVideo() { return video; }
@@ -91,6 +103,7 @@ public class VideoComment {
     public VideoComment getParent() { return parent; }
     public String getBody() { return body; }
     public Status getStatus() { return status; }
+    public Instant getPinnedAt() { return pinnedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -573,6 +573,7 @@
       dislikeCount: count(dto.dislikeCount),
       commentCount: count(dto.commentCount),
       myReaction: mine === "LIKE" || mine === "DISLIKE" ? mine : null,
+      canModerate: dto.canModerate === true,
     };
   }
 
@@ -601,6 +602,7 @@
       parentId: /^[0-9a-f-]{36}$/i.test(String(dto.parentId || ""))
         ? String(dto.parentId) : null,
       replyCount: Number.isFinite(replies) && replies > 0 ? replies : 0,
+      pinned: dto.pinned === true && !dto.parentId,
     };
   }
 

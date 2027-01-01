@@ -22,6 +22,8 @@ public interface VideoCommentRepository extends JpaRepository<VideoComment, UUID
 
     List<VideoComment> findByParent_Id(UUID parentId);
 
+    List<VideoComment> findByVideo_IdAndPinnedAtIsNotNull(UUID videoId);
+
     long countByVideo_IdAndStatus(UUID videoId, VideoComment.Status status);
 
     long countByParent_IdAndStatus(UUID parentId, VideoComment.Status status);

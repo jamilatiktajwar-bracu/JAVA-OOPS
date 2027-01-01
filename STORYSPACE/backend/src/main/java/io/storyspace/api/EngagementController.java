@@ -7,6 +7,7 @@ import io.storyspace.engagement.EngagementDtos.CommentReportDto;
 import io.storyspace.engagement.EngagementDtos.CreateCommentRequest;
 import io.storyspace.engagement.EngagementDtos.EngagementSummaryDto;
 import io.storyspace.engagement.EngagementDtos.HideCommentRequest;
+import io.storyspace.engagement.EngagementDtos.PinCommentRequest;
 import io.storyspace.engagement.EngagementDtos.ReactionRequest;
 import io.storyspace.engagement.EngagementDtos.ReportCommentRequest;
 import io.storyspace.engagement.EngagementService;
@@ -95,6 +96,14 @@ public class EngagementController {
                                        @Valid @RequestBody HideCommentRequest request) {
         return engagement.setCommentHidden(current.require(), videoId, commentId,
                 request.hidden());
+    }
+
+    @PutMapping("/comments/{commentId}/pin")
+    public CommentDto setCommentPinned(@PathVariable UUID videoId,
+                                       @PathVariable UUID commentId,
+                                       @Valid @RequestBody PinCommentRequest request) {
+        return engagement.setCommentPinned(current.require(), videoId, commentId,
+                request.pinned());
     }
 
     @PostMapping("/comments/{commentId}/report")

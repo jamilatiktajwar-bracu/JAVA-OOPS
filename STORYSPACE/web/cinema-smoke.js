@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v351/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v352/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -324,7 +324,9 @@ assert.ok(sw.includes("ignoreSearch"), "offline account-action links must match 
 // own-comment detection, relative time, server comment-length rule.
 assert.deepEqual(CinemaApi.mapEngagementSummary(
   { likeCount: 12.9, dislikeCount: -3, commentCount: "4", myReaction: "LIKE" }),
-  { likeCount: 12, dislikeCount: 0, commentCount: 4, myReaction: "LIKE" });
+  { likeCount: 12, dislikeCount: 0, commentCount: 4, myReaction: "LIKE", canModerate: false });
+assert.equal(CinemaApi.mapEngagementSummary({ canModerate: true }).canModerate, true);
+assert.equal(CinemaApi.mapEngagementSummary({ canModerate: "yes" }).canModerate, false);
 assert.equal(CinemaApi.mapEngagementSummary(
   { likeCount: 0, dislikeCount: 0, commentCount: 0, myReaction: "MEH" }).myReaction, null);
 assert.equal(CinemaApi.mapEngagementSummary(null), null);
@@ -336,7 +338,10 @@ const commentDto = { id: uuid, authorId: "me", authorName: "Jamil", body: "  Nic
   status: "VISIBLE", createdAt: "2026-12-31T10:00:00Z" };
 assert.deepEqual(CinemaApi.mapComment(commentDto, "me"),
   { id: uuid, authorName: "Jamil", body: "Nice!", createdAt: "2026-12-31T10:00:00Z", mine: true,
-    parentId: null, replyCount: 0 });
+    parentId: null, replyCount: 0, pinned: false });
+assert.equal(CinemaApi.mapComment({ ...commentDto, pinned: true }, "me").pinned, true);
+assert.equal(CinemaApi.mapComment({ ...commentDto, pinned: true, parentId: uuid }, "me").pinned, false,
+  "replies are never pinned");
 const replyDto = { ...commentDto, parentId: uuid, replyCount: 3.9 };
 assert.equal(CinemaApi.mapComment(replyDto, "me").parentId, uuid);
 assert.equal(CinemaApi.mapComment(replyDto, "me").replyCount, 3);
@@ -363,7 +368,7 @@ for (const marker of ["loadEngagement", "cinema-engagement.js"]) {
 const engagementModule = read("cinema-engagement.js");
 for (const marker of ["/engagement", "/reaction", "/comments",
     "mapEngagementSummary", "data-del-comment", "data-report-comment",
-    "data-reply-to", "data-toggle-replies", "data-post-reply", "/replies?page="]) {
+    "data-reply-to", "data-toggle-replies", "data-post-reply", "/replies?page=", "data-pin-comment", "/pin", "Pinned by creator"]) {
   assert.ok(engagementModule.includes(marker),
     "cinema-engagement module missing " + marker);
 }

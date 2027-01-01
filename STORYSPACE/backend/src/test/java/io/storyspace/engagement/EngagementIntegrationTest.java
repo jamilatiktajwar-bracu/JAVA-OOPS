@@ -487,4 +487,91 @@ class EngagementIntegrationTest {
         mvc.perform(get("/api/videos/" + video.getId() + "/engagement"))
                 .andExpect(jsonPath("$.commentCount").value(0));
     }
+
+    @Test
+    void creatorPinsOneCommentPerVideo() throws Exception {
+        User creator = register("pincreator");
+        User viewer = register("pinviewer");
+        User other = register("pinother");
+        VideoAsset video = seed(creator.account(), null, "Pin me",
+                VideoVisibility.PUBLIC, true);
+        String base = "/api/videos/" + video.getId() + "/comments";
+
+        String first = postComment(base, viewer, "First comment");
+        String second = postComment(base, other, "Second comment");
+        String reply = mapper.readTree(mvc.perform(post(base)
+                        .header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"a reply\",\"parentId\":\"" + first + "\"}"))
+                .andExpect(status().isCreated()).andReturn()
+                .getResponse().getContentAsString()).get("id").asText();
+
+        // Only the video owner (or admin) can pin; summary says who can.
+        mvc.perform(put(base + "/" + first + "/pin")
+                        .header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pinned\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/videos/" + video.getId() + "/engagement")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(jsonPath("$.canModerate").value(true));
+        mvc.perform(get("/api/videos/" + video.getId() + "/engagement")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(jsonPath("$.canModerate").value(false));
+
+        // Replies cannot be pinned.
+        mvc.perform(put(base + "/" + reply + "/pin")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pinned\":true}"))
+                .andExpect(status().isBadRequest());
+
+        // Pinning the older comment puts it first and notifies its author.
+        mvc.perform(put(base + "/" + first + "/pin")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pinned\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned").value(true));
+        mvc.perform(get(base))
+                .andExpect(jsonPath("$.items[0].id").value(first))
+                .andExpect(jsonPath("$.items[0].pinned").value(true))
+                .andExpect(jsonPath("$.items[1].pinned").value(false));
+        mvc.perform(get("/api/notifications")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(content().string(containsString("COMMENT_PINNED")));
+
+        // Pinning another comment unpins the previous one (one per video).
+        mvc.perform(put(base + "/" + second + "/pin")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pinned\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(base))
+                .andExpect(jsonPath("$.items[0].id").value(second))
+                .andExpect(jsonPath("$.items[1].pinned").value(false));
+
+        // Hiding the pinned comment clears the pin; unpin is idempotent.
+        mvc.perform(put(base + "/" + second + "/visibility")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"hidden\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned").value(false));
+        mvc.perform(put(base + "/" + first + "/pin")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pinned\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned").value(false));
+    }
+
+    private String postComment(String base, User author, String body) throws Exception {
+        return mapper.readTree(mvc.perform(post(base)
+                        .header("Authorization", author.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"" + body + "\"}"))
+                .andExpect(status().isCreated()).andReturn()
+                .getResponse().getContentAsString()).get("id").asText();
+    }
 }

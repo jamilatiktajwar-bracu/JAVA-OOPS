@@ -16,7 +16,7 @@ file in the same commit (enforced for routes by `web/docs-truth-smoke.js`).
   signed stream tokens, adaptive master playlist + quality selector, resume,
   continue watching for videos and episodes, next-episode autoplay.
 - Discovery: channels + subscriptions, category/tag search with explainable
-  ranking, recommendation shelves, likes/comments with one-level reply threads/playlists/watch-later,
+  ranking, recommendation shelves, likes/comments with one-level reply threads + creator-pinned comment/playlists/watch-later,
   comment moderation, creator analytics from measured view events.
 - Cinema web UI: cinematic home rails, Movies/TV/Anime catalogues, seasons and
   episodes, My List / Watch History sync, in-app account, share links.
