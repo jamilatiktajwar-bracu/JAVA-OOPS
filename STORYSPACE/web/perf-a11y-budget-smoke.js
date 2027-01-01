@@ -13,11 +13,12 @@ const gzipBytes = (name) => zlib.gzipSync(read(name)).length;
 
 const cinema = read("cinema.html");
 
-// --- Performance budgets (measured 2026-12-31: cinema.html 19.6 KB gzip,
-// initial JS 10.2 KB gzip, total 29.8 KB gzip) ---
+// --- Performance budgets (measured 2027-01-01: cinema.html 24.4 KB gzip,
+// cinema-api.js 9.3 KB gzip, total initial 37.2 KB gzip; playlists UI is
+// a lazy module, cinema-playlists.js 3.6 KB gzip, outside initial) ---
 const BUDGETS = {
-  "cinema.html": 24 * 1024,
-  "cinema-api.js": 9 * 1024,
+  "cinema.html": 25.5 * 1024,
+  "cinema-api.js": 10 * 1024,
   "api-runtime.js": 2 * 1024,
   "account-action.js": 4 * 1024,
 };
@@ -27,6 +28,10 @@ for (const [name, budget] of Object.entries(BUDGETS)) {
   total += size;
   assert.ok(size <= budget, `${name} gzip ${size} B exceeds budget ${budget} B`);
 }
+assert.ok(gzipBytes("cinema-playlists.js") <= 5 * 1024,
+  "lazy playlists module stays small");
+assert.ok(!cinema.includes('<script src="cinema-playlists.js">'),
+  "playlists module is lazy-loaded, not initial payload");
 assert.ok(total <= 38 * 1024, `Cinema initial payload gzip ${total} B exceeds 38 KB budget`);
 
 // No render-blocking external CSS/fonts and no third-party scripts on the

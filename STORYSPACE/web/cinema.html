@@ -231,6 +231,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   <h1 style="margin-top:34px">Watch History</h1><p class="lede" id="histLede">Pick up where you left off.</p>
   <p><button class="btn info" id="histClear" hidden>Clear</button></p>
   <div class="grid" id="histGrid"></div><div class="empty" id="histEmpty">Nothing watched yet.</div>
+  <div id="plSection"><h1 style="margin-top:34px">Your Playlists</h1><p class="lede" id="plLede">Sign in to build playlists of creator uploads.</p></div>
 </div></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Title details"><div class="sheet-box" id="sheetBox"></div></div>
@@ -399,7 +400,7 @@ function renderList(){
   $("#histEmpty").style.display=(h.length||srvHist.length)?"none":"block";
   $("#histLede").textContent=srvHist.length?"Synced with your account.":"Resume anytime.";
   $("#histClear").hidden=!srvHist.length;
-  bindCards();
+  bindCards();loadPlaylists();
 }
 function nav(v){
   $$(".view").forEach(x=>x.classList.remove("on"));
@@ -444,6 +445,7 @@ function openSheet(id){
      ${c.catalog&&c.series?'<div id="episodes"><div class="ep-head"><h2>Episodes</h2></div><div class="ep-note">Loading episodes…</div></div>':""}
      <div class="actions">
        <button id="toggleList"><span class="ic">${inList?"✓":"＋"}</span>My List</button>
+      ${c.server?'<button id="savePlaylistBtn"><span class="ic">▤</span>Save</button>':""}
        <button id="shareBtn"><span class="ic">↗</span>Share</button>
        <button id="rateBtn"><span class="ic">★</span>Rate</button>
      </div>
@@ -479,8 +481,43 @@ function openSheet(id){
     loadEpisodes(c);
   }
   if(c.server){loadEngagement(c);loadRelated(c)}
+  const saveBtn=$("#savePlaylistBtn");
+  if(saveBtn)saveBtn.onclick=()=>{if(!authToken()){openAuth("login");return}openPlaylistPicker(c)};
   const chanBtn=$("#channelBtn");
   if(chanBtn)chanBtn.onclick=()=>openChannel(c.channelHandle,c.id);
+}
+// Playlists load lazily (cinema-playlists.js) so the initial Cinema
+// payload stays inside its perf budget; first Save / My List visit for a
+// signed-in account fetches the module once.
+let plModule=null,plLoading=null;
+function ensurePlaylists(){
+  if(plModule)return Promise.resolve(plModule);
+  if(!plLoading)plLoading=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src="cinema-playlists.js";
+    sc.onload=()=>{
+      plModule=window.StoryspaceCinemaPlaylists.create({$,esc,apiFetch,
+        authToken,apiRoot,openAuth,openSheet,closeSheet,card,bindCards,
+        setSyncNote,mergeItems:items=>{CAT=CinemaApi.mergeCatalogue(CAT,items)}});
+      resolve(plModule);
+    };
+    sc.onerror=reject;
+    document.head.appendChild(sc);
+  });
+  return plLoading;
+}
+async function loadPlaylists(){
+  if(!authToken()||!apiRoot()){
+    const lede=$("#plLede");if(lede)lede.textContent="Sign in to build playlists of creator uploads.";
+    const form=$("#plCreate");if(form)form.hidden=true;
+    return;
+  }
+  try{(await ensurePlaylists()).loadPlaylists()}
+  catch{const lede=$("#plLede");if(lede)lede.textContent="Playlists could not be loaded right now — check your connection."}
+}
+async function openPlaylistPicker(c){
+  try{(await ensurePlaylists()).openPlaylistPicker(c)}
+  catch{setSyncNote("Playlists could not be loaded right now — check your connection.")}
 }
 // Creator channel page inside the sheet: public header + READY/PUBLIC
 // videos from the channel API, subscribe state from the server for the
@@ -1076,6 +1113,7 @@ $$("[data-nav]").forEach(b=>b.onclick=()=>nav(b.dataset.nav));
 $("#fGenre").onchange=e=>{catGenre=e.target.value;renderCatalogue()};
 $("#fYear").onchange=e=>{catYear=e.target.value;renderCatalogue()};$("#fSort").onchange=renderCatalogue;
 $("#histClear").onclick=()=>histDel("/playback/history",()=>{for(const e of srvHist)delete history[e.card.id];store.set("ss_hist",history);srvHist=[]});
+
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
 $("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorChain=new Set();$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};

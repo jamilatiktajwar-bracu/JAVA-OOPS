@@ -776,6 +776,58 @@
     return items;
   }
 
+
+  /** PlaylistDto -> picker/section row; watch-later stays flagged so the
+   * UI can keep it as My List instead of a second copy. */
+  function mapPlaylist(dto) {
+    if (!dto || !dto.id || !String(dto.name || "").trim()) return null;
+    const count = Math.floor(Number(dto.itemCount));
+    return {
+      id: String(dto.id),
+      name: String(dto.name).trim(),
+      description: String(dto.description || "").trim(),
+      visibility: String(dto.visibility || "").toUpperCase() === "PUBLIC"
+        ? "PUBLIC" : "PRIVATE",
+      watchLater: dto.watchLater === true,
+      itemCount: Number.isFinite(count) && count > 0 ? count : 0,
+    };
+  }
+
+  /** Own playlists: server order kept, duplicates/malformed dropped. */
+  function mapPlaylists(list) {
+    const seen = new Set();
+    const out = [];
+    for (const dto of Array.isArray(list) ? list : []) {
+      const row = mapPlaylist(dto);
+      if (!row || seen.has(row.id)) continue;
+      seen.add(row.id);
+      out.push(row);
+      if (out.length >= 100) break;
+    }
+    return out;
+  }
+
+  /** PlaylistDetailDto items -> cards in playlist position order. */
+  function mapPlaylistItems(detail) {
+    const items = Array.isArray(detail?.items) ? [...detail.items] : [];
+    items.sort((a, b) => (Number(a?.position) || 0) - (Number(b?.position) || 0));
+    const seen = new Set();
+    const out = [];
+    for (const item of items) {
+      const card = mapWatchLaterItem(item);
+      if (!card || seen.has(card.id)) continue;
+      seen.add(card.id);
+      out.push(card);
+    }
+    return out;
+  }
+
+  function playlistContains(detail, videoId) {
+    const wanted = String(videoId || "");
+    if (!wanted || !Array.isArray(detail?.items)) return false;
+    return detail.items.some(item => String(item?.videoId || "") === wanted);
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -788,5 +840,6 @@
     mapEngagementSummary, reactionAction, mapComment, commentTimeLabel,
     validateCommentBody, mapRecommendationShelves, mapRelatedVideos,
     mapChannelPage, subscriberLabel, mapChannelVideos, pickUpNext,
+    mapPlaylist, mapPlaylists, mapPlaylistItems, playlistContains,
   });
 });

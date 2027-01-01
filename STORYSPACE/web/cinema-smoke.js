@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v347/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v348/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -459,6 +459,49 @@ assert.equal(CinemaApi.pickUpNext([{ id: "srv:x", serverId: "y", server: true }]
 for (const marker of ["showCreatorUpNext", "loadCreatorNext", "pickUpNext",
     "viaAutoplay", "creatorChain", "No more related creator uploads"]) {
   assert.ok(cinema.includes(marker), "cinema creator up-next missing " + marker);
+}
+
+
+// Playlists: rows mapped honestly (watch-later flagged, visibility
+// fail-closed to private), items in position order, membership check,
+// picker/section wiring present.
+const playlistRows = CinemaApi.mapPlaylists([
+  { id: "pl-1", name: " Weekend ", visibility: "PUBLIC", watchLater: false, itemCount: 3 },
+  { id: "pl-1", name: "Dup" },
+  { id: "pl-2", name: "Watch later", visibility: "PRIVATE", watchLater: true, itemCount: 5 },
+  { id: "pl-3", name: "Odd", visibility: "FRIENDS", itemCount: -2 },
+  { id: "", name: "No id" }, null,
+]);
+assert.equal(playlistRows.length, 3, "duplicate/malformed playlists drop");
+assert.equal(playlistRows[0].name, "Weekend");
+assert.equal(playlistRows[0].visibility, "PUBLIC");
+assert.equal(playlistRows[1].watchLater, true, "watch-later flagged, stays My List");
+assert.equal(playlistRows[2].visibility, "PRIVATE", "unknown visibility fails closed");
+assert.equal(playlistRows[2].itemCount, 0);
+assert.deepEqual(CinemaApi.mapPlaylists("junk"), []);
+const playlistDetail = { items: [
+  { videoId: uuid2, title: "Second", position: 2, accessTier: "FREE" },
+  { videoId: uuid, title: "First", position: 1, accessTier: "PLUS" },
+  { videoId: uuid, title: "First dup", position: 3 },
+  { videoId: "x", title: "  ", position: 4 },
+]};
+const playlistItems = CinemaApi.mapPlaylistItems(playlistDetail);
+assert.deepEqual(playlistItems.map(x => x.t), ["First", "Second"],
+  "playlist items keep position order, duplicates drop");
+assert.equal(playlistItems[0].s, null, "no invented rating on playlist items");
+assert.equal(CinemaApi.playlistContains(playlistDetail, uuid), true);
+assert.equal(CinemaApi.playlistContains(playlistDetail, "nope"), false);
+assert.equal(CinemaApi.playlistContains(null, uuid), false);
+for (const marker of ["openPlaylistPicker", "loadPlaylists",
+    'id="savePlaylistBtn"', 'id="plSection"', "Your Playlists",
+    "cinema-playlists.js"]) {
+  assert.ok(cinema.includes(marker), "cinema playlists missing " + marker);
+}
+const playlistsModule = read("cinema-playlists.js");
+for (const marker of ["openPlaylistPicker", "openPlaylist", "/playlists/mine",
+    "Save to playlist", "mapPlaylists", "playlistContains", 'id="plList"']) {
+  assert.ok(playlistsModule.includes(marker),
+    "cinema-playlists module missing " + marker);
 }
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
