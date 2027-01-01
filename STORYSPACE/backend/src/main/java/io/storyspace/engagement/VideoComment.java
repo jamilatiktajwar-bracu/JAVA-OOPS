@@ -36,6 +36,11 @@ public class VideoComment {
     @JoinColumn(name = "author_id", nullable = false)
     private Account author;
 
+    /** Top-level parent when this is a reply; null for top-level comments. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "parent_comment_id")
+    private VideoComment parent;
+
     @Column(nullable = false, length = 1000)
     private String body;
 
@@ -56,9 +61,15 @@ public class VideoComment {
     }
 
     public VideoComment(VideoAsset video, Account author, String body) {
+        this(video, author, body, null);
+    }
+
+    public VideoComment(VideoAsset video, Account author, String body,
+                        VideoComment parent) {
         this.video = video;
         this.author = author;
         this.body = requireBody(body);
+        this.parent = parent;
     }
 
     static String requireBody(String body) {
@@ -77,6 +88,7 @@ public class VideoComment {
     public UUID getId() { return id; }
     public VideoAsset getVideo() { return video; }
     public Account getAuthor() { return author; }
+    public VideoComment getParent() { return parent; }
     public String getBody() { return body; }
     public Status getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }

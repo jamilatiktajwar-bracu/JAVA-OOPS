@@ -591,12 +591,16 @@
     if (String(dto.status || "VISIBLE").toUpperCase() !== "VISIBLE") return null;
     const body = String(dto.body || "").trim();
     if (!body) return null;
+    const replies = Math.floor(Number(dto.replyCount));
     return {
       id: String(dto.id),
       authorName: String(dto.authorName || "").trim() || "StorySpace viewer",
       body: body.slice(0, 1000),
       createdAt: String(dto.createdAt || ""),
       mine: Boolean(myAccountId) && String(dto.authorId || "") === String(myAccountId),
+      parentId: /^[0-9a-f-]{36}$/i.test(String(dto.parentId || ""))
+        ? String(dto.parentId) : null,
+      replyCount: Number.isFinite(replies) && replies > 0 ? replies : 0,
     };
   }
 

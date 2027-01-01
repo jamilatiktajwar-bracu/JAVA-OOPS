@@ -22,16 +22,24 @@ public final class EngagementDtos {
                                        long commentCount, String myReaction) {
     }
 
+    /** parentId set = reply to that (top-level) comment on the same video. */
     public record CreateCommentRequest(
-            @NotBlank @Size(max = 1000) String body) {
+            @NotBlank @Size(max = 1000) String body, UUID parentId) {
     }
 
     public record CommentDto(UUID id, UUID videoId, UUID authorId, String authorName,
-                             String body, String status, Instant createdAt) {
+                             String body, String status, Instant createdAt,
+                             UUID parentId, long replyCount) {
         static CommentDto from(VideoComment comment) {
+            return from(comment, 0);
+        }
+
+        static CommentDto from(VideoComment comment, long replyCount) {
             return new CommentDto(comment.getId(), comment.getVideo().getId(),
                     comment.getAuthor().getId(), comment.getAuthor().getDisplayName(),
-                    comment.getBody(), comment.getStatus().name(), comment.getCreatedAt());
+                    comment.getBody(), comment.getStatus().name(), comment.getCreatedAt(),
+                    comment.getParent() == null ? null : comment.getParent().getId(),
+                    replyCount);
         }
     }
 

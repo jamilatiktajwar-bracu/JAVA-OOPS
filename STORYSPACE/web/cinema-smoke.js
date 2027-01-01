@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v350/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v351/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -335,7 +335,13 @@ assert.equal(CinemaApi.reactionAction(null, "STAR"), null);
 const commentDto = { id: uuid, authorId: "me", authorName: "Jamil", body: "  Nice!  ",
   status: "VISIBLE", createdAt: "2026-12-31T10:00:00Z" };
 assert.deepEqual(CinemaApi.mapComment(commentDto, "me"),
-  { id: uuid, authorName: "Jamil", body: "Nice!", createdAt: "2026-12-31T10:00:00Z", mine: true });
+  { id: uuid, authorName: "Jamil", body: "Nice!", createdAt: "2026-12-31T10:00:00Z", mine: true,
+    parentId: null, replyCount: 0 });
+const replyDto = { ...commentDto, parentId: uuid, replyCount: 3.9 };
+assert.equal(CinemaApi.mapComment(replyDto, "me").parentId, uuid);
+assert.equal(CinemaApi.mapComment(replyDto, "me").replyCount, 3);
+assert.equal(CinemaApi.mapComment({ ...commentDto, parentId: "junk", replyCount: -2 }, "me").parentId, null);
+assert.equal(CinemaApi.mapComment({ ...commentDto, parentId: "junk", replyCount: -2 }, "me").replyCount, 0);
 assert.equal(CinemaApi.mapComment({ ...commentDto, status: "HIDDEN" }, "me"), null,
   "hidden comments never render");
 assert.equal(CinemaApi.mapComment({ ...commentDto, id: "x" }, "me"), null);
@@ -351,10 +357,18 @@ assert.equal(CinemaApi.validateCommentBody("  hello  "), "hello");
 assert.equal(CinemaApi.validateCommentBody("   "), null);
 assert.equal(CinemaApi.validateCommentBody("x".repeat(1001)), null);
 assert.ok(!cinema.includes("<redacted>"), "no placeholder text in cinema");
-for (const marker of ["/engagement", "/reaction", "/comments", "loadEngagement",
-    "mapEngagementSummary", "data-del-comment", "data-report-comment"]) {
-  assert.ok(cinema.includes(marker), "cinema engagement missing " + marker);
+for (const marker of ["loadEngagement", "cinema-engagement.js"]) {
+  assert.ok(cinema.includes(marker), "cinema engagement wiring missing " + marker);
 }
+const engagementModule = read("cinema-engagement.js");
+for (const marker of ["/engagement", "/reaction", "/comments",
+    "mapEngagementSummary", "data-del-comment", "data-report-comment",
+    "data-reply-to", "data-toggle-replies", "data-post-reply", "/replies?page="]) {
+  assert.ok(engagementModule.includes(marker),
+    "cinema-engagement module missing " + marker);
+}
+assert.ok(sw.includes('"./cinema-engagement.js"'),
+  "SW shell must cache the lazy engagement module");
 
 
 // Recommendations: personalized shelves keep server order/reasons, cold

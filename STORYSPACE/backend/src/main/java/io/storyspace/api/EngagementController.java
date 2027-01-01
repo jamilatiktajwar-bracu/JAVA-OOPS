@@ -67,11 +67,20 @@ public class EngagementController {
         return engagement.listComments(videoId, page, size);
     }
 
+    @GetMapping("/comments/{commentId}/replies")
+    public CommentPageDto replies(@PathVariable UUID videoId,
+                                  @PathVariable UUID commentId,
+                                  @RequestParam(defaultValue = "0") int page,
+                                  @RequestParam(defaultValue = "20") int size) {
+        return engagement.listReplies(videoId, commentId, page, size);
+    }
+
     @PostMapping("/comments")
     @ResponseStatus(HttpStatus.CREATED)
     public CommentDto addComment(@PathVariable UUID videoId,
                                  @Valid @RequestBody CreateCommentRequest request) {
-        return engagement.addComment(current.require(), videoId, request.body());
+        return engagement.addComment(current.require(), videoId, request.body(),
+                request.parentId());
     }
 
     @DeleteMapping("/comments/{commentId}")

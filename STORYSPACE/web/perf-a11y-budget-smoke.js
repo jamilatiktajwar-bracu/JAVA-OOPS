@@ -34,6 +34,10 @@ assert.ok(!cinema.includes('<script src="cinema-playlists.js">'),
   "playlists module is lazy-loaded, not initial payload");
 assert.ok(gzipBytes("cinema-discovery.js") <= 5 * 1024,
   "lazy discovery module stays small");
+assert.ok(gzipBytes("cinema-engagement.js") <= 6 * 1024,
+  "lazy engagement module stays small");
+assert.ok(!cinema.includes('<script src="cinema-engagement.js">'),
+  "engagement module is lazy-loaded, not initial payload");
 assert.ok(!cinema.includes('<script src="cinema-discovery.js">'),
   "discovery module is lazy-loaded, not initial payload");
 assert.ok(total <= 38 * 1024, `Cinema initial payload gzip ${total} B exceeds 38 KB budget`);

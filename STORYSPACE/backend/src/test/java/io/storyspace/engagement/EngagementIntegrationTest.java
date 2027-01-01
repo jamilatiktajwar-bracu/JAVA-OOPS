@@ -396,4 +396,95 @@ class EngagementIntegrationTest {
         UUID unused = video.getId();
         org.assertj.core.api.Assertions.assertThat(unused).isNotNull();
     }
+
+    @Test
+    void commentRepliesAreOneLevelDeep() throws Exception {
+        User creator = register("replycreator");
+        User viewer = register("replyviewer");
+        User other = register("replyother");
+        VideoAsset video = seed(creator.account(), null, "Reply to me",
+                VideoVisibility.PUBLIC, true);
+        VideoAsset otherVideo = seed(creator.account(), null, "Elsewhere",
+                VideoVisibility.PUBLIC, true);
+        String base = "/api/videos/" + video.getId() + "/comments";
+
+        MvcResult created = mvc.perform(post(base)
+                        .header("Authorization", viewer.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"Top level\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.replyCount").value(0))
+                .andReturn();
+        String parentId = mapper.readTree(created.getResponse().getContentAsString())
+                .get("id").asText();
+
+        // Creator replies; parent author is notified, count includes reply.
+        MvcResult reply = mvc.perform(post(base)
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"Thanks!\",\"parentId\":\"" + parentId + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.parentId").value(parentId))
+                .andReturn();
+        String replyId = mapper.readTree(reply.getResponse().getContentAsString())
+                .get("id").asText();
+        mvc.perform(get("/api/notifications")
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(content().string(containsString("COMMENT_REPLY")));
+
+        // Replying to a reply flattens onto the top-level parent.
+        mvc.perform(post(base)
+                        .header("Authorization", other.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"Same here\",\"parentId\":\"" + replyId + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.parentId").value(parentId));
+
+        // Top-level list shows one comment with 2 replies; summary counts all.
+        mvc.perform(get(base))
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].replyCount").value(2));
+        mvc.perform(get("/api/videos/" + video.getId() + "/engagement"))
+                .andExpect(jsonPath("$.commentCount").value(3));
+
+        // Replies list oldest-first, publicly readable.
+        mvc.perform(get(base + "/" + parentId + "/replies"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.items[0].body").value("Thanks!"))
+                .andExpect(jsonPath("$.items[1].body").value("Same here"));
+        // A reply has no replies of its own; cross-video parents 404.
+        mvc.perform(get(base + "/" + replyId + "/replies"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/videos/" + otherVideo.getId() + "/comments")
+                        .header("Authorization", other.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"wrong video\",\"parentId\":\""
+                                + parentId + "\"}"))
+                .andExpect(status().isNotFound());
+
+        // Hiding a reply drops it from the list and the count.
+        mvc.perform(put(base + "/" + replyId + "/visibility")
+                        .header("Authorization", creator.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"hidden\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(base))
+                .andExpect(jsonPath("$.items[0].replyCount").value(1));
+        // Replying to a hidden comment 404s.
+        mvc.perform(post(base)
+                        .header("Authorization", other.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"too late\",\"parentId\":\""
+                                + replyId + "\"}"))
+                .andExpect(status().isNotFound());
+
+        // Deleting the parent takes its replies with it.
+        mvc.perform(delete(base + "/" + parentId)
+                        .header("Authorization", viewer.bearer()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(base)).andExpect(jsonPath("$.totalItems").value(0));
+        mvc.perform(get("/api/videos/" + video.getId() + "/engagement"))
+                .andExpect(jsonPath("$.commentCount").value(0));
+    }
 }

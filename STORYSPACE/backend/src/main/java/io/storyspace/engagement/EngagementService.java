@@ -111,32 +111,96 @@ public class EngagementService {
 
     // ---- comments --------------------------------------------------------
 
+    /** Top-level comments only, each with its visible reply count. */
     @Transactional(readOnly = true)
     public CommentPageDto listComments(UUID videoId, int page, int size) {
         requirePublicVideo(videoId);
         int safePage = Math.max(0, page);
         int safeSize = Math.min(100, Math.max(1, size));
         List<VideoComment> visible = comments
-                .findByVideo_IdAndStatusOrderByCreatedAtDesc(videoId, VideoComment.Status.VISIBLE);
+                .findByVideo_IdAndStatusAndParentIsNullOrderByCreatedAtDesc(
+                        videoId, VideoComment.Status.VISIBLE);
         long total = visible.size();
         int from = Math.min(visible.size(), safePage * safeSize);
         int to = Math.min(visible.size(), from + safeSize);
+        List<VideoComment> slice = visible.subList(from, to);
+        java.util.Map<UUID, Long> replyCounts = new java.util.HashMap<>();
+        if (!slice.isEmpty()) {
+            for (Object[] row : comments.countRepliesByParentIds(
+                    slice.stream().map(VideoComment::getId).toList(),
+                    VideoComment.Status.VISIBLE)) {
+                replyCounts.put((UUID) row[0], (Long) row[1]);
+            }
+        }
         return new CommentPageDto(
-                visible.subList(from, to).stream().map(CommentDto::from).toList(),
+                slice.stream()
+                        .map(c -> CommentDto.from(c, replyCounts.getOrDefault(c.getId(), 0L)))
+                        .toList(),
+                safePage, safeSize, total,
+                (int) Math.ceil((double) total / safeSize));
+    }
+
+    /** Visible replies under one visible top-level comment, oldest first. */
+    @Transactional(readOnly = true)
+    public CommentPageDto listReplies(UUID videoId, UUID commentId, int page, int size) {
+        requirePublicVideo(videoId);
+        VideoComment parent = requireComment(videoId, commentId);
+        if (parent.getStatus() != VideoComment.Status.VISIBLE
+                || parent.getParent() != null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found.");
+        }
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        List<VideoComment> replies = comments.findByParent_IdAndStatusOrderByCreatedAtAsc(
+                commentId, VideoComment.Status.VISIBLE);
+        long total = replies.size();
+        int from = Math.min(replies.size(), safePage * safeSize);
+        int to = Math.min(replies.size(), from + safeSize);
+        return new CommentPageDto(
+                replies.subList(from, to).stream().map(CommentDto::from).toList(),
                 safePage, safeSize, total,
                 (int) Math.ceil((double) total / safeSize));
     }
 
     @Transactional
     public CommentDto addComment(Account author, UUID videoId, String body) {
+        return addComment(author, videoId, body, null);
+    }
+
+    /**
+     * Add a comment, or a reply when parentId is set. The parent must be a
+     * visible comment on the same video; replying to a reply flattens onto
+     * its top-level parent (one level deep, like YouTube). Replies notify
+     * the parent author; top-level comments notify the video owner.
+     */
+    @Transactional
+    public CommentDto addComment(Account author, UUID videoId, String body, UUID parentId) {
         VideoAsset video = requirePublicVideo(videoId);
+        VideoComment parent = null;
+        if (parentId != null) {
+            parent = requireComment(videoId, parentId);
+            if (parent.getStatus() != VideoComment.Status.VISIBLE) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found.");
+            }
+            if (parent.getParent() != null) {
+                parent = parent.getParent();
+            }
+        }
         VideoComment comment;
         try {
-            comment = comments.saveAndFlush(new VideoComment(video, author, body));
+            comment = comments.saveAndFlush(new VideoComment(video, author, body, parent));
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
-        if (!video.getOwner().getId().equals(author.getId())) {
+        if (parent != null) {
+            if (!parent.getAuthor().getId().equals(author.getId())) {
+                notifications.create(parent.getAuthor(), "COMMENT_REPLY",
+                        "New reply to your comment",
+                        author.getDisplayName() + " replied to your comment on \""
+                                + video.getTitle() + "\".",
+                        "VIDEO", video.getId());
+            }
+        } else if (!video.getOwner().getId().equals(author.getId())) {
             notifications.create(video.getOwner(), "VIDEO_COMMENT",
                     "New comment on your video",
                     author.getDisplayName() + " commented on \"" + video.getTitle() + "\".",
@@ -154,6 +218,12 @@ public class EngagementService {
                 || "ADMIN".equals(viewer.getRole());
         if (!allowed) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found.");
+        }
+        // Deleting a top-level comment takes its replies (and their
+        // reports) with it; a reply deletes only itself.
+        for (VideoComment reply : comments.findByParent_Id(commentId)) {
+            reports.deleteByComment_Id(reply.getId());
+            comments.delete(reply);
         }
         reports.deleteByComment_Id(commentId);
         comments.delete(comment);

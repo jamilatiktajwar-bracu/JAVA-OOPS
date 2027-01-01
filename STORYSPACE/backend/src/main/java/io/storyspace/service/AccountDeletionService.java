@@ -37,6 +37,10 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM playlist_items WHERE playlist_id IN (SELECT id FROM playlists WHERE owner_id = ?) OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id,id);
         jdbc.update("DELETE FROM playlists WHERE owner_id = ?",id);
         jdbc.update("DELETE FROM video_comment_reports WHERE reporter_id = ? OR comment_id IN (SELECT id FROM video_comments WHERE author_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?))",id,id,id);
+        // Replies under comments being deleted go first (parent FK), with
+        // any reports filed against those replies.
+        jdbc.update("DELETE FROM video_comment_reports WHERE comment_id IN (SELECT id FROM video_comments WHERE parent_comment_id IN (SELECT id FROM video_comments WHERE author_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)))",id,id);
+        jdbc.update("DELETE FROM video_comments WHERE parent_comment_id IN (SELECT id FROM video_comments WHERE author_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?))",id,id);
         jdbc.update("DELETE FROM video_comments WHERE author_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id,id);
         jdbc.update("DELETE FROM video_reactions WHERE account_id = ? OR video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id,id);
         // Refresh tokens and owned video assets reference the account directly.
