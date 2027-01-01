@@ -102,6 +102,25 @@
     return points.map(point => max > 0
       ? Math.max(2, Math.round(nonNeg(point.views) / max * 100)) : 2);
   };
+  /* VideoAnalyticsDto retention -> render model. Points keep server order;
+     malformed percents drop, shares clamp to the 0..1 contract. A missing
+     or empty curve stays empty — the UI says so instead of inventing one. */
+  const mapRetention = dto => {
+    if (!dto || typeof dto !== "object") return null;
+    const points = (Array.isArray(dto.retention) ? dto.retention : [])
+      .filter(point => Number.isFinite(Number(point?.percent))
+        && Number(point.percent) >= 0 && Number(point.percent) <= 100)
+      .map(point => ({
+        percent: Math.round(Number(point.percent)),
+        views: Math.floor(nonNeg(point.views)),
+        share: Math.min(1, nonNeg(point.share))
+      }));
+    return { measuredViews: Math.floor(nonNeg(dto.retentionMeasuredViews)), points };
+  };
+  /* Retention bar heights are the share itself (start = 100%), with a 2%
+     baseline so a drop to zero still shows the axis. */
+  const retentionBarPercents = points => (Array.isArray(points) ? points : [])
+    .map(point => Math.max(2, Math.round(Math.min(1, nonNeg(point.share)) * 100)));
   const errorMessage = (status, data) => {
     const server = data && typeof data === "object" ? (data.error || data.message) : null;
     if (server) return String(server);
@@ -110,7 +129,8 @@
   };
 
   const api = { WINDOWS, clampDays, formatCount, formatWatchTime,
-    formatAvgDuration, formatPercent, mapDashboard, dailyBarPercents, errorMessage };
+    formatAvgDuration, formatPercent, mapDashboard, dailyBarPercents,
+    mapRetention, retentionBarPercents, errorMessage };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
 
@@ -235,11 +255,17 @@
         "creator-analytics-dash-muted"));
     } else {
       model.videos.forEach(video => {
+        const wrap = el("div", undefined, "creator-analytics-dash-video");
         const row = el("div", undefined, "creator-analytics-dash-row");
         const main = el("div");
         main.append(el("strong", video.title));
         main.append(el("small",
           [video.status, video.visibility, video.category].filter(Boolean).join(" · ")));
+        const retentionButton = el("button", "Audience retention",
+          "creator-analytics-dash-retention-btn");
+        retentionButton.type = "button";
+        retentionButton.setAttribute("aria-expanded", "false");
+        main.append(retentionButton);
         const stats = el("small",
           formatCount(video.views) + " views · " +
           formatCount(video.uniqueViewers) + " viewers · " +
@@ -249,7 +275,12 @@
           formatCount(video.commentCount) + " comments",
           "creator-analytics-dash-stats");
         row.append(main, stats);
-        body.append(row);
+        const panel = el("div", undefined, "creator-analytics-dash-retention");
+        panel.hidden = true;
+        retentionButton.addEventListener("click", () =>
+          toggleRetention(video, retentionButton, panel));
+        wrap.append(row, panel);
+        body.append(wrap);
       });
       if (!model.views) {
         body.append(el("p", "No measured views in this window yet — your own plays are never counted.",
@@ -258,6 +289,83 @@
     }
     setStatus("Measured from playback sessions and heartbeats · last " +
       model.periodDays + " days. Your own views are excluded.");
+  }
+
+  /* Per-video audience retention, fetched on demand for the current
+     window. The curve is the server's measured share of views reaching
+     each 10% point; no views (or an unknown duration) renders an honest
+     note, never a guessed shape. */
+  async function toggleRetention(video, button, panel) {
+    if (!panel.hidden) {
+      panel.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      return;
+    }
+    panel.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    panel.replaceChildren(el("p", "Loading retention…",
+      "creator-analytics-dash-muted"));
+    const seq = (Number(panel.dataset.seq) || 0) + 1;
+    panel.dataset.seq = String(seq);
+    const root = window.StoryspaceBackendBridge?.root?.() || null;
+    if (!root || !token()) {
+      panel.replaceChildren(el("p",
+        "Retention needs a signed-in session and the StorySpace API.",
+        "creator-analytics-dash-muted"));
+      return;
+    }
+    let response;
+    try {
+      response = await fetch(root + "/analytics/videos/" +
+        encodeURIComponent(video.videoId) + "?days=" + currentDays, {
+        headers: { Authorization: "Bearer " + token() }
+      });
+    } catch {
+      if (Number(panel.dataset.seq) !== seq) return;
+      panel.replaceChildren(el("p", "Unable to reach the StorySpace API.",
+        "creator-analytics-dash-muted"));
+      return;
+    }
+    const raw = await response.text().catch(() => "");
+    let data = null;
+    if (raw) { try { data = JSON.parse(raw); } catch { data = raw; } }
+    if (Number(panel.dataset.seq) !== seq || panel.hidden) return;
+    if (!response.ok) {
+      panel.replaceChildren(el("p", errorMessage(response.status, data),
+        "creator-analytics-dash-muted"));
+      return;
+    }
+    const retention = mapRetention(data);
+    if (!retention || !retention.points.length || !retention.measuredViews) {
+      panel.replaceChildren(el("p",
+        "No measured views in this window yet, so there is no retention " +
+        "curve to show. Your own plays are never counted.",
+        "creator-analytics-dash-muted"));
+      return;
+    }
+    const chart = el("div", undefined,
+      "creator-analytics-dash-chart creator-analytics-dash-retention-chart");
+    chart.setAttribute("role", "img");
+    const end = retention.points[retention.points.length - 1];
+    chart.setAttribute("aria-label", "Audience retention for " + video.title +
+      ": " + formatPercent(end.share) + " of " +
+      formatCount(retention.measuredViews) +
+      " measured views reached the end.");
+    const heights = retentionBarPercents(retention.points);
+    retention.points.forEach((point, index) => {
+      const bar = el("span", undefined, "creator-analytics-dash-bar");
+      bar.style.height = heights[index] + "%";
+      bar.title = point.percent + "% through · " + formatPercent(point.share) +
+        " of views (" + formatCount(point.views) + ") reached here";
+      chart.append(bar);
+    });
+    const axis = el("div", undefined, "creator-analytics-dash-retention-axis");
+    axis.append(el("span", "Start"), el("span", "Halfway"), el("span", "End"));
+    panel.replaceChildren(chart, axis, el("p",
+      "Share of " + formatCount(retention.measuredViews) +
+      " measured views that reached each point of the video (last " +
+      currentDays + " days).",
+      "creator-analytics-dash-muted"));
   }
 
   function open() {

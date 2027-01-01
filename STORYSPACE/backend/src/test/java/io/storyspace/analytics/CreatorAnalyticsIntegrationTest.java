@@ -155,7 +155,21 @@ class CreatorAnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.stats.likeCount").value(1))
                 .andExpect(jsonPath("$.stats.commentCount").value(1))
                 .andExpect(jsonPath("$.daily.length()").value(7))
-                .andExpect(jsonPath("$.daily[6].views").value(2));
+                .andExpect(jsonPath("$.daily[6].views").value(2))
+                // Retention: viewer 1 completed (reached 100%), viewer 2
+                // stopped at 30s of 600s (5%) — so half the views reached
+                // every step from 10% to 100%, all reached the start.
+                .andExpect(jsonPath("$.retentionMeasuredViews").value(2))
+                .andExpect(jsonPath("$.retention.length()").value(11))
+                .andExpect(jsonPath("$.retention[0].percent").value(0))
+                .andExpect(jsonPath("$.retention[0].views").value(2))
+                .andExpect(jsonPath("$.retention[0].share").value(1.0))
+                .andExpect(jsonPath("$.retention[1].percent").value(10))
+                .andExpect(jsonPath("$.retention[1].views").value(1))
+                .andExpect(jsonPath("$.retention[1].share").value(0.5))
+                .andExpect(jsonPath("$.retention[10].percent").value(100))
+                .andExpect(jsonPath("$.retention[10].views").value(1))
+                .andExpect(jsonPath("$.retention[10].share").value(0.5));
 
         // Dashboard: channel + subscriber, both videos listed (unwatched
         // included with zeros), ranked by views.
@@ -173,6 +187,15 @@ class CreatorAnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.videos[0].videoId").value(video.getId().toString()))
                 .andExpect(jsonPath("$.videos[1].videoId").value(unwatched.getId().toString()))
                 .andExpect(jsonPath("$.videos[1].views").value(0));
+
+        // Unwatched video: retention is an honest flat zero, never invented.
+        mvc.perform(get("/api/analytics/videos/" + unwatched.getId())
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.retentionMeasuredViews").value(0))
+                .andExpect(jsonPath("$.retention.length()").value(11))
+                .andExpect(jsonPath("$.retention[0].views").value(0))
+                .andExpect(jsonPath("$.retention[0].share").value(0.0));
 
         // Strangers learn nothing; bad periods are rejected; auth required.
         mvc.perform(get("/api/analytics/videos/" + video.getId())

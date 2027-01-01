@@ -3,6 +3,7 @@ package io.storyspace.analytics;
 import io.storyspace.accounts.Account;
 import io.storyspace.analytics.AnalyticsDtos.DailyPoint;
 import io.storyspace.analytics.AnalyticsDtos.DashboardDto;
+import io.storyspace.analytics.AnalyticsDtos.RetentionPoint;
 import io.storyspace.analytics.AnalyticsDtos.VideoAnalyticsDto;
 import io.storyspace.analytics.AnalyticsDtos.VideoStatsDto;
 import io.storyspace.channels.Channel;
@@ -108,7 +109,40 @@ public class AnalyticsService {
         Instant from = periodStart(period);
         List<VideoViewEvent> events =
                 views.findByVideo_IdAndStartedAtGreaterThanEqual(asset.getId(), from);
-        return new VideoAnalyticsDto(period, statsFor(asset, events), dailySeries(events, period));
+        List<RetentionPoint> retention = retentionCurve(asset, events);
+        return new VideoAnalyticsDto(period, statsFor(asset, events),
+                dailySeries(events, period),
+                retention.isEmpty() ? 0 : events.size(), retention);
+    }
+
+    /**
+     * Audience retention in 10% steps (0, 10, …, 100): for each step, the
+     * measured views whose furthest position reached at least that share of
+     * the video. A completed view counts as reaching the end even though
+     * completion triggers at 95%/last-10s. Seeking ahead counts as reaching
+     * the furthest point seen — watch time (which excludes seeks) is the
+     * separate honest figure. Empty when the duration is unknown, so the
+     * client never renders an invented curve.
+     */
+    private List<RetentionPoint> retentionCurve(VideoAsset asset,
+                                                List<VideoViewEvent> events) {
+        Double duration = asset.getDurationSeconds();
+        if (duration == null || duration <= 0) return List.of();
+        List<RetentionPoint> points = new ArrayList<>();
+        for (int percent = 0; percent <= 100; percent += 10) {
+            double threshold = percent / 100.0;
+            long reached = events.stream()
+                    .filter(event -> reachedFraction(event, duration) >= threshold)
+                    .count();
+            points.add(new RetentionPoint(percent, reached,
+                    events.isEmpty() ? 0 : round4((double) reached / events.size())));
+        }
+        return points;
+    }
+
+    private double reachedFraction(VideoViewEvent event, double durationSeconds) {
+        if (event.isCompleted()) return 1.0;
+        return Math.min(1.0, event.getMaxPositionSeconds() / durationSeconds);
     }
 
     /** Creator dashboard: channel totals, daily series, per-video ranking. */

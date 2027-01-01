@@ -52,6 +52,27 @@ assert.equal(model.daily[1].views, 0, "negative daily views clamp to zero");
 assert.deepEqual(model.videos.map(v => v.videoId), ["v1", "v3"],
   "rows without id/title drop; server ranking order is preserved");
 assert.equal(dash.mapDashboard(null), null);
+
+// Retention: server curve passes through clamped; junk points drop
+const retention = dash.mapRetention({
+  retentionMeasuredViews: 40,
+  retention: [{ percent: 0, views: 40, share: 1 },
+              { percent: 50, views: 18, share: 0.45 },
+              { percent: 100, views: 9, share: 1.7 },
+              { percent: "x", views: 5, share: 0.5 },
+              { percent: 140, views: 5, share: 0.5 }]
+});
+assert.equal(retention.measuredViews, 40);
+assert.deepEqual(retention.points.map(p => p.percent), [0, 50, 100],
+  "malformed retention points are dropped, server order kept");
+assert.equal(retention.points[2].share, 1, "retention share clamps to 0..1");
+assert.deepEqual(dash.retentionBarPercents(retention.points), [100, 45, 100],
+  "retention bars are the share itself");
+assert.deepEqual(dash.retentionBarPercents([{ share: 0 }]), [2],
+  "a drop to zero keeps the visible baseline");
+assert.deepEqual(dash.mapRetention({}).points, [],
+  "missing curve stays empty, never invented");
+assert.equal(dash.mapRetention(null), null);
 assert.match(dash.errorMessage(401, null), /session expired/i);
 assert.equal(dash.errorMessage(400, { error: "days must be 1..365" }),
   "days must be 1..365", "server detail must surface verbatim");
@@ -71,12 +92,16 @@ assert.match(html, /<script src="creator-analytics-dashboard\.js" defer><\/scrip
 assert.match(html, /<link rel="stylesheet" href="creator-analytics-dashboard\.css">/,
   "dashboard styles must load");
 assert.match(js, /\/analytics\/dashboard\?days=/, "must read the measured dashboard API");
+assert.match(js, /\/analytics\/videos\//, "retention must read the per-video analytics API");
+assert.match(js, /Audience retention/, "each video row must offer its retention curve");
+assert.match(js, /no retention/, "empty retention must be stated honestly");
+assert.match(css, /\.creator-analytics-dash-retention-chart/, "retention chart must be styled");
 assert.match(js, /Authorization: "Bearer "/, "analytics are owner-scoped, token required");
 assert.match(js, /Your own views are excluded/, "self-view exclusion must be stated honestly");
 assert.doesNotMatch(js, /\.innerHTML/, "server strings must render via textContent only");
 assert.match(css, /\.creator-analytics-dash-chart/, "daily chart must be styled");
 assert.match(css, /min-height:44px/, "touch targets must stay 44px");
-assert.match(sw, /storyspace-shell-v356/, "SW shell must bump for the dashboard UI");
+assert.match(sw, /storyspace-shell-v357/, "SW shell must bump for the dashboard UI");
 assert.match(sw, /"\.\/creator-analytics-dashboard\.js"/, "SW shell must precache the dashboard script");
 assert.match(sw, /"\.\/creator-analytics-dashboard\.css"/, "SW shell must precache the dashboard styles");
-console.log("Storyspace creator analytics dashboard smoke tests passed: windows, measured-only mapping, flat zero chart, profile-menu wiring, textContent rendering, SW v355.");
+console.log("Storyspace creator analytics dashboard smoke tests passed: windows, measured-only mapping, retention curve, flat zero chart, profile-menu wiring, textContent rendering, SW v357.");

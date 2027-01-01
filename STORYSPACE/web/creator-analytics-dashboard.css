@@ -28,3 +28,9 @@
   .creator-analytics-dash-row{flex-direction:column;gap:4px}
   .creator-analytics-dash-stats{text-align:left;max-width:none}
 }
+.creator-analytics-dash-retention-btn{min-height:44px;margin-top:8px;padding:0 14px;border-radius:999px;border:1px solid #ffffff26;background:#091224;color:#8af4e5;font-size:12px;cursor:pointer}
+.creator-analytics-dash-retention{padding:4px 0 14px}
+.creator-analytics-dash-retention[hidden]{display:none!important}
+.creator-analytics-dash-retention-chart{height:96px}
+.creator-analytics-dash-retention-axis{display:flex;justify-content:space-between;color:#8ea2bb;font-size:11px;margin-top:6px}
+.creator-analytics-dash-retention .creator-analytics-dash-muted{margin-top:8px}
