@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v354/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v355/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -624,5 +624,47 @@ for (const marker of ["/discover/categories", "/discover/tags?limit=30",
 }
 assert.ok(sw.includes('"./cinema-discovery.js"'),
   "service worker shell must cache the discovery module");
+
+// Player controls: speed ladder clamps, seek/volume clamp, key map exact,
+// lazy wiring + SW cache present, shortcuts guarded while typing.
+const cp = require("./cinema-player.js");
+assert.deepEqual(cp.SPEEDS, [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
+assert.equal(cp.validSpeed("1.5"), 1.5);
+assert.equal(cp.validSpeed(3), 1, "unlisted speed falls back to normal");
+assert.equal(cp.validSpeed("junk"), 1);
+assert.equal(cp.stepSpeed(1, 1), 1.25);
+assert.equal(cp.stepSpeed(2, 1), 2, "speed clamps at the top");
+assert.equal(cp.stepSpeed(0.5, -1), 0.5, "speed clamps at the bottom");
+assert.equal(cp.speedLabel(1), "Normal");
+assert.equal(cp.speedLabel(1.75), "1.75\u00d7");
+assert.equal(cp.seekTarget(50, 10, 55), 55, "seek clamps to duration");
+assert.equal(cp.seekTarget(5, -10, 55), 0, "seek floors at zero");
+assert.equal(cp.seekTarget(5, 10, NaN), 15, "live duration only floors");
+assert.equal(cp.volumeTarget(0.95, 0.1), 1);
+assert.equal(cp.volumeTarget(0.05, -0.1), 0);
+assert.equal(cp.keyAction(" "), "toggle-play");
+assert.equal(cp.keyAction("k"), "toggle-play");
+assert.equal(cp.keyAction("ArrowLeft"), "seek-back");
+assert.equal(cp.keyAction("l"), "seek-forward");
+assert.equal(cp.keyAction("ArrowUp"), "volume-up");
+assert.equal(cp.keyAction("m"), "toggle-mute");
+assert.equal(cp.keyAction("f"), "toggle-fullscreen");
+assert.equal(cp.keyAction(">"), "speed-up");
+assert.equal(cp.keyAction(","), "speed-down");
+assert.equal(cp.keyAction("5"), "seek-percent:5");
+assert.equal(cp.keyAction("Escape"), null, "Escape stays with the shell handler");
+assert.equal(cp.keyAction("x"), null);
+assert.equal(cp.keyAction(""), null);
+for (const marker of ["ensurePlayerKeys", "cinema-player.js"]) {
+  assert.ok(cinema.includes(marker), "cinema player wiring missing " + marker);
+}
+const playerModule = read("cinema-player.js");
+for (const marker of ['id = "pSpeed"', "ss_speed", "isContentEditable",
+    "ctrlKey", "loadedmetadata", "aria-live"]) {
+  assert.ok(playerModule.includes(marker),
+    "cinema-player module missing " + marker);
+}
+assert.ok(sw.includes('"./cinema-player.js"'),
+  "SW shell must cache the lazy player module");
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");

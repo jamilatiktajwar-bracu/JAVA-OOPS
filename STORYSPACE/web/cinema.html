@@ -531,6 +531,8 @@ function setBellBadge(count){
 function ensureNotifications(){return lazyModule("cinema-notifications.js",
   "StoryspaceCinemaNotifications",{$,esc,apiFetch,authToken,openSheet,
   setBadge:setBellBadge,mergeItems})}
+function ensurePlayerKeys(){lazyModule("cinema-player.js",
+  "StoryspaceCinemaPlayer",{$}).catch(()=>{})}
 async function refreshBell(){
   if(!authToken()||!apiRoot()){setBellBadge(0);return}
   try{(await ensureNotifications()).refreshBadge()}catch{/* badge keeps last value */}
@@ -794,7 +796,7 @@ async function play(id,viaAutoplay){
   // so related videos that recommend each other cannot loop forever.
   if(c.server){if(viaAutoplay)creatorChain.add(c.serverId);else creatorChain=new Set([c.serverId])}
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
-  $("#player").classList.add("on");closeSheet();
+  $("#player").classList.add("on");closeSheet();ensurePlayerKeys();
   currentServerId=null;
   if(c.server){
     if(!authToken()){
@@ -857,13 +859,11 @@ async function play(id,viaAutoplay){
   v.onended=()=>{delete history[id];store.set("ss_hist",history);renderHome()};
   v.play().catch(()=>{});
 }
-// Catalogue film/episode playback: the server issues a short-lived signed
-// grant only for a paid entitlement with verified rights and a connected
-// delivery provider. Every denial is shown as-is; no stream is ever guessed.
+// Catalogue playback via short-lived signed grant; denials shown as-is.
 async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
   const v=$("#video");
   $("#pTitle").textContent=label;$("#pSignIn").hidden=true;resetQuality();
-  $("#player").classList.add("on");closeSheet();
+  $("#player").classList.add("on");closeSheet();ensurePlayerKeys();
   currentServerId=null;currentEpisodeId=null;qoeCtx=null;
   if(!authToken()){
     v.removeAttribute("src");v.load();

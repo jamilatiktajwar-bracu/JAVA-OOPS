@@ -44,6 +44,10 @@ assert.ok(gzipBytes("cinema-notifications.js") <= 5 * 1024,
   "lazy notifications module stays small");
 assert.ok(!cinema.includes('<script src="cinema-notifications.js">'),
   "notifications module is lazy-loaded, not initial payload");
+assert.ok(gzipBytes("cinema-player.js") <= 5 * 1024,
+  "lazy player module stays small");
+assert.ok(!cinema.includes('<script src="cinema-player.js">'),
+  "player module is lazy-loaded, not initial payload");
 assert.ok(total <= 38 * 1024, `Cinema initial payload gzip ${total} B exceeds 38 KB budget`);
 
 // No render-blocking external CSS/fonts and no third-party scripts on the
