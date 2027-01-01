@@ -223,6 +223,7 @@ footer .flogo{color:var(--red);font-weight:900;font-size:20px}
   <h1>Search</h1><p class="lede">Movies, shows, genres and test streams.</p>
   <div class="searchbar"><input id="q" type="search" aria-label="Search titles" placeholder="Search titles…" autocomplete="off"></div>
   <div class="grid" id="searchGrid"></div><div class="empty" id="searchEmpty">Start typing, or browse Trending below.</div>
+  <div id="discSection"><h1 style="margin-top:34px">Browse Creator Uploads</h1><p class="lede" id="discNote">Pick a category to browse published creator videos.</p></div>
 </div></div>
 
 <div id="view-mylist" class="view"><div class="page">
@@ -405,7 +406,7 @@ function renderList(){
 function nav(v){
   $$(".view").forEach(x=>x.classList.remove("on"));
   if(["movies","tv","anime"].includes(v)){catType=v==="movies"?"movie":v;catGenre="All";catYear="All years";$("#view-catalogue").classList.add("on");renderCatalogue()}
-  else{$("#view-"+v).classList.add("on");if(v==="mylist")renderList();if(v==="search")renderSearch("")}
+  else{$("#view-"+v).classList.add("on");if(v==="mylist")renderList();if(v==="search"){renderSearch("");loadDiscovery()}}
   $$("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===v));
   window.scrollTo(0,0);
 }
@@ -518,6 +519,29 @@ async function loadPlaylists(){
 async function openPlaylistPicker(c){
   try{(await ensurePlaylists()).openPlaylistPicker(c)}
   catch{setSyncNote("Playlists could not be loaded right now — check your connection.")}
+}
+// Discovery category browse loads lazily (cinema-discovery.js) on first
+// Search visit, same perf-budget pattern as playlists.
+let discModule=null,discLoading=null;
+function ensureDiscovery(){
+  if(discModule)return Promise.resolve(discModule);
+  if(!discLoading)discLoading=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src="cinema-discovery.js";
+    sc.onload=()=>{
+      discModule=window.StoryspaceCinemaDiscovery.create({$,esc,apiFetch,
+        apiRoot,card,bindCards,
+        mergeItems:items=>{CAT=CinemaApi.mergeCatalogue(CAT,items)}});
+      resolve(discModule);
+    };
+    sc.onerror=reject;
+    document.head.appendChild(sc);
+  });
+  return discLoading;
+}
+async function loadDiscovery(){
+  try{(await ensureDiscovery()).loadCategories()}
+  catch{const note=$("#discNote");if(note)note.textContent="Categories could not be loaded right now — check your connection."}
 }
 // Creator channel page inside the sheet: public header + READY/PUBLIC
 // videos from the channel API, subscribe state from the server for the

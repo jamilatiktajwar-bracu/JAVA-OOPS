@@ -828,6 +828,52 @@
     return detail.items.some(item => String(item?.videoId || "") === wanted);
   }
 
+  /** CategoryCountDto list -> browse chips: valid enum names only,
+   * duplicates dropped, measured counts kept as-is (never invented),
+   * busiest category first. Zero-count rows stay mapped; the UI hides
+   * them so empty categories never look browsable. */
+  function mapDiscoveryCategories(list) {
+    const seen = new Set();
+    const out = [];
+    for (const dto of Array.isArray(list) ? list : []) {
+      const category = String(dto?.category || "").trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9_]{0,29}$/.test(category) || seen.has(category)) continue;
+      const count = Math.floor(Number(dto.videoCount));
+      seen.add(category);
+      out.push({
+        category,
+        label: categoryLabel(category),
+        count: Number.isFinite(count) && count > 0 ? count : 0,
+      });
+      if (out.length >= 24) break;
+    }
+    out.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    return out;
+  }
+
+  /** VideoPageDto -> cards + paging facts; duplicate/malformed rows
+   * drop, totals are the server's (falling back to the mapped count
+   * only when the server sent none). */
+  function mapDiscoveryPage(page) {
+    const seen = new Set();
+    const items = [];
+    for (const dto of Array.isArray(page?.items) ? page.items : []) {
+      const card = mapPublicVideo(dto);
+      if (!card || seen.has(card.id)) continue;
+      seen.add(card.id);
+      items.push(card);
+    }
+    const total = Math.floor(Number(page?.totalItems));
+    const pages = Math.floor(Number(page?.totalPages));
+    const pageNo = Math.floor(Number(page?.page));
+    return {
+      items,
+      page: Number.isFinite(pageNo) && pageNo > 0 ? pageNo : 0,
+      totalItems: Number.isFinite(total) && total >= items.length ? total : items.length,
+      totalPages: Number.isFinite(pages) && pages > 0 ? pages : (items.length ? 1 : 0),
+    };
+  }
+
   return Object.freeze({
     SERVER_PREFIX, CATALOG_PREFIX, isServerId, serverUuid,
     isCatalogId, catalogUuid, categoryLabel, formatDuration,
@@ -841,5 +887,6 @@
     validateCommentBody, mapRecommendationShelves, mapRelatedVideos,
     mapChannelPage, subscriberLabel, mapChannelVideos, pickUpNext,
     mapPlaylist, mapPlaylists, mapPlaylistItems, playlistContains,
+    mapDiscoveryCategories, mapDiscoveryPage,
   });
 });

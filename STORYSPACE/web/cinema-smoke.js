@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v348/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v349/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -503,5 +503,48 @@ for (const marker of ["openPlaylistPicker", "openPlaylist", "/playlists/mine",
   assert.ok(playlistsModule.includes(marker),
     "cinema-playlists module missing " + marker);
 }
+
+// Discovery browse: category chips keep measured server counts (busiest
+// first, duplicates/invalid drop), pages keep server totals, wiring and
+// lazy module present.
+const discCats = CinemaApi.mapDiscoveryCategories([
+  { category: "MUSIC", videoCount: 3 },
+  { category: "gaming", videoCount: 9 },
+  { category: "MUSIC", videoCount: 99 },
+  { category: "bad cat!", videoCount: 5 },
+  { category: "NEWS", videoCount: -1 },
+  null,
+]);
+assert.deepEqual(discCats.map(c => c.category), ["GAMING", "MUSIC", "NEWS"],
+  "categories busiest-first, duplicate/invalid drop");
+assert.equal(discCats[0].label, "Gaming");
+assert.equal(discCats[0].count, 9, "measured count kept, never invented");
+assert.equal(discCats[2].count, 0, "negative count clamps to zero");
+assert.deepEqual(CinemaApi.mapDiscoveryCategories("junk"), []);
+const discPage = CinemaApi.mapDiscoveryPage({ page: 1, totalItems: 30, totalPages: 2, items: [
+  { id: uuid, title: "Metro Beats", category: "MUSIC", accessTier: "FREE" },
+  { id: uuid, title: "Dup" },
+  { id: uuid2, title: "  " },
+]});
+assert.equal(discPage.items.length, 1, "duplicate/malformed discovery rows drop");
+assert.equal(discPage.page, 1);
+assert.equal(discPage.totalItems, 30, "server total kept for honest showing-count");
+assert.equal(discPage.totalPages, 2);
+assert.equal(discPage.items[0].s, null, "no invented rating on discovery cards");
+assert.deepEqual(CinemaApi.mapDiscoveryPage(null),
+  { items: [], page: 0, totalItems: 0, totalPages: 0 });
+for (const marker of ["loadDiscovery", 'id="discSection"',
+    "Browse Creator Uploads", "cinema-discovery.js"]) {
+  assert.ok(cinema.includes(marker), "cinema discovery missing " + marker);
+}
+const discoveryModule = read("cinema-discovery.js");
+for (const marker of ["/discover/categories", "/discover/videos?category=",
+    "mapDiscoveryCategories", "mapDiscoveryPage", 'id="discChips"',
+    'id="discMore"', "No creator uploads are published yet"]) {
+  assert.ok(discoveryModule.includes(marker),
+    "cinema-discovery module missing " + marker);
+}
+assert.ok(sw.includes('"./cinema-discovery.js"'),
+  "service worker shell must cache the discovery module");
 
 console.log("cinema-smoke: ok (" + entries.length + " cinema titles, " + demoCount + " app demos, backend sync wired)");
