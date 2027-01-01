@@ -2,6 +2,7 @@ package io.storyspace.api;
 
 import io.storyspace.discovery.DiscoveryDtos.CategoryCountDto;
 import io.storyspace.discovery.DiscoveryDtos.PublicVideoDto;
+import io.storyspace.discovery.DiscoveryDtos.TagCountDto;
 import io.storyspace.discovery.DiscoveryDtos.VideoPageDto;
 import io.storyspace.discovery.DiscoveryService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,5 +50,11 @@ public class DiscoveryController {
     @GetMapping("/categories")
     public List<CategoryCountDto> categories() {
         return discovery.categories();
+    }
+
+    @GetMapping("/tags")
+    public List<TagCountDto> tags(
+            @RequestParam(defaultValue = "30") int limit) {
+        return discovery.tags(limit);
     }
 }

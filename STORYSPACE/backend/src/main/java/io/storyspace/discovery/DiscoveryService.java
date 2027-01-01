@@ -1,6 +1,7 @@
 package io.storyspace.discovery;
 
 import io.storyspace.discovery.DiscoveryDtos.CategoryCountDto;
+import io.storyspace.discovery.DiscoveryDtos.TagCountDto;
 import io.storyspace.discovery.DiscoveryDtos.PublicVideoDto;
 import io.storyspace.discovery.DiscoveryDtos.VideoPageDto;
 import io.storyspace.video.AccessTier;
@@ -18,7 +19,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -98,6 +101,28 @@ public class DiscoveryService {
             result.add(new CategoryCountDto(c.name(), count));
         }
         return result;
+    }
+
+    /**
+     * Most-used tags across READY + PUBLIC in-rights videos only, with
+     * measured counts (private/processing/out-of-rights tags never leak),
+     * busiest first, tag name breaking ties. Limit 1-100.
+     */
+    @Transactional(readOnly = true)
+    public List<TagCountDto> tags(int limit) {
+        if (limit < 1 || limit > 100) {
+            throw badRequest("limit must be between 1 and 100.");
+        }
+        Map<String, Long> counts = new HashMap<>();
+        for (VideoAsset v : publicCandidates(Instant.now())) {
+            for (String tag : v.getTagList()) counts.merge(tag, 1L, Long::sum);
+        }
+        return counts.entrySet().stream()
+                .map(e -> new TagCountDto(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingLong(TagCountDto::videoCount).reversed()
+                        .thenComparing(TagCountDto::tag))
+                .limit(limit)
+                .toList();
     }
 
     private List<VideoAsset> publicCandidates(Instant now) {

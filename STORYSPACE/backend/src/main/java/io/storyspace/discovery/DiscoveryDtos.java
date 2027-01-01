@@ -36,4 +36,8 @@ public final class DiscoveryDtos {
 
     public record CategoryCountDto(String category, long videoCount) {
     }
+
+    /** A tag on READY + PUBLIC in-rights videos, with its measured count. */
+    public record TagCountDto(String tag, long videoCount) {
+    }
 }

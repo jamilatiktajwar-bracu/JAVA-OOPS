@@ -173,6 +173,59 @@ class DiscoveryIntegrationTest {
     }
 
     @Test
+    void tagCountsOnlyCountReadyPublicInRightsVideos() throws Exception {
+        User creator = register("tagger");
+        String marker = "tagz" + (System.nanoTime() % 1_000_000);
+        String alpha = marker + "-alpha";
+        String beta = marker + "-beta";
+        seed(creator.account(), null, marker + " one", "",
+                VideoCategory.GENERAL, List.of(alpha, beta),
+                VideoVisibility.PUBLIC, true, 60);
+        seed(creator.account(), null, marker + " two", "",
+                VideoCategory.GENERAL, List.of(alpha),
+                VideoVisibility.PUBLIC, true, 60);
+        // Private, processing and out-of-rights tags must never leak.
+        seed(creator.account(), null, marker + " private", "",
+                VideoCategory.GENERAL, List.of(alpha, marker + "-secret"),
+                VideoVisibility.PRIVATE, true, 60);
+        seed(creator.account(), null, marker + " processing", "",
+                VideoCategory.GENERAL, List.of(alpha),
+                VideoVisibility.PUBLIC, false, 60);
+        VideoAsset expired = seed(creator.account(), null, marker + " expired", "",
+                VideoCategory.GENERAL, List.of(alpha),
+                VideoVisibility.PUBLIC, true, 60);
+        expired.configureAccess(AccessTier.FREE,
+                Instant.now().minus(2, ChronoUnit.DAYS),
+                Instant.now().minus(1, ChronoUnit.DAYS));
+        videos.save(expired);
+
+        MvcResult result = mvc.perform(get("/api/discover/tags").param("limit", "100"))
+                .andExpect(status().isOk()).andReturn();
+        var tree = mapper.readTree(result.getResponse().getContentAsString());
+        java.util.Map<String, Long> counts = new java.util.HashMap<>();
+        long previous = Long.MAX_VALUE;
+        for (var row : tree) {
+            long count = row.get("videoCount").asLong();
+            org.junit.jupiter.api.Assertions.assertTrue(count <= previous,
+                    "tags must be busiest first");
+            previous = count;
+            counts.put(row.get("tag").asText(), count);
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(2L, counts.get(alpha));
+        org.junit.jupiter.api.Assertions.assertEquals(1L, counts.get(beta));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                counts.containsKey(marker + "-secret"));
+
+        // Tag filter then returns exactly the counted public videos.
+        mvc.perform(get("/api/discover/videos").param("tag", alpha))
+                .andExpect(jsonPath("$.totalItems").value(2));
+        mvc.perform(get("/api/discover/tags").param("limit", "0"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/discover/tags").param("limit", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void metadataEditingNormalizesTagsAndRejectsStrangersAndBadInput() throws Exception {
         User creator = register("editor");
         User stranger = register("stranger");

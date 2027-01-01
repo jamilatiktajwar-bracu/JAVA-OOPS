@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v349/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v350/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -533,13 +533,29 @@ assert.equal(discPage.totalPages, 2);
 assert.equal(discPage.items[0].s, null, "no invented rating on discovery cards");
 assert.deepEqual(CinemaApi.mapDiscoveryPage(null),
   { items: [], page: 0, totalItems: 0, totalPages: 0 });
+const discTags = require("./cinema-discovery.js").mapDiscoveryTags([
+  { tag: "Java", videoCount: 2 },
+  { tag: "spring boot", videoCount: 5 },
+  { tag: "java", videoCount: 99 },
+  { tag: "bad tag!", videoCount: 7 },
+  { tag: "x", videoCount: 7 },
+  { tag: "quiet", videoCount: -3 },
+  null,
+]);
+assert.deepEqual(discTags.map(t => t.tag), ["spring-boot", "java", "quiet"],
+  "tags busiest-first, normalized, duplicate/invalid drop");
+assert.equal(discTags[0].label, "#spring-boot");
+assert.equal(discTags[0].count, 5, "measured tag count kept, never invented");
+assert.equal(discTags[2].count, 0, "negative tag count clamps to zero");
+assert.deepEqual(require("./cinema-discovery.js").mapDiscoveryTags("junk"), []);
 for (const marker of ["loadDiscovery", 'id="discSection"',
     "Browse Creator Uploads", "cinema-discovery.js"]) {
   assert.ok(cinema.includes(marker), "cinema discovery missing " + marker);
 }
 const discoveryModule = read("cinema-discovery.js");
-for (const marker of ["/discover/categories", "/discover/videos?category=",
-    "mapDiscoveryCategories", "mapDiscoveryPage", 'id="discChips"',
+for (const marker of ["/discover/categories", "/discover/tags?limit=30",
+    "mapDiscoveryCategories", "mapDiscoveryTags", "mapDiscoveryPage",
+    'id="discChips"', 'id="discTags"', "Popular Tags", "selectTag",
     'id="discMore"', "No creator uploads are published yet"]) {
   assert.ok(discoveryModule.includes(marker),
     "cinema-discovery module missing " + marker);
