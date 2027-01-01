@@ -27,7 +27,7 @@ public class SecurityConfig {
     // Public engagement reads (like/comment counts, visible comments) and
     // PUBLIC playlist pages; the service 404s anything not public. Writes,
     // /api/playlists/mine and /watch-later still require auth in-controller.
-    .requestMatchers(HttpMethod.GET,"/api/videos/*/engagement","/api/videos/*/comments","/api/videos/*/comments/*/replies","/api/playlists/*").permitAll()
+    .requestMatchers(HttpMethod.GET,"/api/videos/*/engagement","/api/videos/*/comments","/api/videos/*/comments/*/replies","/api/videos/*/captions","/api/videos/*/captions/*","/api/playlists/*").permitAll()
     // Payment providers have no user bearer token; the webhook signature is the
     // authentication, verified in PaymentWebhookService (fail-closed when the
     // provider is disabled). Permit exactly this route and method, nothing else.

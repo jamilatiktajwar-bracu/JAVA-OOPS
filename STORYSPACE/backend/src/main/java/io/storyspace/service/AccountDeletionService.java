@@ -62,16 +62,23 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM transcode_jobs WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM upload_parts WHERE session_id IN (SELECT id FROM upload_sessions WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM upload_sessions WHERE owner_id = ?",id);
+        // Caption object keys are collected before their rows go; the
+        // stored bytes are removed after commit with the avatar below.
+        List<String> captionKeys = jdbc.queryForList(
+                "SELECT object_key FROM video_captions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",
+                String.class, id);
+        jdbc.update("DELETE FROM video_captions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM video_renditions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM video_assets WHERE owner_id = ?",id);
         // Creator channel + subscriptions (own channel's subscribers and own subscriptions).
         // The avatar object is deleted after commit so a rollback never
         // strands a live channel without its image.
-        List<String> avatarKeys = jdbc.queryForList(
+        List<String> avatarKeys = new java.util.ArrayList<>(jdbc.queryForList(
                 "SELECT avatar_object_key FROM channels WHERE owner_id = ? AND avatar_object_key IS NOT NULL",
-                String.class, id);
+                String.class, id));
         jdbc.update("DELETE FROM channel_subscriptions WHERE subscriber_id = ? OR channel_id IN (SELECT id FROM channels WHERE owner_id = ?)",id,id);
         jdbc.update("DELETE FROM channels WHERE owner_id = ?",id);
+        avatarKeys.addAll(captionKeys);
         if (!avatarKeys.isEmpty()
                 && TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(

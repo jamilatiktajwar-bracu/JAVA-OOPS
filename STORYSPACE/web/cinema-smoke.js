@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v355/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v356/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -653,14 +653,28 @@ assert.equal(cp.keyAction(">"), "speed-up");
 assert.equal(cp.keyAction(","), "speed-down");
 assert.equal(cp.keyAction("5"), "seek-percent:5");
 assert.equal(cp.keyAction("Escape"), null, "Escape stays with the shell handler");
+assert.equal(cp.keyAction("c"), "toggle-captions");
+assert.deepEqual(cp.mapCaptions([
+  { language: "EN", label: "English" }, { language: "bn", label: "" },
+  { language: "en", label: "dupe" }, { language: "bad!", label: "x" },
+  null, { label: "no lang" }]),
+  [{ language: "en", label: "English" }, { language: "bn", label: "BN" }],
+  "caption list sanitizes, dedupes and labels");
+assert.deepEqual(cp.mapCaptions("junk"), []);
+assert.equal(cp.captionChoice(cp.mapCaptions([{ language: "bn" }]), "bn"), "bn",
+  "remembered caption language is restored");
+assert.equal(cp.captionChoice(cp.mapCaptions([{ language: "bn" }]), "en"), "off",
+  "an unchosen language never auto-shows");
 assert.equal(cp.keyAction("x"), null);
 assert.equal(cp.keyAction(""), null);
-for (const marker of ["ensurePlayerKeys", "cinema-player.js"]) {
+for (const marker of ["ensurePlayerKeys", "cinema-player.js",
+    "loadCaptions(c.serverId)", "clearCaptions()"]) {
   assert.ok(cinema.includes(marker), "cinema player wiring missing " + marker);
 }
 const playerModule = read("cinema-player.js");
 for (const marker of ['id = "pSpeed"', "ss_speed", "isContentEditable",
-    "ctrlKey", "loadedmetadata", "aria-live"]) {
+    "ctrlKey", "loadedmetadata", "aria-live", 'id = "pCaptions"',
+    "ss_caption_lang", "loadCaptions", "clearCaptions", "createObjectURL"]) {
   assert.ok(playerModule.includes(marker),
     "cinema-player module missing " + marker);
 }

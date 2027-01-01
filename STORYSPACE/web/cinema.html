@@ -531,8 +531,8 @@ function setBellBadge(count){
 function ensureNotifications(){return lazyModule("cinema-notifications.js",
   "StoryspaceCinemaNotifications",{$,esc,apiFetch,authToken,openSheet,
   setBadge:setBellBadge,mergeItems})}
-function ensurePlayerKeys(){lazyModule("cinema-player.js",
-  "StoryspaceCinemaPlayer",{$}).catch(()=>{})}
+function ensurePlayerKeys(){return lazyModule("cinema-player.js",
+  "StoryspaceCinemaPlayer",{$,apiFetch,apiRoot,authToken})}
 async function refreshBell(){
   if(!authToken()||!apiRoot()){setBellBadge(0);return}
   try{(await ensureNotifications()).refreshBadge()}catch{/* badge keeps last value */}
@@ -796,7 +796,8 @@ async function play(id,viaAutoplay){
   // so related videos that recommend each other cannot loop forever.
   if(c.server){if(viaAutoplay)creatorChain.add(c.serverId);else creatorChain=new Set([c.serverId])}
   $("#pTitle").textContent=c.t;$("#pSrc").textContent=c.cast;$("#pSignIn").hidden=true;resetQuality();
-  $("#player").classList.add("on");closeSheet();ensurePlayerKeys();
+  $("#player").classList.add("on");closeSheet();
+  ensurePlayerKeys().then(m=>{if(!c.server)m.clearCaptions()}).catch(()=>{});
   currentServerId=null;
   if(c.server){
     if(!authToken()){
@@ -825,6 +826,7 @@ async function play(id,viaAutoplay){
     currentServerId=c.serverId;currentSession=session;lastBeatAt=Date.now();
     startQoe("VIDEO",c.serverId);
     showQualityOptions(session);
+    ensurePlayerKeys().then(m=>m.loadCaptions(c.serverId)).catch(()=>{});
     $("#pSrc").textContent=c.cast+" · "+c.q;
     v.src=src;
     const resume=session.resumePositionSeconds||history[id]?.t||0;
@@ -863,7 +865,8 @@ async function play(id,viaAutoplay){
 async function playCatalogGrant(c,label,path,historyKey,onEnded,episodeId){
   const v=$("#video");
   $("#pTitle").textContent=label;$("#pSignIn").hidden=true;resetQuality();
-  $("#player").classList.add("on");closeSheet();ensurePlayerKeys();
+  $("#player").classList.add("on");closeSheet();
+  ensurePlayerKeys().then(m=>m.clearCaptions()).catch(()=>{});
   currentServerId=null;currentEpisodeId=null;qoeCtx=null;
   if(!authToken()){
     v.removeAttribute("src");v.load();
@@ -1068,7 +1071,7 @@ $("#histClear").onclick=()=>histDel("/playback/history",()=>{for(const e of srvH
 
 $("#q").oninput=e=>renderSearch(e.target.value.trim());
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
-$("#pClose").onclick=()=>{clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorChain=new Set();$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
+$("#pClose").onclick=()=>{ensurePlayerKeys().then(m=>m.clearCaptions()).catch(()=>{});clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorChain=new Set();$("#pNext").hidden=true;flushServerProgress();flushEpisodeProgress();currentServerId=null;currentEpisodeId=null;qoeCtx=null;resetQuality();const v=$("#video");v.pause();v.removeAttribute("src");v.load();$("#player").classList.remove("on");renderHome()};
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#auth").classList.contains("on"))closeAuth();else if($("#player").classList.contains("on"))$("#pClose").click();else closeSheet()});
 $("#pQuality").onchange=e=>{
   const v=$("#video"),url=CinemaApi.playlistUrlFor(apiRoot(),currentSession,e.target.value);

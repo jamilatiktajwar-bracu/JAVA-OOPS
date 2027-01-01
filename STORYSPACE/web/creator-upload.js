@@ -72,8 +72,16 @@
     return "Upload request failed (" + status + ").";
   };
 
+  /* Caption language tags mirror the server rule (en, bn, pt-br). */
+  const validCaptionLanguage = raw => {
+    const language = String(raw || "").trim().toLowerCase();
+    return /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/.test(language) && language.length <= 16
+      ? language : null;
+  };
+
   const api = { MIN_CHUNK, MAX_CHUNK, DEFAULT_CHUNK, contentTypeFor, clampChunk,
-    partCount, missingParts, partRange, progressPercent, formatBytes, matchesSaved, errorMessage };
+    partCount, missingParts, partRange, progressPercent, formatBytes, matchesSaved, errorMessage,
+    validCaptionLanguage };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
 
@@ -173,6 +181,10 @@
             video.sizeBytes ? formatBytes(video.sizeBytes) : null,
             video.playable ? "playable" : null].filter(Boolean).join(" · ")));
         row.append(main);
+        const captionButton = el("button", "Add captions (.vtt)", "secondary-button");
+        captionButton.type = "button";
+        captionButton.addEventListener("click", () => addCaptions(video, captionButton));
+        row.append(captionButton);
         if (video.status === "UPLOADED" || video.status === "FAILED") {
           const button = el("button", "Queue transcoding", "secondary-button");
           button.type = "button";
@@ -194,6 +206,44 @@
     } catch (error) {
       list.append(el("p", error.message, "creator-upload-muted"));
     }
+  }
+
+  /* Upload one WebVTT caption track for a library video. The language
+     is asked first so the file picker opens with a clear purpose; the
+     server re-validates format/size and answers honestly (503 while
+     storage is unconnected). */
+  function addCaptions(video, button) {
+    const language = validCaptionLanguage(
+      window.prompt("Caption language code (e.g. en, bn, pt-br):", "en"));
+    if (!language) { setStatus("Enter a language code like en or bn."); return; }
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = ".vtt,text/vtt";
+    picker.addEventListener("change", async () => {
+      const file = picker.files && picker.files[0];
+      if (!file) return;
+      if (!/\.vtt$/i.test(file.name)) {
+        setStatus("Captions must be a WebVTT (.vtt) file."); return;
+      }
+      if (file.size > 512 * 1024) {
+        setStatus("Caption file is larger than the 512 KB limit."); return;
+      }
+      button.disabled = true;
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        const saved = await request("/videos/" + encodeURIComponent(video.id)
+          + "/captions/" + encodeURIComponent(language),
+          { method: "PUT", form });
+        setStatus("Captions (" + (saved.label || language) + ") saved for \u201C"
+          + (video.title || "Untitled") + "\u201D.");
+      } catch (error) {
+        setStatus(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    picker.click();
   }
 
   function showSavedHint() {

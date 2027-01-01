@@ -35,6 +35,13 @@ assert.equal(upload.matchesSaved(saved, { name: "a.mp4", size: 101, type: "video
   "a different file must never resume into a saved session");
 assert.match(upload.errorMessage(503, null), /storage is not connected/i,
   "fail-closed storage must read honestly, not as a generic failure");
+assert.equal(upload.validCaptionLanguage(" EN "), "en");
+assert.equal(upload.validCaptionLanguage("pt-BR"), "pt-br");
+assert.equal(upload.validCaptionLanguage("english!"), null);
+assert.equal(upload.validCaptionLanguage(""), null);
+assert.match(js, /Add captions \(\.vtt\)/, "library rows must offer caption upload");
+assert.match(js, /\/captions\/" \+ encodeURIComponent\(language\)/,
+  "caption upload must PUT to the captions route");
 assert.equal(upload.errorMessage(400, { error: "Part 2 must be exactly 10 bytes." }),
   "Part 2 must be exactly 10 bytes.", "server detail must surface verbatim");
 
@@ -63,7 +70,7 @@ assert.match(js, /\/transcode", \{ method: "POST" \}/, "uploaded videos must off
 assert.doesNotMatch(js, /\.innerHTML/, "server strings must render via textContent only");
 assert.match(css, /\.creator-upload-progress-track/, "progress track must be styled");
 assert.match(css, /min-height:44px/, "touch targets must stay 44px");
-assert.match(sw, /storyspace-shell-v355/, "SW shell must bump for the upload UI");
+assert.match(sw, /storyspace-shell-v356/, "SW shell must bump for the upload UI");
 assert.match(sw, /"\.\/creator-upload\.js"/, "SW shell must precache the upload script");
 assert.match(sw, /"\.\/creator-upload\.css"/, "SW shell must precache the upload styles");
-console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, SW v355.");
+console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, SW v356.");
