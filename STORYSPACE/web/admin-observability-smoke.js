@@ -44,6 +44,6 @@ assert.doesNotMatch(js, /\.innerHTML/, "server strings must render via textConte
 assert.doesNotMatch(js, /method:\s*"(POST|PUT|PATCH|DELETE)"/, "dashboard is read-only");
 assert.match(app, /StoryspaceAdminObservability\?\.refresh\(\)/, "opening the admin console must load observability");
 assert.match(css, /\.admin-obs-verdict/, "verdict badge must be styled");
-assert.match(sw, /storyspace-shell-v352/, "SW shell must bump for the new dashboard");
+assert.match(sw, /storyspace-shell-v353/, "SW shell must bump for the new dashboard");
 assert.match(sw, /"\.\/admin-observability\.js"/, "SW shell must precache the dashboard script");
-console.log("Storyspace admin observability smoke tests passed: formatters, honest health verdict, top routes, admin-only read-only wiring, textContent rendering, SW v352.");
+console.log("Storyspace admin observability smoke tests passed: formatters, honest health verdict, top routes, admin-only read-only wiring, textContent rendering, SW v353.");

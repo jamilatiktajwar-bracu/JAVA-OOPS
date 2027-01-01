@@ -730,6 +730,10 @@
       subscriberCount: Number.isFinite(count) && count > 0 ? count : 0,
       subscribed: dto.subscribed === true,
       ownChannel: dto.ownChannel === true,
+      // Only this channel's own public avatar path is trusted; anything
+      // else (external URLs, other handles) falls back to the initial.
+      avatarUrl: dto.avatarUrl === "/api/channels/" + handle + "/avatar"
+        ? dto.avatarUrl : null,
       joinedYear: yearOf(dto.createdAt),
     };
   }

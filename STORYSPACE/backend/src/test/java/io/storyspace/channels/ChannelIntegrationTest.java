@@ -91,7 +91,8 @@ class ChannelIntegrationTest {
         }
 
         String handle = uniqueHandle("dhaka-films");
-        // Mixed case normalizes to lowercase.
+        // Mixed case normalizes to lowercase. A client-supplied avatarKey is
+        // ignored: avatars exist only via the avatar upload endpoint.
         mvc.perform(post("/api/channels")
                         .header("Authorization", creator.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -100,7 +101,8 @@ class ChannelIntegrationTest {
                                 + "\"avatarKey\":\"avatars/dhaka.png\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.handle").value(handle))
-                .andExpect(jsonPath("$.avatarKey").value("avatars/dhaka.png"))
+                .andExpect(jsonPath("$.hasAvatar").value(false))
+                .andExpect(jsonPath("$.avatarUrl").doesNotExist())
                 .andExpect(jsonPath("$.subscriberCount").value(0));
 
         // Same account cannot create a second channel.
@@ -130,8 +132,20 @@ class ChannelIntegrationTest {
         mvc.perform(get("/api/channels/" + handle))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.handle").value(handle))
-                .andExpect(jsonPath("$.hasAvatar").value(true))
+                .andExpect(jsonPath("$.hasAvatar").value(false))
                 .andExpect(content().string(not(containsString("avatars/dhaka.png"))));
+        // No uploaded avatar yet: the public avatar route is a plain 404,
+        // and uploading with no storage provider configured is an honest 503.
+        mvc.perform(get("/api/channels/" + handle + "/avatar"))
+                .andExpect(status().isNotFound());
+        byte[] png = new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/channels/mine/avatar")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file", "avatar.png", "image/png", png))
+                        .header("Authorization", creator.bearer())
+                        .with(request -> { request.setMethod("PUT"); return request; }))
+                .andExpect(status().isServiceUnavailable());
         mvc.perform(get("/api/channels/no-such-channel-xyz"))
                 .andExpect(status().isNotFound());
     }

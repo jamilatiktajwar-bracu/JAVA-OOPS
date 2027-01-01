@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v352/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v353/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -434,6 +434,16 @@ assert.equal(channel.handle, "dhaka-films");
 assert.equal(channel.subscribed, true);
 assert.equal(channel.ownChannel, false);
 assert.equal(channel.joinedYear, 2026);
+assert.equal(channel.avatarUrl, null, "no avatar advertised, no avatar shown");
+assert.equal(CinemaApi.mapChannelPage({ handle: "dhaka-films",
+  avatarUrl: "/api/channels/dhaka-films/avatar" }).avatarUrl,
+  "/api/channels/dhaka-films/avatar");
+assert.equal(CinemaApi.mapChannelPage({ handle: "dhaka-films",
+  avatarUrl: "https://evil.example/x.png" }).avatarUrl, null,
+  "external avatar URLs are never trusted");
+assert.equal(CinemaApi.mapChannelPage({ handle: "dhaka-films",
+  avatarUrl: "/api/channels/other-chan/avatar" }).avatarUrl, null,
+  "another channel's avatar path is refused");
 assert.equal(CinemaApi.mapChannelPage({ handle: "bad handle!" }), null);
 assert.equal(CinemaApi.mapChannelPage(null), null);
 assert.equal(CinemaApi.mapChannelPage({ handle: "ok-handle",
@@ -457,7 +467,8 @@ assert.equal(channelVideos[0].q, "PLUS");
 assert.deepEqual(CinemaApi.mapChannelVideos("junk", channel), []);
 for (const marker of ["/channels/", "/subscribe", "openChannel",
     "mapChannelPage", "mapChannelVideos", 'id="channelBtn"',
-    'id="subscribeBtn"', "This is your channel"]) {
+    'id="subscribeBtn"', "This is your channel", "/channels/mine/avatar",
+    'id="avatarFile"', "chan-ava"]) {
   assert.ok(cinema.includes(marker), "cinema channel page missing " + marker);
 }
 

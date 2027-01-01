@@ -50,7 +50,7 @@ public class ChannelService {
         }
         try {
             Channel channel = channels.saveAndFlush(new Channel(owner, handle,
-                    request.displayName(), request.bio(), request.avatarKey()));
+                    request.displayName(), request.bio(), null));
             return ChannelDto.from(channel, 0);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
@@ -76,8 +76,7 @@ public class ChannelService {
             }
         }
         try {
-            channel.update(request.handle(), request.displayName(), request.bio(),
-                    request.avatarKey());
+            channel.update(request.handle(), request.displayName(), request.bio());
             return ChannelDto.from(channels.saveAndFlush(channel),
                     subscriptions.countByChannel_Id(channel.getId()));
         } catch (IllegalArgumentException e) {

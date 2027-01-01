@@ -54,6 +54,14 @@ public class Channel {
     @Column(name = "avatar_object_key", length = 512)
     private String avatarObjectKey;
 
+    /** Content type of the uploaded avatar; null until one is uploaded. */
+    @Column(name = "avatar_content_type", length = 64)
+    private String avatarContentType;
+
+    /** SHA-256 hex of the uploaded avatar bytes; doubles as its ETag. */
+    @Column(name = "avatar_sha256", length = 64)
+    private String avatarSha256;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -92,12 +100,42 @@ public class Channel {
         return handle;
     }
 
-    public void update(String handle, String displayName, String bio, String avatarObjectKey) {
+    public void update(String handle, String displayName, String bio) {
         if (handle != null) this.handle = normalizeHandle(handle);
         if (displayName != null) this.displayName = requireDisplayName(displayName);
         if (bio != null) this.bio = bio.trim();
-        if (avatarObjectKey != null) this.avatarObjectKey = blankToNull(avatarObjectKey);
         updatedAt = Instant.now();
+    }
+
+    /** Records an avatar uploaded through the avatar endpoint. */
+    public void setAvatar(String objectKey, String contentType, String sha256) {
+        this.avatarObjectKey = objectKey;
+        this.avatarContentType = contentType;
+        this.avatarSha256 = sha256;
+        updatedAt = Instant.now();
+    }
+
+    public void clearAvatar() {
+        this.avatarObjectKey = null;
+        this.avatarContentType = null;
+        this.avatarSha256 = null;
+        updatedAt = Instant.now();
+    }
+
+    /**
+     * True only for avatars uploaded through the avatar endpoint, whose
+     * content-addressed key lives under this channel's own prefix. Legacy or
+     * client-supplied keys are never served.
+     */
+    public boolean hasServableAvatar() {
+        return avatarObjectKey != null && avatarContentType != null
+                && avatarSha256 != null && id != null
+                && avatarObjectKey.startsWith("channels/" + id + "/avatar-");
+    }
+
+    /** Public avatar path for DTOs, or null when no avatar is servable. */
+    public String avatarUrl() {
+        return hasServableAvatar() ? "/api/channels/" + handle + "/avatar" : null;
     }
 
     private static String requireDisplayName(String displayName) {
@@ -117,6 +155,8 @@ public class Channel {
     public String getDisplayName() { return displayName; }
     public String getBio() { return bio; }
     public String getAvatarObjectKey() { return avatarObjectKey; }
+    public String getAvatarContentType() { return avatarContentType; }
+    public String getAvatarSha256() { return avatarSha256; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

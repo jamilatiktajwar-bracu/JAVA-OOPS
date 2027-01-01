@@ -4,9 +4,9 @@ Generated from the Spring controller annotations in `backend/src/main/java` and 
 
 Auth: `Authorization: Bearer <access token>` unless a route is listed as public below. Access tokens are HMAC-SHA256, 72h by default (`TOKEN_TTL_HOURS`); refresh tokens rotate and reuse revokes the family. Errors use standard HTTP status codes: 401 unauthenticated/bad credentials, 403 forbidden or entitlement denied, 404 not found (also used to hide other users' private resources), 409 conflict/processing, 429 rate limited (with `Retry-After`), 503 provider not configured (fail-closed integrations).
 
-Public (no token): `GET /api/health`, `/api/auth/**` (register/login/refresh/verify/reset; the other auth routes check the token in-controller), `GET /api/catalog/**`, `GET /api/titles/{titleId}/episodes`, `GET /api/discover/**`, `GET /api/channels/{handle}` and its videos, `GET /api/reviews/title/{titleId}`, `GET /api/social/profiles*`, `GET /api/videos/{videoId}/engagement|comments` and comment replies, `GET /api/playlists/{id}` (public playlists only; private ones 404), `GET /api/subscriptions/plans`, share/sitemap/robots pages, static web assets, `POST /api/payments/webhook` (the provider signature is the authentication) and the HLS manifest/segment GETs under `/api/playback/` (the short-lived signed stream token is the authentication, entitlement re-checked per request). Everything else needs a token; `/api/admin/*` additionally needs the ADMIN role.
+Public (no token): `GET /api/health`, `/api/auth/**` (register/login/refresh/verify/reset; the other auth routes check the token in-controller), `GET /api/catalog/**`, `GET /api/titles/{titleId}/episodes`, `GET /api/discover/**`, `GET /api/channels/{handle}`, its videos and its avatar image, `GET /api/reviews/title/{titleId}`, `GET /api/social/profiles*`, `GET /api/videos/{videoId}/engagement|comments` and comment replies, `GET /api/playlists/{id}` (public playlists only; private ones 404), `GET /api/subscriptions/plans`, share/sitemap/robots pages, static web assets, `POST /api/payments/webhook` (the provider signature is the authentication) and the HLS manifest/segment GETs under `/api/playback/` (the short-lived signed stream token is the authentication, entitlement re-checked per request). Everything else needs a token; `/api/admin/*` additionally needs the ADMIN role.
 
-Total routes: **149**.
+Total routes: **152**.
 
 ## /api/admin
 
@@ -80,7 +80,10 @@ Total routes: **149**.
 | POST | `/api/channels` |
 | GET | `/api/channels/mine` |
 | PUT | `/api/channels/mine` |
+| PUT | `/api/channels/mine/avatar` |
+| DELETE | `/api/channels/mine/avatar` |
 | GET | `/api/channels/{handle}` |
+| GET | `/api/channels/{handle}/avatar` |
 | DELETE | `/api/channels/{handle}/subscribe` |
 | POST | `/api/channels/{handle}/subscribe` |
 | GET | `/api/channels/{handle}/videos` |

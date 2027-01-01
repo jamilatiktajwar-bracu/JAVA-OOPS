@@ -15,7 +15,7 @@ public class SecurityConfig {
     .requestMatchers(HttpMethod.GET,"/api/reviews/title/**","/api/social/profiles","/api/social/profiles/**").permitAll()
     // Public creator channel pages; only READY+PUBLIC videos list there.
     // /api/channels/mine still requires auth inside the controller.
-    .requestMatchers(HttpMethod.GET,"/api/channels/*","/api/channels/*/videos","/api/discover/**").permitAll()
+    .requestMatchers(HttpMethod.GET,"/api/channels/*","/api/channels/*/videos","/api/channels/*/avatar","/api/discover/**").permitAll()
     // Public season/episode listing for catalogue series, same posture as
     // /api/catalog/**: the controller only lists published episodes of a
     // published title. Episode playback (/api/episodes/*/playback) stays

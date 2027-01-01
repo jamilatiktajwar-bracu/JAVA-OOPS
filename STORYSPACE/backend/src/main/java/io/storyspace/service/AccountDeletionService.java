@@ -1,20 +1,28 @@
 package io.storyspace.service;
 
 import io.storyspace.accounts.Account;
+import io.storyspace.storage.ObjectStorage;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.util.List;
 
 @Service
 public class AccountDeletionService {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwords;
+    private final ObjectStorage storage;
 
-    public AccountDeletionService(JdbcTemplate jdbc, PasswordEncoder passwords) {
-        this.jdbc=jdbc;this.passwords=passwords;
+    public AccountDeletionService(JdbcTemplate jdbc, PasswordEncoder passwords,
+                                  ObjectStorage storage) {
+        this.jdbc=jdbc;this.passwords=passwords;this.storage=storage;
     }
 
     @Transactional
@@ -57,8 +65,29 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM video_renditions WHERE video_asset_id IN (SELECT id FROM video_assets WHERE owner_id = ?)",id);
         jdbc.update("DELETE FROM video_assets WHERE owner_id = ?",id);
         // Creator channel + subscriptions (own channel's subscribers and own subscriptions).
+        // The avatar object is deleted after commit so a rollback never
+        // strands a live channel without its image.
+        List<String> avatarKeys = jdbc.queryForList(
+                "SELECT avatar_object_key FROM channels WHERE owner_id = ? AND avatar_object_key IS NOT NULL",
+                String.class, id);
         jdbc.update("DELETE FROM channel_subscriptions WHERE subscriber_id = ? OR channel_id IN (SELECT id FROM channels WHERE owner_id = ?)",id,id);
         jdbc.update("DELETE FROM channels WHERE owner_id = ?",id);
+        if (!avatarKeys.isEmpty()
+                && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            for (String key : avatarKeys) {
+                                try {
+                                    storage.delete(key);
+                                } catch (IOException | RuntimeException ignored) {
+                                    // Orphaned object over failing deletion.
+                                }
+                            }
+                        }
+                    });
+        }
 
         // Keep the append-only moderation history while detaching the deleted moderator identity.
         jdbc.update("UPDATE moderation_events SET moderator_id = NULL WHERE moderator_id = ?",id);
