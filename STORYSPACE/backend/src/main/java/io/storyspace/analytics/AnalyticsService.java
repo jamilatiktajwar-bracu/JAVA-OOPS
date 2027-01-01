@@ -4,6 +4,7 @@ import io.storyspace.accounts.Account;
 import io.storyspace.analytics.AnalyticsDtos.DailyPoint;
 import io.storyspace.analytics.AnalyticsDtos.DashboardDto;
 import io.storyspace.analytics.AnalyticsDtos.RetentionPoint;
+import io.storyspace.analytics.AnalyticsDtos.TrafficSourceDto;
 import io.storyspace.analytics.AnalyticsDtos.VideoAnalyticsDto;
 import io.storyspace.analytics.AnalyticsDtos.VideoStatsDto;
 import io.storyspace.channels.Channel;
@@ -72,6 +73,17 @@ public class AnalyticsService {
     /** Records (or refreshes) the view behind a granted playback session. */
     @Transactional
     public void recordView(Account viewer, VideoAsset asset, double resumePositionSeconds) {
+        recordView(viewer, asset, resumePositionSeconds, TrafficSource.UNKNOWN);
+    }
+
+    /**
+     * Records a view with its traffic source. A repeat session inside the
+     * dedupe window refreshes the same view and keeps the source the view
+     * first started from (first touch), never overwriting it.
+     */
+    @Transactional
+    public void recordView(Account viewer, VideoAsset asset, double resumePositionSeconds,
+                           TrafficSource source) {
         if (isOwnerOrAdmin(viewer, asset)) return;
         Instant now = Instant.now();
         views.findTopByViewer_IdAndVideo_IdOrderByStartedAtDesc(viewer.getId(), asset.getId())
@@ -81,7 +93,8 @@ public class AnalyticsService {
                             event.touch(resumePositionSeconds);
                             views.save(event);
                         },
-                        () -> views.save(new VideoViewEvent(asset, viewer, resumePositionSeconds)));
+                        () -> views.save(new VideoViewEvent(asset, viewer,
+                                resumePositionSeconds, source)));
     }
 
     /** Folds a progress heartbeat into the viewer's current view, if any. */
@@ -112,7 +125,8 @@ public class AnalyticsService {
         List<RetentionPoint> retention = retentionCurve(asset, events);
         return new VideoAnalyticsDto(period, statsFor(asset, events),
                 dailySeries(events, period),
-                retention.isEmpty() ? 0 : events.size(), retention);
+                retention.isEmpty() ? 0 : events.size(), retention,
+                trafficSources(events));
     }
 
     /**
@@ -189,7 +203,28 @@ public class AnalyticsService {
                 perVideo.stream().mapToLong(VideoStatsDto::dislikeCount).sum(),
                 perVideo.stream().mapToLong(VideoStatsDto::commentCount).sum(),
                 dailySeries(events, period),
-                perVideo);
+                perVideo,
+                trafficSources(events));
+    }
+
+    /** Measured views by traffic source, busiest first; empty = no views. */
+    private List<TrafficSourceDto> trafficSources(List<VideoViewEvent> events) {
+        Map<TrafficSource, long[]> counts = new HashMap<>();
+        Map<TrafficSource, Double> watch = new HashMap<>();
+        for (VideoViewEvent event : events) {
+            TrafficSource source = event.getSource() == null
+                    ? TrafficSource.UNKNOWN : event.getSource();
+            counts.computeIfAbsent(source, k -> new long[1])[0]++;
+            watch.merge(source, event.getWatchSeconds(), Double::sum);
+        }
+        return counts.entrySet().stream()
+                .map(e -> new TrafficSourceDto(e.getKey().name(), e.getValue()[0],
+                        events.isEmpty() ? 0
+                                : round4((double) e.getValue()[0] / events.size()),
+                        round2(watch.getOrDefault(e.getKey(), 0.0))))
+                .sorted(Comparator.comparingLong(TrafficSourceDto::views).reversed()
+                        .thenComparing(TrafficSourceDto::source))
+                .toList();
     }
 
     // --- internals ---------------------------------------------------------

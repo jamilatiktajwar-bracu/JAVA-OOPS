@@ -43,12 +43,23 @@ public final class AnalyticsDtos {
     public record RetentionPoint(int percent, long views, double share) {
     }
 
+    /**
+     * One traffic source in the period: measured views that started there,
+     * their share of all measured views (0..1) and their watch time.
+     * UNKNOWN covers views with no reported source (including every view
+     * recorded before traffic sources existed) — never redistributed.
+     */
+    public record TrafficSourceDto(
+            String source, long views, double share, double watchSeconds) {
+    }
+
     public record VideoAnalyticsDto(
             int periodDays,
             VideoStatsDto stats,
             List<DailyPoint> daily,
             long retentionMeasuredViews,
-            List<RetentionPoint> retention) {
+            List<RetentionPoint> retention,
+            List<TrafficSourceDto> trafficSources) {
     }
 
     public record DashboardDto(
@@ -67,6 +78,7 @@ public final class AnalyticsDtos {
             long dislikeCount,
             long commentCount,
             List<DailyPoint> daily,
-            List<VideoStatsDto> videos) {
+            List<VideoStatsDto> videos,
+            List<TrafficSourceDto> trafficSources) {
     }
 }

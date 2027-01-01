@@ -73,6 +73,17 @@ assert.deepEqual(dash.retentionBarPercents([{ share: 0 }]), [2],
 assert.deepEqual(dash.mapRetention({}).points, [],
   "missing curve stays empty, never invented");
 assert.equal(dash.mapRetention(null), null);
+// Traffic sources: allowlist only, UNKNOWN kept, shares clamped
+assert.deepEqual(dash.mapTrafficSources([
+  { source: "SEARCH", views: 12, share: 0.4, watchSeconds: 600 },
+  { source: "UNKNOWN", views: 3, share: 1.7, watchSeconds: -5 },
+  { source: "evil", views: 99, share: 1, watchSeconds: 1 },
+  { views: 5 }
+]).map(r => [r.source, r.label, r.views, r.share, r.watchSeconds]),
+  [["SEARCH", "Search", 12, 0.4, 600], ["UNKNOWN", "Unknown / direct", 3, 1, 0]],
+  "traffic sources keep server order, junk sources drop, UNKNOWN stays honest");
+assert.deepEqual(dash.mapTrafficSources(undefined), [],
+  "missing traffic breakdown stays empty, never invented");
 assert.match(dash.errorMessage(401, null), /session expired/i);
 assert.equal(dash.errorMessage(400, { error: "days must be 1..365" }),
   "days must be 1..365", "server detail must surface verbatim");
@@ -101,7 +112,7 @@ assert.match(js, /Your own views are excluded/, "self-view exclusion must be sta
 assert.doesNotMatch(js, /\.innerHTML/, "server strings must render via textContent only");
 assert.match(css, /\.creator-analytics-dash-chart/, "daily chart must be styled");
 assert.match(css, /min-height:44px/, "touch targets must stay 44px");
-assert.match(sw, /storyspace-shell-v357/, "SW shell must bump for the dashboard UI");
+assert.match(sw, /storyspace-shell-v358/, "SW shell must bump for the dashboard UI");
 assert.match(sw, /"\.\/creator-analytics-dashboard\.js"/, "SW shell must precache the dashboard script");
 assert.match(sw, /"\.\/creator-analytics-dashboard\.css"/, "SW shell must precache the dashboard styles");
-console.log("Storyspace creator analytics dashboard smoke tests passed: windows, measured-only mapping, retention curve, flat zero chart, profile-menu wiring, textContent rendering, SW v357.");
+console.log("Storyspace creator analytics dashboard smoke tests passed: windows, measured-only mapping, retention curve, flat zero chart, profile-menu wiring, textContent rendering, SW v358.");

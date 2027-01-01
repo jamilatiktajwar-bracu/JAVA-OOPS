@@ -1,5 +1,6 @@
 package io.storyspace.api;
 
+import io.storyspace.analytics.TrafficSource;
 import io.storyspace.playback.PlaybackDtos.ContinueWatchingDto;
 import io.storyspace.playback.PlaybackDtos.PlaybackSessionDto;
 import io.storyspace.playback.PlaybackDtos.ProgressDto;
@@ -50,8 +51,11 @@ public class PlaybackController {
 
     /** Grants a session: entitlement check + signed stream token + resume point. */
     @PostMapping("/{videoId}/session")
-    public PlaybackSessionDto session(@PathVariable UUID videoId) {
-        return playback.createSession(current.require(), videoId);
+    public PlaybackSessionDto session(@PathVariable UUID videoId,
+                                      @RequestParam(required = false) String source) {
+        // Allowlisted server-side: unknown/absent values record UNKNOWN.
+        return playback.createSession(current.require(), videoId,
+                TrafficSource.fromClient(source));
     }
 
     @GetMapping(value = "/{videoId}/master.m3u8", produces = "application/vnd.apple.mpegurl")

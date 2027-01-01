@@ -143,6 +143,7 @@
         if (!card) throw new Error("unavailable");
         mergeItems([card]);
         close();
+        window.__ssPlaySource="notification";
         openSheet(card.id);
       } catch {
         render();

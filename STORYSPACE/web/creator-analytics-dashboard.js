@@ -91,7 +91,7 @@
       likeCount: Math.floor(nonNeg(dto.likeCount)),
       dislikeCount: Math.floor(nonNeg(dto.dislikeCount)),
       commentCount: Math.floor(nonNeg(dto.commentCount)),
-      daily, videos
+      daily, videos, trafficSources: mapTrafficSources(dto.trafficSources)
     };
   };
   /* Bar heights as % of the busiest day; an all-zero window stays flat
@@ -121,6 +121,22 @@
      baseline so a drop to zero still shows the axis. */
   const retentionBarPercents = points => (Array.isArray(points) ? points : [])
     .map(point => Math.max(2, Math.round(Math.min(1, nonNeg(point.share)) * 100)));
+  /* Traffic sources keep server order (busiest first); only the fixed
+     server allowlist renders, shares clamp to 0..1, and UNKNOWN stays
+     visible as its own honest row instead of being redistributed. */
+  const SOURCE_LABELS = { HOME: "Home", SEARCH: "Search", BROWSE: "Browse",
+    CHANNEL: "Channel page", RELATED: "Up next / related",
+    PLAYLIST: "Playlists & My List", NOTIFICATION: "Notifications",
+    UNKNOWN: "Unknown / direct" };
+  const mapTrafficSources = rows => (Array.isArray(rows) ? rows : [])
+    .filter(row => Object.hasOwn(SOURCE_LABELS, String(row?.source || "")))
+    .map(row => ({
+      source: String(row.source),
+      label: SOURCE_LABELS[String(row.source)],
+      views: Math.floor(nonNeg(row.views)),
+      share: Math.min(1, nonNeg(row.share)),
+      watchSeconds: nonNeg(row.watchSeconds)
+    }));
   const errorMessage = (status, data) => {
     const server = data && typeof data === "object" ? (data.error || data.message) : null;
     if (server) return String(server);
@@ -130,7 +146,7 @@
 
   const api = { WINDOWS, clampDays, formatCount, formatWatchTime,
     formatAvgDuration, formatPercent, mapDashboard, dailyBarPercents,
-    mapRetention, retentionBarPercents, errorMessage };
+    mapRetention, retentionBarPercents, mapTrafficSources, errorMessage };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
 
@@ -247,6 +263,27 @@
         chart.append(bar);
       });
       body.append(chartTitle, chart);
+    }
+
+    body.append(el("h3", "Where views come from"));
+    if (!model.trafficSources.length) {
+      body.append(el("p", "No measured views in this window yet, so there is no traffic breakdown to show.",
+        "creator-analytics-dash-muted"));
+    } else {
+      model.trafficSources.forEach(row => {
+        const wrap = el("div", undefined, "creator-analytics-dash-source");
+        const head = el("div", undefined, "creator-analytics-dash-source-head");
+        head.append(el("strong", row.label),
+          el("small", formatCount(row.views) + " views · " +
+            formatPercent(row.share) + " · " +
+            formatWatchTime(row.watchSeconds) + " watched"));
+        const track = el("div", undefined, "creator-analytics-dash-source-track");
+        const fill = el("span", undefined, "creator-analytics-dash-source-fill");
+        fill.style.width = Math.max(2, Math.round(row.share * 100)) + "%";
+        track.append(fill);
+        wrap.append(head, track);
+        body.append(wrap);
+      });
     }
 
     body.append(el("h3", "Your videos"));

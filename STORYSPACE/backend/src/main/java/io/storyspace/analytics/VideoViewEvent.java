@@ -3,6 +3,8 @@ package io.storyspace.analytics;
 import io.storyspace.accounts.Account;
 import io.storyspace.video.VideoAsset;
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -58,12 +60,23 @@ public class VideoViewEvent {
     @Column(nullable = false)
     private boolean completed;
 
+    /** Where the view started; UNKNOWN for pre-traffic-source rows. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private TrafficSource source = TrafficSource.UNKNOWN;
+
     protected VideoViewEvent() {
     }
 
     public VideoViewEvent(VideoAsset video, Account viewer, double resumePositionSeconds) {
+        this(video, viewer, resumePositionSeconds, TrafficSource.UNKNOWN);
+    }
+
+    public VideoViewEvent(VideoAsset video, Account viewer, double resumePositionSeconds,
+                          TrafficSource source) {
         this.video = video;
         this.viewer = viewer;
+        this.source = source == null ? TrafficSource.UNKNOWN : source;
         this.lastPositionSeconds = Math.max(0, resumePositionSeconds);
         this.maxPositionSeconds = this.lastPositionSeconds;
     }
@@ -99,4 +112,5 @@ public class VideoViewEvent {
     public double getWatchSeconds() { return watchSeconds; }
     public double getMaxPositionSeconds() { return maxPositionSeconds; }
     public boolean isCompleted() { return completed; }
+    public TrafficSource getSource() { return source; }
 }

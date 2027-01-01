@@ -2,6 +2,7 @@ package io.storyspace.playback;
 
 import io.storyspace.accounts.Account;
 import io.storyspace.analytics.AnalyticsService;
+import io.storyspace.analytics.TrafficSource;
 import io.storyspace.accounts.AccountRepository;
 import io.storyspace.playback.PlaybackDtos.ContinueWatchingDto;
 import io.storyspace.playback.PlaybackDtos.PlaybackSessionDto;
@@ -75,6 +76,13 @@ public class PlaybackService {
     /** Grants a playback session after the full entitlement check. */
     @Transactional
     public PlaybackSessionDto createSession(Account viewer, UUID videoId) {
+        return createSession(viewer, videoId, TrafficSource.UNKNOWN);
+    }
+
+    /** Session grant that also records where the view started. */
+    @Transactional
+    public PlaybackSessionDto createSession(Account viewer, UUID videoId,
+                                            TrafficSource source) {
         if (!streamTokens.isConfigured()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Playback is not configured (stream token secret missing).");
@@ -84,7 +92,7 @@ public class PlaybackService {
         StreamTokenService.Issued issued = streamTokens.issue(asset.getId(), viewer.getId());
         double resume = progress.findByAccount_IdAndVideoAsset_Id(viewer.getId(), asset.getId())
                 .map(PlaybackProgress::resumePositionSeconds).orElse(0.0);
-        analytics.recordView(viewer, asset, resume);
+        analytics.recordView(viewer, asset, resume, source);
         return new PlaybackSessionDto(asset.getId(), asset.getTitle(), asset.getDurationSeconds(),
                 asset.getAccessTier().name(), resume, issued.token(), issued.expiresAt(),
                 "/api/playback/" + asset.getId() + "/master.m3u8?token=" + issued.token(),

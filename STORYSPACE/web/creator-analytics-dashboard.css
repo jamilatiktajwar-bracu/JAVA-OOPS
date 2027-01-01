@@ -34,3 +34,9 @@
 .creator-analytics-dash-retention-chart{height:96px}
 .creator-analytics-dash-retention-axis{display:flex;justify-content:space-between;color:#8ea2bb;font-size:11px;margin-top:6px}
 .creator-analytics-dash-retention .creator-analytics-dash-muted{margin-top:8px}
+.creator-analytics-dash-source{padding:7px 0}
+.creator-analytics-dash-source-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.creator-analytics-dash-source-head strong{font-size:13px;color:#e7f8ff}
+.creator-analytics-dash-source-head small{color:#8ea2bb;font-size:11px;text-align:right}
+.creator-analytics-dash-source-track{height:8px;margin-top:6px;background:#091224;border:1px solid #ffffff17;border-radius:999px;overflow:hidden}
+.creator-analytics-dash-source-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#37c8d9,#8af4e5)}

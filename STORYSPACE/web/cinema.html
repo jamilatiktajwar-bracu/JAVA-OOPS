@@ -438,6 +438,7 @@ async function serverSearch(q){
   }catch{/* offline / no API: local results already shown */}
 }
 function openSheet(id){
+  if(window.__ssPlaySource){playSource=window.__ssPlaySource;window.__ssPlaySource=null}
   const c=byId(id),inList=myList.includes(String(id));
   $("#sheetBox").innerHTML=`
    <div class="sheet-hero" style="background-image:url('${c.img}'),linear-gradient(160deg,hsl(${CinemaApi.hueFor(c.id)} 60% 22%),#181818)">
@@ -547,10 +548,7 @@ async function loadDiscovery(){
   try{(await ensureDiscovery()).loadCategories()}
   catch{const note=$("#discNote");if(note)note.textContent="Categories could not be loaded right now — check your connection."}
 }
-// Creator channel page inside the sheet: public header + READY/PUBLIC
-// videos from the channel API, subscribe state from the server for the
-// presented token (own channel / subscribed / neither), idempotent
-// subscribe toggle. Counts are the server's measured numbers only.
+// Creator channel page in-sheet: measured counts, subscribe toggle.
 let sheetChannelSeq=0;
 async function openChannel(handle,backId){
   const seq=++sheetChannelSeq;
@@ -653,9 +651,7 @@ async function openChannel(handle,backId){
   };
   render();
 }
-// Related creator uploads for the detail sheet, ranked server-side
-// (same channel/category/tags) with the explanation reason on each
-// card. Demo titles never pad this rail: empty/offline says so.
+// Related uploads, server-ranked; demo titles never pad this rail.
 let sheetRelatedSeq=0;
 async function loadRelated(c){
   const seq=++sheetRelatedSeq;
@@ -682,9 +678,7 @@ async function loadEngagement(c){
   catch{const host=$("#engage");
     if(host)host.innerHTML='<h2>Comments</h2><div class="cnote">Likes and comments could not be loaded right now — check your connection and reopen this title.</div>'}
 }
-// Seasons/episodes for a catalogue series, from the public episode list
-// (published episodes of a published title only). Playback itself stays
-// entitlement-checked per episode; the list never implies a stream exists.
+// Seasons/episodes from the public list; playback stays entitlement-checked.
 let sheetEpisodeToken=0;
 async function loadEpisodes(c){
   const token=++sheetEpisodeToken;
@@ -788,6 +782,8 @@ function reportQoe(eventType,fields){
     reportQoe("ERROR",{errorCode:"MEDIA_ERROR_"+(v.error?.code||0)});
   });
 })();
+let playSource="home";
+const sourceForCard=el=>{const c=s=>el?.closest?.(s);return c("#relatedGrid")?"related":c("#view-search")?"search":c("#view-mylist")?"playlist":c("#view-catalogue")?"browse":c("#view-home")?"home":playSource};
 async function play(id,viaAutoplay){
   clearUpNext();episodeQueue=null;creatorNext=null;creatorNextPromise=null;creatorNextFailed=false;$("#pNext").hidden=true;$("#player").classList.remove("has-next");currentEpisodeId=null;qoeCtx=null;
   const c=byId(id),v=$("#video");
@@ -809,7 +805,7 @@ async function play(id,viaAutoplay){
     $("#pSrc").textContent="Starting secure playback…";
     let session;
     try{
-      session=await apiFetch("/playback/"+encodeURIComponent(c.serverId)+"/session",{method:"POST"});
+      session=await apiFetch("/playback/"+encodeURIComponent(c.serverId)+"/session?source="+(viaAutoplay?"related":playSource),{method:"POST"});
     }catch(e){
       v.removeAttribute("src");v.load();
       $("#pSrc").textContent=CinemaApi.denialMessage(e.status,e.message);
@@ -1059,8 +1055,8 @@ function bindCards(){
     const entry=episodeShelf.find(x=>x.episodeId===el.dataset.episodeShelf);
     if(entry)resumeEpisode(entry);
   });
-  $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;openSheet(el.dataset.open)});
-  $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();play(el.dataset.play)});
+  $$("[data-open]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-play]"))return;playSource=sourceForCard(el);openSheet(el.dataset.open)});
+  $$("[data-play]").forEach(el=>el.onclick=e=>{e.stopPropagation();playSource=sourceForCard(el);play(el.dataset.play)});
   $$("[data-hr]").forEach(el=>el.onclick=()=>histDel("/playback/history/"+encodeURIComponent(el.dataset.hr),()=>{srvHist=srvHist.filter(e=>e.card.serverId!==el.dataset.hr);delete history["srv:"+el.dataset.hr];store.set("ss_hist",history)}));
   $$("[data-genre]").forEach(el=>el.onclick=()=>{catType="movie";catGenre=el.dataset.genre;nav("movies");catGenre=el.dataset.genre;renderCatalogue()});
 }

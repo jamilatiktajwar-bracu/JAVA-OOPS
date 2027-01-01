@@ -92,6 +92,12 @@ class CreatorAnalyticsIntegrationTest {
                 .andExpect(status().isOk());
     }
 
+    private void sessionFrom(User user, UUID videoId, String source) throws Exception {
+        mvc.perform(post("/api/playback/" + videoId + "/session?source=" + source)
+                        .header("Authorization", user.bearer()))
+                .andExpect(status().isOk());
+    }
+
     private void heartbeat(User user, UUID videoId, double position) throws Exception {
         mvc.perform(put("/api/playback/" + videoId + "/progress")
                         .header("Authorization", user.bearer())
@@ -219,5 +225,44 @@ class CreatorAnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.subscriberCount").value(0))
                 .andExpect(jsonPath("$.daily.length()").value(3))
                 .andExpect(jsonPath("$.videos.length()").value(0));
+    }
+
+    @Test
+    void trafficSourcesAreAllowlistedFirstTouchAndMeasured() throws Exception {
+        User creator = register("sourcecreator");
+        User searcher = register("sourceviewer1");
+        User bogus = register("sourceviewer2");
+        User related = register("sourceviewer3");
+        Channel channel = channels.save(new Channel(creator.account(),
+                "source-" + System.nanoTime() % 100000, "Source Channel", "", null));
+        VideoAsset video = seed(creator.account(), channel, "Sourced video");
+
+        // First touch wins inside the dedupe window: SEARCH, not HOME.
+        sessionFrom(searcher, video.getId(), "search");
+        sessionFrom(searcher, video.getId(), "home");
+        heartbeat(searcher, video.getId(), 20);
+        // Free text is never stored: it records UNKNOWN.
+        sessionFrom(bogus, video.getId(), "evil-free-text");
+        sessionFrom(related, video.getId(), "RELATED");
+
+        mvc.perform(get("/api/analytics/videos/" + video.getId() + "?days=7")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats.views").value(3))
+                .andExpect(jsonPath("$.trafficSources.length()").value(3))
+                .andExpect(jsonPath("$.trafficSources[0].source").value("RELATED"))
+                .andExpect(jsonPath("$.trafficSources[0].views").value(1))
+                .andExpect(jsonPath("$.trafficSources[1].source").value("SEARCH"))
+                .andExpect(jsonPath("$.trafficSources[1].views").value(1))
+                .andExpect(jsonPath("$.trafficSources[1].share").value(0.3333))
+                .andExpect(jsonPath("$.trafficSources[1].watchSeconds").value(20.0))
+                .andExpect(jsonPath("$.trafficSources[2].source").value("UNKNOWN"))
+                .andExpect(jsonPath("$.trafficSources[2].views").value(1));
+
+        mvc.perform(get("/api/analytics/dashboard?days=7")
+                        .header("Authorization", creator.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trafficSources.length()").value(3))
+                .andExpect(jsonPath("$.trafficSources[1].source").value("SEARCH"));
     }
 }
