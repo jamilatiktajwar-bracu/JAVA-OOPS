@@ -55,6 +55,12 @@
     return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
   }
 
+
+  // Server-confirmed thumbnail on a UUID id -> card image URL; else "".
+  const thumbnailUrl = dto => dto?.hasThumbnail === true &&
+    /^[0-9a-f-]{36}$/i.test(dto.id || "")
+    ? "/api/discover/videos/" + dto.id + "/thumbnail" : "";
+
   /** Deterministic poster-gradient hue for any id (numeric demo or srv:). */
   function hueFor(id) {
     const text = String(id);
@@ -93,7 +99,7 @@
       s: null, // no invented ratings for creator uploads
       d: formatDuration(dto.durationSeconds),
       q: String(dto.accessTier || "").toUpperCase() === "PLUS" ? "PLUS" : "FREE",
-      img: "",
+      img: thumbnailUrl(dto),
       src: "",
       desc: String(dto.description || "").trim() ||
         "Uploaded by a StorySpace creator.",
@@ -105,11 +111,9 @@
   }
 
   /**
-   * TitleDto (GET /api/catalog, the admin-curated catalogue) -> cinema card
-   * with a "cat:<uuid>" id. SERIES titles become TV cards whose detail sheet
-   * loads seasons/episodes; FILM titles play through the entitlement-checked
-   * media grant. Scores are the catalogue's own community score, artwork is
-   * https-only, and playback needs a paid plan, hence the PLUS badge.
+   * TitleDto (GET /api/catalog) -> cinema card ("cat:<uuid>"). SERIES loads
+   * seasons/episodes in the sheet; FILM plays via the entitlement-checked
+   * grant. Catalogue's own score, https-only artwork, PLUS badge.
    */
   function mapCatalogTitle(dto) {
     if (!dto || !dto.id || !String(dto.name || "").trim()) return null;
@@ -198,10 +202,8 @@
   }
 
   /**
-   * The episode after `currentId` in viewing order (season order, then
-   * episode number), crossing season boundaries. Returns null at the end
-   * of the series or when the current episode is not in the list — the
-   * player then shows "all caught up" instead of guessing a next title.
+   * Episode after `currentId` in viewing order, crossing seasons. Null at
+   * the end / unknown current — player shows "all caught up".
    */
   function nextEpisode(seasons, currentId) {
     const flat = [];
@@ -227,12 +229,9 @@
   }
 
   /**
-   * EpisodeContinueWatchingDto (GET /api/episodes/continue-watching) ->
-   * shelf entry for the Cinema home rail. The card id points at the series
-   * ("cat:<titleId>") so artwork/metadata merge with the catalogue card
-   * when it is loaded; playback still goes through the per-episode grant.
-   * Entries that are barely started or effectively finished are dropped —
-   * the backend already filters, this keeps a stale payload honest too.
+   * EpisodeContinueWatchingDto -> home-rail shelf entry; card id points at
+   * the series ("cat:<titleId>") so artwork merges with the catalogue card.
+   * Barely-started/finished entries drop (keeps a stale payload honest).
    */
   function mapEpisodeContinueWatching(dto) {
     if (!dto || !dto.episodeId || !dto.titleId ||
@@ -333,10 +332,8 @@
   }
 
   /**
-   * WatchHistoryDto (GET /api/playback/history) -> {card, progress,
-   * completed, watchedAt}. Finished videos stay in history marked
-   * completed; they must never re-enter the local continue-watching
-   * store, so callers keep them in a separate synced list.
+   * WatchHistoryDto -> {card, progress, completed, watchedAt}. Finished
+   * videos stay marked completed, never re-entering continue-watching.
    */
   function mapWatchHistory(item) {
     const base = mapContinueWatching(item);
@@ -772,7 +769,7 @@
         s: null,
         d: formatDuration(dto.durationSeconds),
         q: String(dto.accessTier || "").toUpperCase() === "PLUS" ? "PLUS" : "FREE",
-        img: "",
+        img: thumbnailUrl(dto),
         src: "",
         desc: String(dto.description || "").trim() ||
           "Uploaded by a StorySpace creator.",
@@ -897,6 +894,6 @@
     validateCommentBody, mapRecommendationShelves, mapRelatedVideos,
     mapChannelPage, subscriberLabel, mapChannelVideos, pickUpNext,
     mapPlaylist, mapPlaylists, mapPlaylistItems, playlistContains,
-    mapDiscoveryCategories, mapDiscoveryPage,
+    mapDiscoveryCategories, mapDiscoveryPage, thumbnailUrl,
   });
 });

@@ -124,9 +124,24 @@
       : "Saved " + name + " — public visibility is set; it will list publicly once transcoding finishes.";
   };
 
+
+  /* Custom thumbnail mirrors the server contract: PNG/JPEG/WebP, 2 MB cap.
+     Returns an error message, or null when the file may be sent (the
+     server still magic-byte checks the contents). */
+  const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
+  const thumbnailFileError = file => {
+    if (!file) return "Choose a thumbnail image first.";
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      return "Thumbnail must be a PNG, JPEG or WebP image.";
+    }
+    if (file.size > MAX_THUMBNAIL_BYTES) return "Thumbnail is larger than the 2 MB limit.";
+    return null;
+  };
+
   const api = { MIN_CHUNK, MAX_CHUNK, DEFAULT_CHUNK, contentTypeFor, clampChunk,
     partCount, missingParts, partRange, progressPercent, formatBytes, matchesSaved, errorMessage,
-    validCaptionLanguage, CATEGORIES, parseTagsInput, buildEditPayloads, editSavedMessage };
+    validCaptionLanguage, CATEGORIES, parseTagsInput, buildEditPayloads, editSavedMessage,
+    MAX_THUMBNAIL_BYTES, thumbnailFileError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
 
@@ -224,7 +239,9 @@
         main.append(el("small",
           [video.status, video.visibility, video.category, video.accessTier,
             video.sizeBytes ? formatBytes(video.sizeBytes) : null,
-            video.playable ? "playable" : null].filter(Boolean).join(" · ")));
+            video.playable ? "playable" : null,
+            video.hasThumbnail ? (video.thumbnailCustom ? "custom thumbnail" : "thumbnail") : null
+          ].filter(Boolean).join(" · ")));
         row.append(main);
         const editButton = el("button", "Edit", "secondary-button");
         editButton.type = "button";
@@ -256,6 +273,30 @@
         captionButton.type = "button";
         captionButton.addEventListener("click", () => addCaptions(video, captionButton));
         row.append(captionButton);
+        const thumbButton = el("button",
+          video.hasThumbnail ? "Change thumbnail" : "Set thumbnail", "secondary-button");
+        thumbButton.type = "button";
+        thumbButton.setAttribute("aria-label",
+          "Upload a custom thumbnail for \u201C" + (video.title || "Untitled") + "\u201D");
+        thumbButton.addEventListener("click", () => setThumbnail(video, thumbButton));
+        row.append(thumbButton);
+        if (video.hasThumbnail) {
+          const removeThumb = el("button", "Remove thumbnail", "secondary-button");
+          removeThumb.type = "button";
+          removeThumb.addEventListener("click", async () => {
+            removeThumb.disabled = true;
+            try {
+              await request("/videos/" + encodeURIComponent(video.id) + "/thumbnail",
+                { method: "DELETE" });
+              setStatus("Thumbnail removed for \u201C" + (video.title || "Untitled") + "\u201D.");
+              refreshMine();
+            } catch (error) {
+              setStatus(error.message);
+              removeThumb.disabled = false;
+            }
+          });
+          row.append(removeThumb);
+        }
         if (video.status === "UPLOADED" || video.status === "FAILED") {
           const button = el("button", "Queue transcoding", "secondary-button");
           button.type = "button";
@@ -376,6 +417,34 @@
     row.after(form);
     editButton.setAttribute("aria-expanded", "true");
     titleInput.focus();
+  }
+
+
+  /* Upload a custom thumbnail for a library video; the server magic-byte
+     checks it and answers honestly (503 while storage is unconnected). */
+  function setThumbnail(video, button) {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = "image/png,image/jpeg,image/webp";
+    picker.addEventListener("change", async () => {
+      const file = picker.files && picker.files[0];
+      const problem = thumbnailFileError(file);
+      if (problem) { setStatus(problem); return; }
+      button.disabled = true;
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        await request("/videos/" + encodeURIComponent(video.id) + "/thumbnail",
+          { method: "PUT", form });
+        setStatus("Thumbnail saved for \u201C" + (video.title || "Untitled")
+          + "\u201D. It shows on the video card once the video is public.");
+        refreshMine();
+      } catch (error) {
+        setStatus(error.message);
+        button.disabled = false;
+      }
+    });
+    picker.click();
   }
 
   /* Upload one WebVTT caption track for a library video. The language

@@ -114,7 +114,8 @@ public class ChannelService {
                         channel.getId(), VideoStatus.READY, VideoVisibility.PUBLIC)
                 .stream()
                 .map(v -> new ChannelVideoDto(v.getId(), v.getTitle(), v.getDescription(),
-                        v.getDurationSeconds(), v.getAccessTier().name(), v.getCreatedAt()))
+                        v.getDurationSeconds(), v.getAccessTier().name(),
+                        v.hasThumbnail(), v.getCreatedAt()))
                 .toList();
     }
 

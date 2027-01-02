@@ -19,6 +19,7 @@ public final class DiscoveryDtos {
                                  String category, List<String> tags,
                                  Double durationSeconds, String accessTier,
                                  String channelHandle, String channelDisplayName,
+                                 boolean hasThumbnail,
                                  Instant createdAt) {
         public static PublicVideoDto from(VideoAsset v) {
             return new PublicVideoDto(v.getId(), v.getTitle(), v.getDescription(),
@@ -26,6 +27,7 @@ public final class DiscoveryDtos {
                     v.getAccessTier().name(),
                     v.getChannel() == null ? null : v.getChannel().getHandle(),
                     v.getChannel() == null ? null : v.getChannel().getDisplayName(),
+                    v.hasThumbnail(),
                     v.getCreatedAt());
         }
     }

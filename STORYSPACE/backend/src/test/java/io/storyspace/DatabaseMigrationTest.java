@@ -15,7 +15,7 @@ class DatabaseMigrationTest {
 
     @Test
     void migrationsCreateCoreTablesAndPlaybackResumeColumns() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("33");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("34");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(?) AND LOWER(COLUMN_NAME) = LOWER(?)", Integer.class, "video_comments", "parent_comment_id")).isEqualTo(1);
         for (String column : new String[]{"avatar_content_type", "avatar_sha256"}) {
             assertThat(jdbc.queryForObject(

@@ -12,6 +12,7 @@ import io.storyspace.video.VideoDtos.UpdateAccessRequest;
 import io.storyspace.video.VideoDtos.UpdateMetadataRequest;
 import io.storyspace.video.VideoDtos.UploadSessionDto;
 import io.storyspace.video.VideoDtos.VideoDto;
+import io.storyspace.video.VideoThumbnailService;
 import io.storyspace.video.VideoUploadService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -43,15 +44,18 @@ public class VideoController {
     private final VideoUploadService uploads;
     private final ChunkedUploadService chunkedUploads;
     private final TranscodeService transcode;
+    private final VideoThumbnailService thumbnails;
     private final CurrentAccount current;
 
     public VideoController(VideoAssetService service, VideoUploadService uploads,
                            ChunkedUploadService chunkedUploads,
-                           TranscodeService transcode, CurrentAccount current) {
+                           TranscodeService transcode,
+                           VideoThumbnailService thumbnails, CurrentAccount current) {
         this.service = service;
         this.uploads = uploads;
         this.chunkedUploads = chunkedUploads;
         this.transcode = transcode;
+        this.thumbnails = thumbnails;
         this.current = current;
     }
 
@@ -157,5 +161,22 @@ public class VideoController {
     @DeleteMapping("/{id}/upload-sessions/{sessionId}")
     public UploadSessionDto abortUpload(@PathVariable UUID id, @PathVariable UUID sessionId) {
         return chunkedUploads.abort(current.require(), id, sessionId);
+    }
+
+    /**
+     * Upload/replace the custom thumbnail (PNG/JPEG/WebP, magic-byte
+     * checked); owner-or-admin only. A custom thumbnail is never
+     * overwritten by a later transcode run.
+     */
+    @PutMapping(value = "/{id}/thumbnail", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public VideoDto uploadThumbnail(@PathVariable UUID id,
+                                    @RequestParam("file") MultipartFile file) {
+        return thumbnails.upload(current.require(), id, file);
+    }
+
+    /** Remove the thumbnail (custom or generated); idempotent. */
+    @DeleteMapping("/{id}/thumbnail")
+    public VideoDto deleteThumbnail(@PathVariable UUID id) {
+        return thumbnails.delete(current.require(), id);
     }
 }

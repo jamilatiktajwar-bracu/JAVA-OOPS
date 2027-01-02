@@ -177,7 +177,7 @@ public class ChannelAvatarService {
     }
 
     /** Image sniffing: PNG signature, JPEG SOI, or RIFF/WEBP header. */
-    static boolean magicMatches(String contentType, byte[] head) {
+    public static boolean magicMatches(String contentType, byte[] head) {
         return switch (contentType) {
             case "image/png" -> head.length >= 8
                     && (head[0] & 0xFF) == 0x89 && head[1] == 'P'

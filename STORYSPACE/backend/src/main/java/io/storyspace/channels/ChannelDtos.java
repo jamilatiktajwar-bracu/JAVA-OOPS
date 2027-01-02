@@ -62,6 +62,7 @@ public final class ChannelDtos {
     /** A READY + PUBLIC video as listed on the public channel page. */
     public record ChannelVideoDto(UUID id, String title, String description,
                                   Double durationSeconds, String accessTier,
+                                  boolean hasThumbnail,
                                   Instant createdAt) {
     }
 

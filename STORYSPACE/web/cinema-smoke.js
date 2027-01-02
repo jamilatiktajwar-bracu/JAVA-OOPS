@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v361/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v362/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -92,6 +92,15 @@ assert.equal(mapped.d, "13m");
 assert.equal(mapped.s, null, "creator uploads must not carry invented ratings");
 assert.equal(mapped.cast, "Jamil · @jamil");
 assert.equal(CinemaApi.mapPublicVideo({ id: uuid }), null, "untitled DTOs are dropped");
+assert.equal(mapped.img, "", "no server thumbnail keeps the gradient poster");
+assert.equal(CinemaApi.mapPublicVideo({ id: uuid, title: "T", hasThumbnail: true }).img,
+  "/api/discover/videos/" + uuid + "/thumbnail",
+  "server-confirmed thumbnail becomes the card image");
+assert.equal(CinemaApi.thumbnailUrl({ id: "not-a-uuid", hasThumbnail: true }), "",
+  "a malformed id can never become a thumbnail URL");
+assert.equal(CinemaApi.thumbnailUrl({ id: uuid, hasThumbnail: "yes" }), "",
+  "thumbnail only when the server said true");
+assert.match(cinema, /imgUrl\(c\.img\)/, "cards resolve server thumbnails via the API origin");
 assert.equal(CinemaApi.categoryLabel("SCI_FI"), "Sci Fi");
 assert.equal(CinemaApi.formatDuration(45), "45s");
 assert.equal(CinemaApi.formatDuration(3725), "1h 2m");

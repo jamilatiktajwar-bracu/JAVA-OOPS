@@ -107,7 +107,13 @@ assert.match(js, /\/access",\s*\n?\s*\{ method: "PUT"/, "edit must PUT visibilit
 assert.match(js, /Details saved, but visibility\/access could not be updated/,
   "a failed second write must be reported honestly");
 assert.match(css, /\.creator-upload-edit-form/, "edit form must be styled");
-assert.match(sw, /storyspace-shell-v361/, "SW shell must bump for the upload UI");
+assert.equal(upload.thumbnailFileError({ type: "image/png", size: 1024 }), null);
+assert.match(upload.thumbnailFileError({ type: "image/gif", size: 10 }), /PNG, JPEG or WebP/);
+assert.match(upload.thumbnailFileError({ type: "image/png", size: 3 * 1024 * 1024 }), /2 MB/);
+assert.match(js, /"Change thumbnail"/, "library rows must offer a custom thumbnail");
+assert.match(js, /\/thumbnail",/, "thumbnail upload must call the thumbnail route");
+assert.match(js, /"Remove thumbnail"/, "an existing thumbnail must be removable");
+assert.match(sw, /storyspace-shell-v362/, "SW shell must bump for the upload UI");
 assert.match(sw, /"\.\/creator-upload\.js"/, "SW shell must precache the upload script");
 assert.match(sw, /"\.\/creator-upload\.css"/, "SW shell must precache the upload styles");
-console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, edit & publish, SW v361.");
+console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, edit & publish, custom thumbnail, SW v362.");

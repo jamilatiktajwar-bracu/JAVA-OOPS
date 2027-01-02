@@ -92,6 +92,7 @@ public final class VideoDtos {
                            List<String> tags, String status,
                            boolean playable, String contentType, Long sizeBytes, String originalSha256,
                            Double durationSeconds, String failureReason, String accessTier,
+                           boolean hasThumbnail, boolean thumbnailCustom,
                            Instant rightsStart, Instant rightsEnd,
                            Instant createdAt, Instant updatedAt,
                            List<RenditionDto> renditions) {
@@ -103,7 +104,8 @@ public final class VideoDtos {
                     v.getTagList(),
                     v.getStatus().name(), v.isPlayable(), v.getContentType(), v.getSizeBytes(),
                     v.getOriginalSha256(), v.getDurationSeconds(), v.getFailureReason(),
-                    v.getAccessTier().name(), v.getRightsStart(), v.getRightsEnd(),
+                    v.getAccessTier().name(), v.hasThumbnail(), v.isThumbnailCustom(),
+                    v.getRightsStart(), v.getRightsEnd(),
                     v.getCreatedAt(), v.getUpdatedAt(),
                     renditions.stream().map(RenditionDto::from).toList());
         }
