@@ -230,6 +230,18 @@ public class VideoAsset {
         return thumbnailObjectKey != null && thumbnailContentType != null;
     }
 
+    /**
+     * True only when the thumbnail can actually be rendered by an
+     * unauthenticated card image: READY + PUBLIC + in rights window.
+     * Private/processing/out-of-rights thumbnails stay owner-only, so
+     * playlist/history cards must not advertise them.
+     */
+    public boolean hasPublicThumbnail() {
+        return hasThumbnail() && status == VideoStatus.READY
+                && visibility == VideoVisibility.PUBLIC
+                && withinRightsWindow(Instant.now());
+    }
+
     public boolean isPlayable() {
         return status == VideoStatus.READY;
     }

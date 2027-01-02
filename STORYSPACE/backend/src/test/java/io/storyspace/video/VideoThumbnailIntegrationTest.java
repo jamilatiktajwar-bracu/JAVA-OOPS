@@ -159,6 +159,9 @@ class VideoThumbnailIntegrationTest {
         mvc.perform(get(thumb).header("Authorization", stranger.bearer()))
                 .andExpect(status().isNotFound());
 
+        assertTrue(!videos.findById(video.getId()).orElseThrow().hasPublicThumbnail(),
+                "private thumbnail must not be advertised to card images");
+
         // A transcode-generated thumbnail must not overwrite the custom one.
         VideoAsset stored = videos.findById(video.getId()).orElseThrow();
         stored.attachThumbnail("videos/" + video.getId() + "/thumbnail.jpg");
@@ -180,6 +183,14 @@ class VideoThumbnailIntegrationTest {
         mvc.perform(get("/api/discover/videos/" + video.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasThumbnail").value(true));
+
+        // Playlist cards carry the renderable-thumbnail flag too.
+        mvc.perform(post("/api/playlists/watch-later/items")
+                        .header("Authorization", stranger.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"videoId\":\"" + video.getId() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].hasThumbnail").value(true));
 
         // Replace removes the old object; delete is idempotent.
         mvc.perform(upload(creator.bearer(), video.getId(), "image/jpeg", JPEG))

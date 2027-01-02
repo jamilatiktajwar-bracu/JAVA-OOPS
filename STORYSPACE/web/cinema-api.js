@@ -58,8 +58,8 @@
 
   // Server-confirmed thumbnail on a UUID id -> card image URL; else "".
   const thumbnailUrl = dto => dto?.hasThumbnail === true &&
-    /^[0-9a-f-]{36}$/i.test(dto.id || "")
-    ? "/api/discover/videos/" + dto.id + "/thumbnail" : "";
+    /^[0-9a-f-]{36}$/i.test(dto.id || dto.videoId || "")
+    ? "/api/discover/videos/" + (dto.id || dto.videoId) + "/thumbnail" : "";
 
   /** Deterministic poster-gradient hue for any id (numeric demo or srv:). */
   function hueFor(id) {
@@ -293,7 +293,7 @@
       s: null,
       d: formatDuration(item.durationSeconds),
       q: String(item.accessTier || "").toUpperCase() === "PLUS" ? "PLUS" : "FREE",
-      img: "",
+      img: thumbnailUrl(item),
       src: "",
       desc: String(item.description || "").trim() ||
         "Saved from your StorySpace account.",
@@ -321,7 +321,7 @@
         s: null,
         d: formatDuration(item.durationSeconds),
         q: "HD",
-        img: "",
+        img: thumbnailUrl(item),
         src: "",
         desc: "Pick up where you left off.",
         cast: "StorySpace creator",

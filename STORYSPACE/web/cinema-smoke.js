@@ -58,7 +58,7 @@ const CinemaApi = require("./cinema-api.js");
 for (const asset of ["./cinema-api.js"]) {
   assert.ok(sw.includes('"' + asset + '"'), "service worker shell must cache " + asset);
 }
-assert.match(sw, /storyspace-shell-v362/, "shell cache must bump when cinema assets change");
+assert.match(sw, /storyspace-shell-v363/, "shell cache must bump when cinema assets change");
 assert.ok(cinema.includes('src="api-runtime.js"'), "cinema must load the API-root resolver");
 assert.ok(cinema.includes('src="cinema-api.js"'), "cinema must load the mapping layer");
 for (const endpoint of ["/discover/videos", "/playlists/watch-later", "/playback/continue-watching", "/session", "/progress"]) {
@@ -116,6 +116,18 @@ assert.deepEqual(CinemaApi.mergeIdLists([101, "srv:" + uuid], ["srv:" + uuid, "s
 const cw = CinemaApi.mapContinueWatching({ videoId: uuid, title: "Creator Film", durationSeconds: 1000, positionSeconds: 250, percentWatched: 25 });
 assert.deepEqual(cw.progress, { t: 250, p: 25 });
 assert.equal(cw.card.id, "srv:" + uuid);
+assert.equal(cw.card.img, "", "no thumbnail flag keeps the gradient poster");
+assert.equal(CinemaApi.mapContinueWatching({ videoId: uuid, title: "T", hasThumbnail: true }).card.img,
+  "/api/discover/videos/" + uuid + "/thumbnail",
+  "continue-watching card shows the real thumbnail");
+assert.equal(CinemaApi.mapWatchHistory({ videoId: uuid, title: "T", hasThumbnail: true }).card.img,
+  "/api/discover/videos/" + uuid + "/thumbnail",
+  "watch-history card shows the real thumbnail");
+assert.equal(CinemaApi.mapWatchLaterItem({ videoId: uuid, title: "T", hasThumbnail: true }).img,
+  "/api/discover/videos/" + uuid + "/thumbnail",
+  "playlist/watch-later card shows the real thumbnail");
+assert.equal(CinemaApi.thumbnailUrl({ videoId: "junk", hasThumbnail: true }), "",
+  "malformed videoId can never become a thumbnail URL");
 
 // Watch history: finished videos stay listed as completed, list is
 // newest-first with duplicates/malformed dropped.

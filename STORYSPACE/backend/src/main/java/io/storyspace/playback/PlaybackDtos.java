@@ -46,7 +46,8 @@ public final class PlaybackDtos {
      */
     public record WatchHistoryDto(UUID videoId, String title, Double durationSeconds,
                                   double positionSeconds, double percentWatched,
-                                  boolean completed, Instant updatedAt) {
+                                  boolean completed, boolean hasThumbnail,
+                                  Instant updatedAt) {
         static WatchHistoryDto from(PlaybackProgress p) {
             double duration = p.getDurationSeconds() == null ? 0 : p.getDurationSeconds();
             double percent = duration > 0
@@ -54,20 +55,22 @@ public final class PlaybackDtos {
             return new WatchHistoryDto(p.getVideoAsset().getId(),
                     p.getVideoAsset().getTitle(), p.getDurationSeconds(),
                     p.getPositionSeconds(), percent, p.isCompleted(),
+                    p.getVideoAsset().hasPublicThumbnail(),
                     p.getUpdatedAt());
         }
     }
 
     public record ContinueWatchingDto(UUID videoId, String title, Double durationSeconds,
                                       double positionSeconds, double percentWatched,
-                                      Instant updatedAt) {
+                                      boolean hasThumbnail, Instant updatedAt) {
         static ContinueWatchingDto from(PlaybackProgress p) {
             double duration = p.getDurationSeconds() == null ? 0 : p.getDurationSeconds();
             double percent = duration > 0
                     ? Math.min(100.0, p.getPositionSeconds() * 100.0 / duration) : 0;
             return new ContinueWatchingDto(p.getVideoAsset().getId(),
                     p.getVideoAsset().getTitle(), p.getDurationSeconds(),
-                    p.getPositionSeconds(), percent, p.getUpdatedAt());
+                    p.getPositionSeconds(), percent,
+                    p.getVideoAsset().hasPublicThumbnail(), p.getUpdatedAt());
         }
     }
 }

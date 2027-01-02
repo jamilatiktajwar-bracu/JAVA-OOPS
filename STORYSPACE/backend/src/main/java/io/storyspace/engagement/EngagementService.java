@@ -520,6 +520,7 @@ public class EngagementService {
                     video.getDescription(), video.getDurationSeconds(),
                     video.getAccessTier().name(),
                     video.getChannel() == null ? null : video.getChannel().getHandle(),
+                    video.hasPublicThumbnail(),
                     item.getPosition(), item.getAddedAt()));
         }
         return new PlaylistDetailDto(

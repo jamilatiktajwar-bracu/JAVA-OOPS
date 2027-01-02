@@ -113,7 +113,7 @@ assert.match(upload.thumbnailFileError({ type: "image/png", size: 3 * 1024 * 102
 assert.match(js, /"Change thumbnail"/, "library rows must offer a custom thumbnail");
 assert.match(js, /\/thumbnail",/, "thumbnail upload must call the thumbnail route");
 assert.match(js, /"Remove thumbnail"/, "an existing thumbnail must be removable");
-assert.match(sw, /storyspace-shell-v362/, "SW shell must bump for the upload UI");
+assert.match(sw, /storyspace-shell-v363/, "SW shell must bump for the upload UI");
 assert.match(sw, /"\.\/creator-upload\.js"/, "SW shell must precache the upload script");
 assert.match(sw, /"\.\/creator-upload\.css"/, "SW shell must precache the upload styles");
-console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, edit & publish, custom thumbnail, SW v362.");
+console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, edit & publish, custom thumbnail, SW v363.");

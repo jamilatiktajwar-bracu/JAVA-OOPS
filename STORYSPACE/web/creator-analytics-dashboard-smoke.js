@@ -112,7 +112,7 @@ assert.match(js, /Your own views are excluded/, "self-view exclusion must be sta
 assert.doesNotMatch(js, /\.innerHTML/, "server strings must render via textContent only");
 assert.match(css, /\.creator-analytics-dash-chart/, "daily chart must be styled");
 assert.match(css, /min-height:44px/, "touch targets must stay 44px");
-assert.match(sw, /storyspace-shell-v362/, "SW shell must bump for the dashboard UI");
+assert.match(sw, /storyspace-shell-v363/, "SW shell must bump for the dashboard UI");
 assert.match(sw, /"\.\/creator-analytics-dashboard\.js"/, "SW shell must precache the dashboard script");
 assert.match(sw, /"\.\/creator-analytics-dashboard\.css"/, "SW shell must precache the dashboard styles");
 console.log("Storyspace creator analytics dashboard smoke tests passed: windows, measured-only mapping, retention curve, flat zero chart, profile-menu wiring, textContent rendering, SW v360.");

@@ -93,7 +93,8 @@ public final class EngagementDtos {
 
     public record PlaylistItemDto(UUID videoId, String title, String description,
                                   Double durationSeconds, String accessTier,
-                                  String channelHandle, int position, Instant addedAt) {
+                                  String channelHandle, boolean hasThumbnail,
+                                  int position, Instant addedAt) {
     }
 
     public record PlaylistDetailDto(PlaylistDto playlist, List<PlaylistItemDto> items) {
