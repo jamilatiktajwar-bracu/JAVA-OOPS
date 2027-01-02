@@ -79,9 +79,54 @@
       ? language : null;
   };
 
+  /* Edit & publish mirrors the server contract: 12 fixed categories, tags
+     normalized to 2-30 chars of [a-z0-9-] (max 10, deduplicated), title
+     1-160, description up to 2500. Invalid input returns null so the UI
+     can refuse before any request instead of guessing. */
+  const CATEGORIES = ["GENERAL", "MUSIC", "GAMING", "EDUCATION", "NEWS", "SPORTS",
+    "FILM", "TECH", "COMEDY", "KIDS", "TRAVEL", "FOOD"];
+  const parseTagsInput = raw => {
+    const tags = [];
+    for (const piece of String(raw || "").split(",")) {
+      const tag = piece.trim().toLowerCase().replace(/ /g, "-");
+      if (!tag) continue;
+      if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(tag)) return null;
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+    return tags.length > 10 ? null : tags;
+  };
+  /* Two payloads, in save order: metadata first, then access (visibility +
+     FREE/PLUS tier). The rights window the server already holds is sent
+     back unchanged — editing a title must never widen or drop it. */
+  const buildEditPayloads = (video, fields) => {
+    const title = String(fields?.title || "").trim();
+    const description = String(fields?.description || "").trim();
+    const category = String(fields?.category || "").trim().toUpperCase();
+    const visibility = String(fields?.visibility || "").trim().toUpperCase();
+    const accessTier = String(fields?.accessTier || "").trim().toUpperCase();
+    const tags = parseTagsInput(fields?.tags);
+    if (!title || title.length > 160 || description.length > 2500 ||
+        !CATEGORIES.includes(category) || tags === null ||
+        !["PRIVATE", "PUBLIC"].includes(visibility) ||
+        !["FREE", "PLUS"].includes(accessTier)) return null;
+    return {
+      metadata: { title, description: description || null, category, tags },
+      access: { accessTier, visibility,
+        rightsStart: video?.rightsStart || null, rightsEnd: video?.rightsEnd || null }
+    };
+  };
+  /* Honest saved-note: PUBLIC only lists once the video is READY. */
+  const editSavedMessage = (title, visibility, status) => {
+    const name = "“" + (title || "Untitled") + "”";
+    if (visibility !== "PUBLIC") return "Saved " + name + " — it stays private.";
+    return status === "READY"
+      ? "Saved " + name + " — it is now public."
+      : "Saved " + name + " — public visibility is set; it will list publicly once transcoding finishes.";
+  };
+
   const api = { MIN_CHUNK, MAX_CHUNK, DEFAULT_CHUNK, contentTypeFor, clampChunk,
     partCount, missingParts, partRange, progressPercent, formatBytes, matchesSaved, errorMessage,
-    validCaptionLanguage };
+    validCaptionLanguage, CATEGORIES, parseTagsInput, buildEditPayloads, editSavedMessage };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
 
@@ -177,10 +222,17 @@
         const main = el("div");
         main.append(el("strong", video.title || "Untitled"));
         main.append(el("small",
-          [video.status, video.visibility, video.category,
+          [video.status, video.visibility, video.category, video.accessTier,
             video.sizeBytes ? formatBytes(video.sizeBytes) : null,
             video.playable ? "playable" : null].filter(Boolean).join(" · ")));
         row.append(main);
+        const editButton = el("button", "Edit", "secondary-button");
+        editButton.type = "button";
+        editButton.setAttribute("aria-label",
+          "Edit “" + (video.title || "Untitled") + "” details and visibility");
+        editButton.setAttribute("aria-expanded", "false");
+        editButton.addEventListener("click", () => toggleEditForm(video, row, editButton));
+        row.append(editButton);
         const deleteButton = el("button", "Delete", "secondary-button");
         deleteButton.type = "button";
         deleteButton.setAttribute("aria-label",
@@ -225,6 +277,105 @@
     } catch (error) {
       list.append(el("p", error.message, "creator-upload-muted"));
     }
+  }
+
+  /* Inline edit & publish form under a library row. Save writes metadata
+     first, then visibility/access tier; if the second write fails the
+     status says exactly that instead of claiming everything saved. */
+  function toggleEditForm(video, row, editButton) {
+    const existing = row.nextElementSibling;
+    if (existing && existing.classList.contains("creator-upload-edit-form")) {
+      existing.remove();
+      editButton.setAttribute("aria-expanded", "false");
+      return;
+    }
+    const form = el("div", undefined, "creator-upload-edit-form");
+    const field = (labelText, control) => {
+      const label = el("label", labelText);
+      label.append(control);
+      form.append(label);
+      return control;
+    };
+    const titleInput = field("Title", el("input"));
+    titleInput.maxLength = 160;
+    titleInput.value = video.title || "";
+    const descriptionInput = field("Description", el("textarea"));
+    descriptionInput.maxLength = 2500;
+    descriptionInput.value = video.description || "";
+    const categorySelect = field("Category", el("select"));
+    for (const category of CATEGORIES) {
+      const option = el("option", category);
+      option.value = category;
+      categorySelect.append(option);
+    }
+    categorySelect.value = CATEGORIES.includes(video.category) ? video.category : "GENERAL";
+    const tagsInput = field("Tags (comma-separated, up to 10)", el("input"));
+    tagsInput.maxLength = 320;
+    tagsInput.value = Array.isArray(video.tags) ? video.tags.join(", ") : "";
+    const visibilitySelect = field("Visibility", el("select"));
+    for (const [value, label] of [["PRIVATE", "Private"], ["PUBLIC", "Public"]]) {
+      const option = el("option", label);
+      option.value = value;
+      visibilitySelect.append(option);
+    }
+    visibilitySelect.value = video.visibility === "PUBLIC" ? "PUBLIC" : "PRIVATE";
+    const tierSelect = field("Access", el("select"));
+    for (const [value, label] of [["FREE", "Free for everyone"], ["PLUS", "PLUS members"]]) {
+      const option = el("option", label);
+      option.value = value;
+      tierSelect.append(option);
+    }
+    tierSelect.value = video.accessTier === "FREE" ? "FREE" : "PLUS";
+    const actions = el("div", undefined, "creator-upload-actions");
+    const saveButton = el("button", "Save changes", "primary-button");
+    saveButton.type = "button";
+    const cancelButton = el("button", "Cancel", "secondary-button");
+    cancelButton.type = "button";
+    cancelButton.addEventListener("click", () => {
+      form.remove();
+      editButton.setAttribute("aria-expanded", "false");
+      editButton.focus();
+    });
+    saveButton.addEventListener("click", async () => {
+      const payloads = buildEditPayloads(video, {
+        title: titleInput.value, description: descriptionInput.value,
+        category: categorySelect.value, tags: tagsInput.value,
+        visibility: visibilitySelect.value, accessTier: tierSelect.value
+      });
+      if (!payloads) {
+        setStatus("Check the edit: a title is required, and tags must be up to 10 tags of 2–30 letters, digits or hyphens.");
+        return;
+      }
+      saveButton.disabled = true;
+      cancelButton.disabled = true;
+      try {
+        await request("/videos/" + encodeURIComponent(video.id) + "/metadata",
+          { method: "PUT", json: payloads.metadata });
+      } catch (error) {
+        setStatus(error.message);
+        saveButton.disabled = false;
+        cancelButton.disabled = false;
+        return;
+      }
+      try {
+        await request("/videos/" + encodeURIComponent(video.id) + "/access",
+          { method: "PUT", json: payloads.access });
+      } catch (error) {
+        setStatus("Details saved, but visibility/access could not be updated: " + error.message);
+        saveButton.disabled = false;
+        cancelButton.disabled = false;
+        refreshMine();
+        return;
+      }
+      setStatus(editSavedMessage(payloads.metadata.title,
+        payloads.access.visibility, video.status));
+      refreshMine();
+    });
+    actions.append(saveButton, cancelButton);
+    form.append(actions);
+    row.after(form);
+    editButton.setAttribute("aria-expanded", "true");
+    titleInput.focus();
   }
 
   /* Upload one WebVTT caption track for a library video. The language

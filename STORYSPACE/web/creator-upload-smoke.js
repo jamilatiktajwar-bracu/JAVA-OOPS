@@ -73,7 +73,41 @@ assert.match(css, /min-height:44px/, "touch targets must stay 44px");
 assert.match(js, /window\.confirm\("Delete/, "video delete must confirm first");
 assert.match(js, /request\("\/videos\/" \+ encodeURIComponent\(video\.id\), \{ method: "DELETE" \}\)/,
   "delete must call the owner-scoped DELETE route");
-assert.match(sw, /storyspace-shell-v360/, "SW shell must bump for the upload UI");
+// Edit & publish helpers mirror the server contract
+assert.deepEqual(upload.parseTagsInput(" Travel, dhaka vlog, travel ,"), ["travel", "dhaka-vlog"],
+  "tags normalize like the server: lowercased, spaces to hyphens, deduplicated");
+assert.equal(upload.parseTagsInput("x"), null, "one-character tags must be refused");
+assert.equal(upload.parseTagsInput("bad_tag!"), null, "illegal tag characters must be refused");
+assert.equal(upload.parseTagsInput("a1,b2,c3,d4,e5,f6,g7,h8,i9,j10,k11"), null,
+  "more than 10 tags must be refused");
+assert.deepEqual(upload.parseTagsInput(""), []);
+const editVideo = { rightsStart: "2027-01-01T00:00:00Z", rightsEnd: null };
+const payloads = upload.buildEditPayloads(editVideo, {
+  title: "  New title ", description: " About it ", category: "travel",
+  tags: "dhaka, vlog", visibility: "public", accessTier: "free"
+});
+assert.deepEqual(payloads.metadata,
+  { title: "New title", description: "About it", category: "TRAVEL", tags: ["dhaka", "vlog"] });
+assert.deepEqual(payloads.access,
+  { accessTier: "FREE", visibility: "PUBLIC", rightsStart: "2027-01-01T00:00:00Z", rightsEnd: null },
+  "editing must send the existing rights window back unchanged");
+assert.equal(upload.buildEditPayloads(editVideo, { title: " ", category: "TRAVEL",
+  visibility: "PUBLIC", accessTier: "FREE" }), null, "blank title must be refused");
+assert.equal(upload.buildEditPayloads(editVideo, { title: "T", category: "NOPE",
+  visibility: "PUBLIC", accessTier: "FREE" }), null, "unknown category must be refused");
+assert.equal(upload.buildEditPayloads(editVideo, { title: "T", category: "TRAVEL",
+  visibility: "FRIENDS", accessTier: "FREE" }), null, "unknown visibility must be refused");
+assert.match(upload.editSavedMessage("Trip", "PUBLIC", "READY"), /now public/);
+assert.match(upload.editSavedMessage("Trip", "PUBLIC", "PROCESSING"), /once transcoding finishes/,
+  "a not-yet-READY public video must not claim to be listed");
+assert.match(upload.editSavedMessage("Trip", "PRIVATE", "READY"), /stays private/);
+assert.match(js, /"Edit"/, "library rows must offer editing");
+assert.match(js, /\/metadata",\s*\n?\s*\{ method: "PUT"/, "edit must PUT metadata");
+assert.match(js, /\/access",\s*\n?\s*\{ method: "PUT"/, "edit must PUT visibility/access");
+assert.match(js, /Details saved, but visibility\/access could not be updated/,
+  "a failed second write must be reported honestly");
+assert.match(css, /\.creator-upload-edit-form/, "edit form must be styled");
+assert.match(sw, /storyspace-shell-v361/, "SW shell must bump for the upload UI");
 assert.match(sw, /"\.\/creator-upload\.js"/, "SW shell must precache the upload script");
 assert.match(sw, /"\.\/creator-upload\.css"/, "SW shell must precache the upload styles");
-console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, SW v356.");
+console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, edit & publish, SW v361.");

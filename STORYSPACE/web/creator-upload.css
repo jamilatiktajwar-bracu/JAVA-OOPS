@@ -26,6 +26,10 @@
 .creator-upload-row strong{display:block;font-size:13px;color:#e7f8ff;overflow-wrap:anywhere}
 .creator-upload-row small{display:block;color:#8ea2bb;font-size:11px;margin-top:3px}
 .creator-upload-row button{flex:none;min-height:44px}
+.creator-upload-edit-form{border:1px solid #ffffff17;border-radius:12px;padding:14px;margin:4px 0 12px;background:#09122466}
+.creator-upload-edit-form label{display:block;font-size:11px;color:#cbd9ea;margin:10px 0}
+.creator-upload-edit-form input,.creator-upload-edit-form textarea,.creator-upload-edit-form select{display:block;width:100%;background:#091224;border:1px solid #ffffff20;color:#fff;border-radius:8px;padding:10px;margin-top:6px;box-sizing:border-box;min-height:44px}
+.creator-upload-edit-form textarea{min-height:70px;resize:vertical}
 @media(max-width:600px){
   .creator-upload-backdrop{padding:10px}
   .creator-upload-panel{padding:24px 18px}
