@@ -72,6 +72,16 @@ public class VideoController {
     }
 
     /**
+     * Permanently deletes an owned video with all engagement, history and
+     * stored bytes; owner-or-admin only, strangers get 404.
+     */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) {
+        service.delete(current.require(), id);
+    }
+
+    /**
      * Queues HLS transcoding (360/720/1080 + thumbnail) for an uploaded
      * original; owner-only and idempotent while a job is active.
      */

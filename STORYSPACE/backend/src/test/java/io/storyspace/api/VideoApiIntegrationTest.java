@@ -10,7 +10,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -31,6 +33,9 @@ class VideoApiIntegrationTest {
 
     @Autowired
     ObjectMapper mapper;
+
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String registerToken(String label) throws Exception {
         String email = label + "-" + System.nanoTime() + "@example.test";
@@ -118,5 +123,54 @@ class VideoApiIntegrationTest {
                                 "file", "x.mp4", "video/mp4", mp4))
                         .header("Authorization", bearer))
                 .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void ownerDeletesVideoWithEngagementStrangersCannot() throws Exception {
+        String owner = registerToken("deleter");
+        String stranger = registerToken("bystander");
+        MvcResult created = mvc.perform(post("/api/videos")
+                        .header("Authorization", owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Soon gone\",\"visibility\":\"PUBLIC\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String id = mapper.readTree(created.getResponse().getContentAsString()).get("id").asText();
+        // Publish it so real engagement rows exist before deletion.
+        jdbc.update("UPDATE video_assets SET status = 'READY', duration_seconds = 60 WHERE id = ?",
+                java.util.UUID.fromString(id));
+        mvc.perform(put("/api/videos/" + id + "/reaction")
+                        .header("Authorization", stranger)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reaction\":\"LIKE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/videos/" + id + "/comments")
+                        .header("Authorization", stranger)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"body\":\"Nice video\"}"))
+                .andExpect(status().isCreated());
+
+        // Anonymous and stranger deletes are refused; the video survives.
+        mvc.perform(delete("/api/videos/" + id)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/videos/" + id).header("Authorization", stranger))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/videos/" + id).header("Authorization", owner))
+                .andExpect(status().isOk());
+
+        mvc.perform(delete("/api/videos/" + id).header("Authorization", owner))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/videos/" + id).header("Authorization", owner))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/discover/videos/" + id)).andExpect(status().isNotFound());
+        // Dependent rows are gone, not dangling.
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM video_comments WHERE video_asset_id = ?",
+                Integer.class, java.util.UUID.fromString(id)));
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM video_reactions WHERE video_asset_id = ?",
+                Integer.class, java.util.UUID.fromString(id)));
+        // Deleting again is a plain 404.
+        mvc.perform(delete("/api/videos/" + id).header("Authorization", owner))
+                .andExpect(status().isNotFound());
     }
 }

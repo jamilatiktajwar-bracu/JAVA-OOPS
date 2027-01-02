@@ -181,6 +181,25 @@
             video.sizeBytes ? formatBytes(video.sizeBytes) : null,
             video.playable ? "playable" : null].filter(Boolean).join(" · ")));
         row.append(main);
+        const deleteButton = el("button", "Delete", "secondary-button");
+        deleteButton.type = "button";
+        deleteButton.setAttribute("aria-label",
+          "Delete “" + (video.title || "Untitled") + "” permanently");
+        deleteButton.addEventListener("click", async () => {
+          const title = video.title || "Untitled";
+          if (!window.confirm("Delete “" + title + "” permanently? " +
+              "Its comments, likes and watch history go too. This cannot be undone.")) return;
+          deleteButton.disabled = true;
+          try {
+            await request("/videos/" + encodeURIComponent(video.id), { method: "DELETE" });
+            setStatus("Deleted “" + title + "”.");
+            refreshMine();
+          } catch (error) {
+            setStatus(error.message);
+            deleteButton.disabled = false;
+          }
+        });
+        row.append(deleteButton);
         const captionButton = el("button", "Add captions (.vtt)", "secondary-button");
         captionButton.type = "button";
         captionButton.addEventListener("click", () => addCaptions(video, captionButton));

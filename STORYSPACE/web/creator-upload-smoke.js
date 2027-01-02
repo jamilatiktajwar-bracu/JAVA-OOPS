@@ -70,7 +70,10 @@ assert.match(js, /\/transcode", \{ method: "POST" \}/, "uploaded videos must off
 assert.doesNotMatch(js, /\.innerHTML/, "server strings must render via textContent only");
 assert.match(css, /\.creator-upload-progress-track/, "progress track must be styled");
 assert.match(css, /min-height:44px/, "touch targets must stay 44px");
-assert.match(sw, /storyspace-shell-v359/, "SW shell must bump for the upload UI");
+assert.match(js, /window\.confirm\("Delete/, "video delete must confirm first");
+assert.match(js, /request\("\/videos\/" \+ encodeURIComponent\(video\.id\), \{ method: "DELETE" \}\)/,
+  "delete must call the owner-scoped DELETE route");
+assert.match(sw, /storyspace-shell-v360/, "SW shell must bump for the upload UI");
 assert.match(sw, /"\.\/creator-upload\.js"/, "SW shell must precache the upload script");
 assert.match(sw, /"\.\/creator-upload\.css"/, "SW shell must precache the upload styles");
 console.log("Storyspace creator upload smoke tests passed: chunk/part math, resume-only-missing, honest 503, profile-menu wiring, textContent rendering, SW v356.");

@@ -4,6 +4,10 @@ import io.storyspace.accounts.Account;
 import io.storyspace.channels.Channel;
 import io.storyspace.channels.ChannelRepository;
 import io.storyspace.engagement.UploadNotifier;
+import io.storyspace.storage.ObjectStorage;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import io.storyspace.video.VideoDtos.AssignChannelRequest;
 import io.storyspace.video.VideoDtos.CreateVideoRequest;
 import io.storyspace.video.VideoDtos.UpdateAccessRequest;
@@ -29,13 +33,18 @@ public class VideoAssetService {
     private final VideoRenditionRepository renditions;
     private final ChannelRepository channels;
     private final UploadNotifier uploadNotifier;
+    private final JdbcTemplate jdbc;
+    private final ObjectStorage storage;
 
     public VideoAssetService(VideoAssetRepository assets, VideoRenditionRepository renditions,
-                             ChannelRepository channels, UploadNotifier uploadNotifier) {
+                             ChannelRepository channels, UploadNotifier uploadNotifier,
+                             JdbcTemplate jdbc, ObjectStorage storage) {
         this.assets = assets;
         this.renditions = renditions;
         this.channels = channels;
         this.uploadNotifier = uploadNotifier;
+        this.jdbc = jdbc;
+        this.storage = storage;
     }
 
     @Transactional
@@ -129,6 +138,99 @@ public class VideoAssetService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         return dto(assets.save(asset));
+    }
+
+    /**
+     * Permanently deletes an owned video (owner-or-admin; strangers get the
+     * same 404 as a missing video). Every dependent row goes with it —
+     * comments/replies/reports, reactions, playlist entries, watch history,
+     * view events, QoE, transcode jobs, upload sessions, captions,
+     * renditions and VIDEO notifications — so nothing dangles or leaks.
+     * Stored bytes (original, thumbnail, HLS manifests + their segments,
+     * caption tracks, upload parts) are removed after commit, best-effort:
+     * a storage hiccup orphans bytes rather than resurrecting the video.
+     */
+    @Transactional
+    public void delete(Account viewer, UUID id) {
+        VideoAsset asset = requireVisible(viewer, id);
+        java.util.LinkedHashSet<String> objectKeys = new java.util.LinkedHashSet<>();
+        if (asset.getOriginalObjectKey() != null) objectKeys.add(asset.getOriginalObjectKey());
+        if (asset.getThumbnailObjectKey() != null) objectKeys.add(asset.getThumbnailObjectKey());
+        objectKeys.addAll(jdbc.queryForList(
+                "SELECT object_key FROM video_captions WHERE video_asset_id = ?", String.class, id));
+        for (String manifestKey : jdbc.queryForList(
+                "SELECT manifest_object_key FROM video_renditions "
+                        + "WHERE video_asset_id = ? AND manifest_object_key IS NOT NULL",
+                String.class, id)) {
+            objectKeys.add(manifestKey);
+            objectKeys.addAll(segmentKeysOf(manifestKey));
+        }
+        jdbc.query("SELECT id, total_parts FROM upload_sessions WHERE video_asset_id = ?",
+                rs -> {
+                    UUID sessionId = rs.getObject(1, UUID.class);
+                    int totalParts = rs.getInt(2);
+                    for (int part = 1; part <= totalParts; part++) {
+                        objectKeys.add("videos/" + id + "/uploads/" + sessionId
+                                + "/part-" + String.format("%05d", part));
+                    }
+                }, id);
+
+        jdbc.update("DELETE FROM playlist_items WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM video_comment_reports WHERE comment_id IN "
+                + "(SELECT id FROM video_comments WHERE video_asset_id = ?)", id);
+        jdbc.update("DELETE FROM video_comments WHERE parent_comment_id IN "
+                + "(SELECT id FROM video_comments WHERE video_asset_id = ?)", id);
+        jdbc.update("DELETE FROM video_comments WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM video_reactions WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM video_view_events WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM playback_progress WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM playback_qoe_events WHERE content_type = 'VIDEO' AND content_id = ?", id);
+        jdbc.update("DELETE FROM transcode_jobs WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM upload_parts WHERE session_id IN "
+                + "(SELECT id FROM upload_sessions WHERE video_asset_id = ?)", id);
+        jdbc.update("DELETE FROM upload_sessions WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM video_captions WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM video_renditions WHERE video_asset_id = ?", id);
+        jdbc.update("DELETE FROM account_notifications WHERE resource_type = 'VIDEO' AND resource_id = ?", id);
+        jdbc.update("DELETE FROM video_assets WHERE id = ?", id);
+
+        if (!objectKeys.isEmpty()
+                && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            for (String key : objectKeys) {
+                                try {
+                                    storage.delete(key);
+                                } catch (Exception ignored) {
+                                    // Orphaned bytes over failing deletion.
+                                }
+                            }
+                        }
+                    });
+        }
+    }
+
+    /** Segment keys named by an HLS manifest, resolved beside the manifest. */
+    private List<String> segmentKeysOf(String manifestKey) {
+        try (var in = storage.get(manifestKey)) {
+            String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            String dir = manifestKey.contains("/")
+                    ? manifestKey.substring(0, manifestKey.lastIndexOf('/') + 1) : "";
+            List<String> keys = new java.util.ArrayList<>();
+            for (String line : text.split("\\R")) {
+                String name = line.trim();
+                // Only plain sibling segment names; never follow paths/URLs.
+                if (!name.isEmpty() && !name.startsWith("#")
+                        && name.matches("[A-Za-z0-9._-]+")) {
+                    keys.add(dir + name);
+                }
+            }
+            return keys;
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 
     private VideoDto dto(VideoAsset asset) {
